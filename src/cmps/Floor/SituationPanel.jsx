@@ -80,7 +80,7 @@ export function SituationPanel() {
 const RUN_POLL_MS = 15000
 const RUN_KINDS = {
     weekly: { label: 'Weekly update', ask: 'Update the current questions with the news since the last run. About $3, several minutes.' },
-    build: { label: 'Fresh build', ask: 'Start over: new questions replace the current ones, which stay only as history with your numbers on them. About $10, up to an hour. It can use up the week’s budget, so event updates may wait.' },
+    build: { label: 'Fresh build', ask: 'Start over: new questions replace the open ones, which stay only as history with your numbers on them. Answered questions whose effects still run are kept. About $10, up to an hour. It can use up the week’s budget, so event updates may wait.' },
 }
 export function RunNow({ onDone }) {
     const [st, setSt] = useState(null)
