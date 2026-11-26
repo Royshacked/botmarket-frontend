@@ -7,7 +7,7 @@ export const usd = (v) => (typeof v === 'number' && Number.isFinite(v) ? `$${v.t
 
 export const SECTION_LABEL = Object.freeze({ regime: 'Regime', policy: 'Policy', money: 'Big money', stories: 'Stories and geopolitics', prices: 'Prices', calendar: 'Calendar' })
 export const DECISION_LABEL = Object.freeze({ moves_option: 'Moves an option', new_option: 'New option', new_question: 'New question', resolves: 'Resolves', outside: 'Outside the network', none: 'No change' })
-export const REASON_LABEL = Object.freeze({ low_impact: 'low impact', nearly_settled: 'nearly settled', duplicate: 'duplicate', too_far_out: 'too far out', cap: 'the cap of its layer', story_full: 'its story is full', long_full: 'the long places are full', reworded: 'reworded', parent_resolved: 'its parent resolved another way' })
+export const REASON_LABEL = Object.freeze({ low_impact: 'low impact', nearly_settled: 'nearly settled', duplicate: 'duplicate', too_far_out: 'too far out', cap: 'over the limit of questions', story_full: 'its story is full', long_full: 'the long places are full', starts_full: 'the starting places were full', reworded: 'reworded', parent_resolved: 'its parent resolved another way' })
 const word = (t) => String(t ?? 'other').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
 /** A tree's label; a sector's tree (key `35:drug_pricing`) says its sector. Pure. */
 export const TREE_LABEL = (t) => {
@@ -39,9 +39,26 @@ export function treesOf(nodes = []) {
 export function boxLabel(n) {
     const lines = n.options.map(o => {
         const tag = n.status === 'resolved' ? (n.resolved?.option === o.key ? ' ✓' : '') : (n.woken ?? []).some(w => w.option === o.key) ? ' ⚠ woken' : o.dormant ? ' · dormant' : ''
-        return `${safe(o.label, 40)} ${pct(o.p)}${tag}`
+        // A branch that stops (trees §2): "ends here"; its reason is listed under the tree (endsOf).
+        const ends = n.status === 'live' && o.ends ? ' · ends here' : ''
+        return `${safe(o.label, 40)} ${pct(o.p)}${tag}${ends}`
     })
     return [safe(n.question), ...lines].join('<br/>')
+}
+
+/** The branches of a tree that END, with their reasons (trees §2: every answer a follow-up or "ends here"). Pure. */
+export function endsOf(treeNodes = []) {
+    return treeNodes.filter(n => n.status === 'live').flatMap(n => n.options.filter(o => o.ends).map(o => ({ node_id: n.node_id, question: n.question, label: o.label, reason: o.ends })))
+}
+
+/** What a story is (trees §5.1), from its starting question: a trend, or a trend's cause or rival; else null. Pure. */
+export function storyRole(treeNodes = []) {
+    const start = treeNodes.find(n => !n.given || !treeNodes.some(x => x.node_id === n.given.node_id))
+    if (!start?.role) return null
+    if (start.role === 'trend') return 'Trend'
+    if (start.role === 'cause' && start.role_of) return `Why ${TREE_LABEL(start.role_of)} keeps going`
+    if (start.role === 'rival' && start.role_of) return `What could break ${TREE_LABEL(start.role_of)}`
+    return null
 }
 
 const cls = (n) => (n.status === 'resolved' ? 'resolved' : n.kind === 'settled' ? 'settled' : 'open')

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { pct, safe, drawn, treesOf, boxLabel, treeDiagram, crossDiagram, industryTable, inWindow, hasFar, historyLines, layersOf, nodesForLayer, droppedByLayer, treeKey, TREE_LABEL, LAYER_LABEL, outcomesLine, REASON_LABEL } from './situation.utils.js'
+import { pct, safe, drawn, treesOf, boxLabel, treeDiagram, crossDiagram, industryTable, inWindow, hasFar, historyLines, layersOf, nodesForLayer, droppedByLayer, treeKey, TREE_LABEL, LAYER_LABEL, outcomesLine, REASON_LABEL, endsOf, storyRole } from './situation.utils.js'
 
 const node = (node_id, tree, opts, over = {}) => ({ node_id, tree, question: `Q ${node_id}?`, status: 'live', kind: 'open', woken: [],
     options: Object.entries(opts).map(([key, p]) => ({ key, label: key, p })), ...over })
@@ -87,4 +87,25 @@ test('outcomesLine: added, reworded and follow-ups (named by the option they han
     assert.equal(line, 'added "Huang returns" to Does Nvidia name a permanent CEO?; follow-up Who becomes CEO?, if "Yes"')
     assert.equal(outcomesLine({ added: [], reworded: [] }), "every question's options stood")
     assert.equal(REASON_LABEL.parent_resolved, 'its parent resolved another way')
+})
+
+// ── trees step 7: "ends here" shown, the story's role named ──
+test('a live branch that ends says so in its box; the reasons are listed for the tree; a resolved node lists none', () => {
+    const n = node('a', 't', { yes: 0.6, no: 0.4 })
+    n.options[1].ends = 'nothing further would change which industries win'
+    assert.match(boxLabel(n), /no 40% · ends here/)
+    assert.doesNotMatch(boxLabel(n), /yes 60% · ends here/)
+    assert.deepEqual(endsOf([n]), [{ node_id: 'a', question: 'Q a?', label: 'no', reason: 'nothing further would change which industries win' }])
+    assert.deepEqual(endsOf([{ ...n, status: 'resolved' }]), [])
+    assert.doesNotMatch(boxLabel({ ...n, status: 'resolved', resolved: { option: 'yes' } }), /ends here/)
+})
+
+test('storyRole: a trend, a trend\'s cause or rival by its start; a plain story none', () => {
+    const start = (over) => [node('s', 'x', { a: 0.5, b: 0.5 }, over), node('f', 'x', { a: 0.5, b: 0.5 }, { given: { node_id: 's', option: 'a' }, role: null })]
+    assert.equal(storyRole(start({ role: 'trend' })), 'Trend')
+    assert.equal(storyRole(start({ role: 'cause', role_of: 'ai_capex' })), 'Why Ai capex keeps going')
+    assert.equal(storyRole(start({ role: 'rival', role_of: 'ai_capex' })), 'What could break Ai capex')
+    assert.equal(storyRole(start({ role: 'decision' })), null)
+    assert.equal(storyRole(start({})), null)
+    assert.equal(REASON_LABEL.starts_full, 'the starting places were full')
 })

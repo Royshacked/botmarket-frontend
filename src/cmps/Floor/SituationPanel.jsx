@@ -7,7 +7,7 @@ import { apiError } from '../../services/http.service.js'
 import { MermaidDiagram } from './MermaidDiagram.jsx'
 import {
     pct, usd, SECTION_LABEL, DECISION_LABEL, REASON_LABEL, TREE_LABEL,
-    drawn, treesOf, treeDiagram, crossDiagram, industryTable, inWindow, hasFar, isLong, WINDOWS, historyLines,
+    drawn, treesOf, treeDiagram, crossDiagram, endsOf, storyRole, industryTable, inWindow, hasFar, isLong, WINDOWS, historyLines,
     layersOf, nodesForLayer, droppedByLayer, layerOf, treeKey, LAYER_LABEL, SECTOR_SECTION_LABEL, outcomesLine,
 } from './situation.utils.js'
 import './SituationPanel.scss'
@@ -177,12 +177,21 @@ function NetworkTab({ run, layer = 'all' }) {
                 <h3 className="situation__h">Connections between the trees</h3>
                 {cross ? <MermaidDiagram code={cross} label="Connections between the trees" /> : <p className="situation__note">No link crosses a tree in this run.</p>}
             </section>
-            {treesOf(nodes).map(([tree, ns]) => (
-                <section key={tree} className="situation__sec">
-                    <h3 className="situation__h">{TREE_LABEL(tree)} <span className="situation__dim">({ns.length})</span></h3>
-                    <MermaidDiagram code={treeDiagram(ns, run.links)} label={`The ${TREE_LABEL(tree)} tree`} />
-                </section>
-            ))}
+            {treesOf(nodes).map(([tree, ns]) => {
+                const role = storyRole(ns), ends = endsOf(ns)
+                return (
+                    <section key={tree} className="situation__sec">
+                        <h3 className="situation__h">{TREE_LABEL(tree)} <span className="situation__dim">({ns.length}){role ? ` · ${role}` : ''}</span></h3>
+                        <MermaidDiagram code={treeDiagram(ns, run.links)} label={`The ${TREE_LABEL(tree)} tree`} />
+                        {ends.length > 0 && (
+                            <details className="situation__ends">
+                                <summary className="situation__dim">Ends here ({ends.length})</summary>
+                                <ul className="situation__items">{ends.map(e => <li key={`${e.node_id}|${e.label}`}><b>{e.label}</b> <span className="situation__dim">({e.question})</span> — {e.reason}</li>)}</ul>
+                            </details>
+                        )}
+                    </section>
+                )
+            })}
         </>
     )
 }
@@ -381,6 +390,7 @@ function ScorecardTab() {
             {x.far && <p className="situation__dim">Far calls (from month 6, not in the verdict): to month 12 {x.far.m12.n} dates, mean {pct(x.far.m12.mean)}, the plain question {pct(x.far.control.m12.mean)} · to month 24 {x.far.m24.n} dates, mean {pct(x.far.m24.mean)}, the plain question {pct(x.far.control.m24.mean)}</p>}
             {x.distance && <p className="situation__dim">By how far out when set: under 6 months {x.distance.under_6m.questions} resolved (Brier {x.distance.under_6m.brier?.toFixed(3) ?? '—'}) · 6–12 months {x.distance['6_to_12m'].questions} (Brier {x.distance['6_to_12m'].brier?.toFixed(3) ?? '—'}) · over 12 months {x.distance.over_12m.questions} (Brier {x.distance.over_12m.brier?.toFixed(3) ?? '—'})</p>}
             {x.unforeseen?.of > 0 && <p className="situation__dim">Not foreseen: {x.unforeseen.questions} of {x.unforeseen.of} resolved questions were won by an outcome their options did not have when forecast</p>}
+            {x.kinds && <p className="situation__dim">Starting questions {x.kinds.starts.questions} resolved (Brier {x.kinds.starts.brier?.toFixed(3) ?? '—'}) · follow-ups {x.kinds.follow_ups.questions} resolved (Brier {x.kinds.follow_ups.brier?.toFixed(3) ?? '—'}; graded only when their branch happened)</p>}
             {x.layers && <p className="situation__dim">By layer: macro {x.layers.macro.questions} resolved (Brier {x.layers.macro.brier?.toFixed(3) ?? '—'}) · sectors {x.layers.sectors.questions} resolved (Brier {x.layers.sectors.brier?.toFixed(3) ?? '—'})</p>}
             <p className="situation__dim">Groups: yours {x.nodes.roy.questions} questions (Brier {x.nodes.roy.brier?.toFixed(3) ?? '—'}), the model’s you overrode {x.nodes.overridden.brier?.toFixed(3) ?? '—'}, the model’s you let stand {x.nodes.accepted.brier?.toFixed(3) ?? '—'}.</p>
         </>
