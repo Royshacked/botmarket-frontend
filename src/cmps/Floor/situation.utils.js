@@ -8,7 +8,12 @@ export const usd = (v) => (typeof v === 'number' && Number.isFinite(v) ? `$${v.t
 export const SECTION_LABEL = Object.freeze({ regime: 'Regime', policy: 'Policy', money: 'Big money', stories: 'Stories and geopolitics', prices: 'Prices', calendar: 'Calendar' })
 export const DECISION_LABEL = Object.freeze({ moves_option: 'Moves an option', new_option: 'New option', new_question: 'New question', resolves: 'Resolves', outside: 'Outside the network', none: 'No change' })
 export const REASON_LABEL = Object.freeze({ low_impact: 'low impact', nearly_settled: 'nearly settled', duplicate: 'duplicate', too_far_out: 'too far out', cap: 'over the limit of questions', story_full: 'its story is full', long_full: 'the long places are full', starts_full: 'the starting places were full', reworded: 'reworded', parent_resolved: 'its parent resolved another way' })
-const word = (t) => String(t ?? 'other').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
+// Tree names come as lower_snake ("core_pce"): the short names that are written in capitals are put back (Roy, 2026-11-26:
+// "Core pce" read wrong), and the Fed keeps its capital.
+const UPPER = new Set(['ai', 'cpi', 'pce', 'ppi', 'gdp', 'us', 'eu', 'uk', 'opec', 'lng', 'ism', 'pmi', 'fomc', 'ecb', 'boj', 'pboc', 'pjm', 'fcc', 'ftc', 'sec', 'fda', 'cms', 'ev', 'evs', 'ipo', 'ipos', 'hbm', 'dram', 'nand', 'gpu', 'gpus', 'cpu', 'usmca', 'nato', 'imf', 'wto', 'mfn', 'ira', 'tsmc', 'ma', 'stb'])
+const NAMES = Object.freeze({ fed: 'Fed', nvidia: 'Nvidia', china: 'China', canada: 'Canada', mexico: 'Mexico', iran: 'Iran', japan: 'Japan', europe: 'Europe', hormuz: 'Hormuz', broadcom: 'Broadcom', trump: 'Trump' })
+const word = (t) => String(t ?? 'other').split('_').filter(Boolean)
+    .map(w => (UPPER.has(w) ? w.toUpperCase() : NAMES[w] ?? w)).join(' ').replace(/^\w/, c => c.toUpperCase())
 /** A tree's label; a sector's tree (key `35:drug_pricing`) says its sector. Pure. */
 export const TREE_LABEL = (t) => {
     const m = /^(\d{2}):(.+)$/.exec(String(t ?? ''))
@@ -59,6 +64,18 @@ export function storyRole(treeNodes = []) {
     if (start.role === 'cause' && start.role_of) return `Why ${TREE_LABEL(start.role_of)} keeps going`
     if (start.role === 'rival' && start.role_of) return `What could break ${TREE_LABEL(start.role_of)}`
     return null
+}
+
+/**
+ * A tree's heading → `{ title, note }`. A trend's cause or rival is titled by what it is ("What could break Nvidia demand",
+ * after its sector when it has one), never its tree name too ("Nvidia demand rival", Roy 2026-11-26); a trend is noted
+ * as one. Pure.
+ */
+export function treeTitle(tree, treeNodes = []) {
+    const role = storyRole(treeNodes)
+    if (!role || role === 'Trend') return { title: TREE_LABEL(tree), note: role }
+    const m = /^(\d{2}):/.exec(String(tree ?? ''))
+    return { title: m ? `${SECTOR_NAMES[m[1]] ?? m[1]} · ${role}` : role, note: null }
 }
 
 const cls = (n) => (n.status === 'resolved' ? 'resolved' : n.kind === 'settled' ? 'settled' : 'open')

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { pct, safe, drawn, treesOf, boxLabel, treeDiagram, crossDiagram, industryTable, inWindow, hasFar, historyLines, layersOf, nodesForLayer, droppedByLayer, treeKey, TREE_LABEL, LAYER_LABEL, outcomesLine, REASON_LABEL, endsOf, storyRole } from './situation.utils.js'
+import { pct, safe, drawn, treesOf, boxLabel, treeDiagram, crossDiagram, industryTable, inWindow, hasFar, historyLines, layersOf, nodesForLayer, droppedByLayer, treeKey, TREE_LABEL, LAYER_LABEL, outcomesLine, REASON_LABEL, endsOf, storyRole, treeTitle } from './situation.utils.js'
 
 const node = (node_id, tree, opts, over = {}) => ({ node_id, tree, question: `Q ${node_id}?`, status: 'live', kind: 'open', woken: [],
     options: Object.entries(opts).map(([key, p]) => ({ key, label: key, p })), ...over })
@@ -103,9 +103,27 @@ test('a live branch that ends says so in its box; the reasons are listed for the
 test('storyRole: a trend, a trend\'s cause or rival by its start; a plain story none', () => {
     const start = (over) => [node('s', 'x', { a: 0.5, b: 0.5 }, over), node('f', 'x', { a: 0.5, b: 0.5 }, { given: { node_id: 's', option: 'a' }, role: null })]
     assert.equal(storyRole(start({ role: 'trend' })), 'Trend')
-    assert.equal(storyRole(start({ role: 'cause', role_of: 'ai_capex' })), 'Why Ai capex keeps going')
-    assert.equal(storyRole(start({ role: 'rival', role_of: 'ai_capex' })), 'What could break Ai capex')
+    assert.equal(storyRole(start({ role: 'cause', role_of: 'ai_capex' })), 'Why AI capex keeps going')
+    assert.equal(storyRole(start({ role: 'rival', role_of: 'ai_capex' })), 'What could break AI capex')
     assert.equal(storyRole(start({ role: 'decision' })), null)
     assert.equal(storyRole(start({})), null)
     assert.equal(REASON_LABEL.starts_full, 'the starting places were full')
+})
+
+test('tree names: capitals put back on short names (PCE, AI, OPEC…), the Fed and proper names kept; plain words left alone', () => {
+    assert.equal(TREE_LABEL('core_pce'), 'Core PCE')
+    assert.equal(TREE_LABEL('ai_capex_rival'), 'AI capex rival')
+    assert.equal(TREE_LABEL('opec_jan_output'), 'OPEC jan output')
+    assert.equal(TREE_LABEL('fed_december_decision'), 'Fed december decision')
+    assert.equal(TREE_LABEL('us_china_truce_expiry'), 'US China truce expiry')
+    assert.equal(TREE_LABEL('45:nvidia_demand'), 'Information Technology · Nvidia demand')
+    assert.equal(TREE_LABEL('mortgage_rates_up'), 'Mortgage rates up')
+})
+
+test('treeTitle: a cause or rival is titled by what it is, after its sector, never its tree name too; a trend is noted', () => {
+    const start = (tree, over) => [node('s', tree, { a: 0.5, b: 0.5 }, over)]
+    assert.deepEqual(treeTitle('45:nvidia_demand_rival', start('nvidia_demand_rival', { role: 'rival', role_of: 'nvidia_demand' })), { title: 'Information Technology · What could break Nvidia demand', note: null })
+    assert.deepEqual(treeTitle('core_pce_cause', start('core_pce_cause', { role: 'cause', role_of: 'core_pce' })), { title: 'Why Core PCE keeps going', note: null })
+    assert.deepEqual(treeTitle('core_pce', start('core_pce', { role: 'trend' })), { title: 'Core PCE', note: 'Trend' })
+    assert.deepEqual(treeTitle('fed', start('fed', {})), { title: 'Fed', note: null })
 })

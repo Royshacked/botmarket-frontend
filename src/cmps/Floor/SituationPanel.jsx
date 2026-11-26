@@ -7,7 +7,7 @@ import { apiError } from '../../services/http.service.js'
 import { MermaidDiagram } from './MermaidDiagram.jsx'
 import {
     pct, usd, SECTION_LABEL, DECISION_LABEL, REASON_LABEL, TREE_LABEL,
-    drawn, treesOf, treeDiagram, crossDiagram, endsOf, storyRole, industryTable, inWindow, hasFar, isLong, WINDOWS, historyLines,
+    drawn, treesOf, treeDiagram, crossDiagram, endsOf, treeTitle, industryTable, inWindow, hasFar, isLong, WINDOWS, historyLines,
     layersOf, nodesForLayer, droppedByLayer, layerOf, treeKey, LAYER_LABEL, SECTOR_SECTION_LABEL, outcomesLine,
 } from './situation.utils.js'
 import './SituationPanel.scss'
@@ -178,10 +178,10 @@ function NetworkTab({ run, layer = 'all' }) {
                 {cross ? <MermaidDiagram code={cross} label="Connections between the trees" /> : <p className="situation__note">No link crosses a tree in this run.</p>}
             </section>
             {treesOf(nodes).map(([tree, ns]) => {
-                const role = storyRole(ns), ends = endsOf(ns)
+                const { title, note } = treeTitle(tree, ns), ends = endsOf(ns)
                 return (
                     <section key={tree} className="situation__sec">
-                        <h3 className="situation__h">{TREE_LABEL(tree)} <span className="situation__dim">({ns.length}){role ? ` · ${role}` : ''}</span></h3>
+                        <h3 className="situation__h">{title} <span className="situation__dim">({ns.length}){note ? ` · ${note}` : ''}</span></h3>
                         <MermaidDiagram code={treeDiagram(ns, run.links)} label={`The ${TREE_LABEL(tree)} tree`} />
                         {ends.length > 0 && (
                             <details className="situation__ends">
