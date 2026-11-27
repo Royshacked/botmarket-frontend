@@ -127,3 +127,9 @@ test('treeTitle: a cause or rival is titled by what it is, after its sector, nev
     assert.deepEqual(treeTitle('core_pce', start('core_pce', { role: 'trend' })), { title: 'Core PCE', note: 'Trend' })
     assert.deepEqual(treeTitle('fed', start('fed', {})), { title: 'Fed', note: null })
 })
+
+test('industryTable: an industry moved only by answered questions (open: false) is shown but is no call; an old row counts', () => {
+    const t = industryTable([{ name: 'IT', p_win: 1, p_lose: 0, open: false }, { name: 'Home', p_win: 0, p_lose: 0.9, open: true }, { name: 'Old', p_win: 0.7, p_lose: 0 }])
+    assert.deepEqual(t.rows.map(r => r.name), ['IT', 'Home', 'Old'])
+    assert.deepEqual(t.calls.map(r => r.name), ['Home', 'Old'])
+})

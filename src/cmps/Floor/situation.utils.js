@@ -154,10 +154,14 @@ export function inWindow(industries = [], w = 'near') {
     return rows.filter(r => r.paths?.length)
 }
 
-/** The industries, the most one-sided first; `calls` are those at 60%+. Pure. */
+/**
+ * The industries, the most one-sided first; `calls` are those at 60%+ with something still undecided behind them (`open`,
+ * the backend's industries.isCall: an answered event alone moves the score but makes no call; a score from before the mark
+ * counts as open). Pure.
+ */
 export function industryTable(industries = []) {
     const rows = [...industries].sort((a, b) => Math.max(b.p_win, b.p_lose) - Math.max(a.p_win, a.p_lose))
-    return { rows, calls: rows.filter(r => r.p_win >= 0.6 || r.p_lose >= 0.6) }
+    return { rows, calls: rows.filter(r => (r.p_win >= 0.6 || r.p_lose >= 0.6) && r.open !== false) }
 }
 
 /** One node's history as a compact line per run. Pure. */
