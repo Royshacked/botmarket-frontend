@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { pct, safe, drawn, treesOf, boxLabel, treeDiagram, crossDiagram, industryTable, inWindow, hasFar, historyLines, layersOf, nodesForLayer, droppedByLayer, treeKey, TREE_LABEL, LAYER_LABEL, outcomesLine, REASON_LABEL, endsOf, storyRole, treeTitle } from './situation.utils.js'
+import { pct, safe, drawn, treesOf, boxLabel, treeDiagram, crossDiagram, industryTable, inWindow, hasFar, historyLines, layersOf, nodesForLayer, droppedByLayer, treeKey, TREE_LABEL, LAYER_LABEL, outcomesLine, REASON_LABEL, endsOf, storyRole, treeTitle, isCall } from './situation.utils.js'
 
 const node = (node_id, tree, opts, over = {}) => ({ node_id, tree, question: `Q ${node_id}?`, status: 'live', kind: 'open', woken: [],
     options: Object.entries(opts).map(([key, p]) => ({ key, label: key, p })), ...over })
@@ -132,4 +132,12 @@ test('industryTable: an industry moved only by answered questions (open: false) 
     const t = industryTable([{ name: 'IT', p_win: 1, p_lose: 0, open: false }, { name: 'Home', p_win: 0, p_lose: 0.9, open: true }, { name: 'Old', p_win: 0.7, p_lose: 0 }])
     assert.deepEqual(t.rows.map(r => r.name), ['IT', 'Home', 'Old'])
     assert.deepEqual(t.calls.map(r => r.name), ['Home', 'Old'])
+})
+
+test('isCall: the side must hold on the open questions alone; no open question, no call; an old row as it is', () => {
+    assert.equal(isCall({ p_win: 1, p_lose: 0, open: true, held: { p_win: 0.25, p_lose: 0 } }), false)
+    assert.equal(isCall({ p_win: 0, p_lose: 0.85, open: true, held: { p_win: 0, p_lose: 0.8 } }), true)
+    assert.equal(isCall({ p_win: 1, p_lose: 0, open: false }), false)
+    assert.equal(isCall({ p_win: 0.7, p_lose: 0 }), true)
+    assert.deepEqual(industryTable([{ name: 'Mach', p_win: 1, p_lose: 0, open: true, held: { p_win: 0.25, p_lose: 0 } }]).calls, [])
 })

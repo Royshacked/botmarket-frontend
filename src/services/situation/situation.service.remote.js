@@ -6,7 +6,7 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/situation'
 
-export const situationService = { access, getLatest, getRun, getNodeHistory, getScorecard, override, runStatus, runNow }
+export const situationService = { access, getLatest, getRun, getNodeHistory, getScorecard, override, reopen, runStatus, runNow }
 
 /** May this user see the board? → true / false (a 404 or any failure is false). */
 async function access() {
@@ -34,6 +34,11 @@ async function getScorecard() {
 }
 
 /** Roy's numbers for one node (`{ option: number }`) → a new run. Admin only. */
+/** Roy reopens a wrong answer, saying why (admin only): a new run has the question open again. */
+async function reopen(id, reason) {
+    return httpService.post(`${BASE}/nodes/${encodeURIComponent(id)}/reopen`, { reason })
+}
+
 async function override(id, p) {
     return httpService.post(`${BASE}/nodes/${encodeURIComponent(id)}/override`, { p })
 }

@@ -7,7 +7,7 @@ import { situationService } from '../../services/situation/situation.service.rem
 // The situation network's board (situation-network.md §11.6): the state, the trees, the questions, the industries.
 
 vi.mock('../../services/situation/situation.service.remote.js', () => ({
-    situationService: { getLatest: vi.fn(), getNodeHistory: vi.fn(), getScorecard: vi.fn(), override: vi.fn(), access: vi.fn(), runNow: vi.fn(), runStatus: vi.fn() },
+    situationService: { getLatest: vi.fn(), getNodeHistory: vi.fn(), getScorecard: vi.fn(), override: vi.fn(), reopen: vi.fn(), access: vi.fn(), runNow: vi.fn(), runStatus: vi.fn() },
 }))
 // Mermaid does not draw in jsdom: the diagram is its text here.
 vi.mock('./MermaidDiagram.jsx', () => ({ MermaidDiagram: ({ code, label }) => <pre aria-label={label}>{code}</pre> }))
@@ -34,6 +34,7 @@ beforeEach(() => {
     situationService.getScorecard.mockResolvedValue({ started_on: '2025-01-07', runs: 2, nodes: { all: { questions: 0 }, roy: { questions: 0 }, overridden: {}, accepted: {} },
         industries: { m6: { n: 0 } }, control: { m6: {} }, verdict: { months: 0.2, pass: false, checks: { '1_brier_beats_equal_odds': false } } })
     situationService.override.mockResolvedValue({ ok: true })
+    situationService.reopen.mockResolvedValue({ ok: true })
     situationService.runStatus.mockResolvedValue({ running: null, last: null })
     situationService.runNow.mockResolvedValue({ ok: true })
 })
@@ -74,6 +75,26 @@ describe('SituationPanel', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save my numbers' }))
         await flush()
         expect(situationService.override).toHaveBeenCalledWith('n1', { strikes: 0.5, standoff: 0.5 })
+    })
+
+    it('a wrong answer: the admin reopens an answered question, with a reason; no button on an open one', async () => {
+        const answered = { node_id: 'n3', tree: 'geopolitics', question: 'Is there a strike on Iran by May?', status: 'resolved', kind: 'settled', set_by: 'llm', woken: [],
+            resolved: { option: 'yes', on: '2025-01-13' }, options: [{ key: 'yes', label: 'Yes', p: 1 }, { key: 'no', label: 'No', p: 0 }] }
+        situationService.getLatest.mockResolvedValue({ ...run, nodes: [...run.nodes, answered] })
+        await open()
+        fireEvent.click(screen.getByRole('tab', { name: 'Questions' }))
+        fireEvent.click(screen.getByText('Does the US strike Iran?'))
+        await flush()
+        expect(screen.queryByRole('button', { name: /reopen/ })).toBeNull()
+        fireEvent.click(screen.getByText('Is there a strike on Iran by May?'))
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: 'The answer is wrong — reopen' }))
+        expect(screen.getByRole('button', { name: 'Reopen this question' }).disabled).toBe(true)
+        fireEvent.change(screen.getByLabelText('Why the answer is wrong'), { target: { value: 'No new strike: the war was already running' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Reopen this question' }))
+        await flush()
+        expect(situationService.reopen).toHaveBeenCalledWith('n3', 'No new strike: the war was already running')
+        expect(screen.getByText(/Reopened/)).toBeTruthy()
     })
 
     it('run now: the admin only, after a confirm; a running one is said', async () => {

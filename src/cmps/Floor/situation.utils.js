@@ -155,13 +155,19 @@ export function inWindow(industries = [], w = 'near') {
 }
 
 /**
- * The industries, the most one-sided first; `calls` are those at 60%+ with something still undecided behind them (`open`,
- * the backend's industries.isCall: an answered event alone moves the score but makes no call; a score from before the mark
- * counts as open). Pure.
+ * A CALL, as the backend's industries.callSide: 60%+ to win or lose, a question still open acting on it (`open`), and the
+ * same side at 60%+ on the open questions alone (`held`) — an answered event moves the score but cannot make the call.
+ * A row from before the marks is taken as it is. Pure.
  */
+export function isCall(r) {
+    const side = r.p_win >= 0.6 ? 'p_win' : r.p_lose >= 0.6 ? 'p_lose' : null
+    return Boolean(side) && r.open !== false && !(r.held && !(r.held[side] >= 0.6))
+}
+
+/** The industries, the most one-sided first; `calls` are the CALLS among them (isCall). Pure. */
 export function industryTable(industries = []) {
     const rows = [...industries].sort((a, b) => Math.max(b.p_win, b.p_lose) - Math.max(a.p_win, a.p_lose))
-    return { rows, calls: rows.filter(r => (r.p_win >= 0.6 || r.p_lose >= 0.6) && r.open !== false) }
+    return { rows, calls: rows.filter(isCall) }
 }
 
 /** One node's history as a compact line per run. Pure. */

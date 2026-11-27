@@ -234,6 +234,14 @@ function QuestionRow({ n, run, open, onToggle, onChanged }) {
             setForm(null); setMsg('Saved — a new run carries your numbers.'); onChanged()
         } catch (e) { setMsg(apiError(e, 'Could not save')) }
     }
+    const [why, setWhy] = useState(null)
+    async function reopen() {
+        setMsg(null)
+        try {
+            await situationService.reopen(n.node_id, why.trim())
+            setWhy(null); setMsg('Reopened — a new run has it open again; the next weekly gives its answers follow-ups.'); onChanged()
+        } catch (e) { setMsg(apiError(e, 'Could not reopen')) }
+    }
     return (
         <>
             <tr className={`situation__row situation__row--${n.status === 'resolved' ? 'resolved' : n.kind}`} onClick={onToggle} aria-expanded={open}>
@@ -268,6 +276,16 @@ function QuestionRow({ n, run, open, onToggle, onChanged }) {
                     ) : (
                         <button type="button" className="situation__link" onClick={e => { e.stopPropagation(); setForm(Object.fromEntries(n.options.map(o => [o.key, Math.round(o.p * 100)]))) }}>Override these numbers</button>
                     ))}
+                    {/* A WRONG ANSWER (Roy, 2026-11-27): reopened with its last odds, its grading undone; a reason is required. */}
+                    {run.canOverride && n.status === 'resolved' && (why != null ? (
+                        <div className="situation__form" onClick={e => e.stopPropagation()}>
+                            <label>Why is the answer wrong? <input type="text" aria-label="Why the answer is wrong" value={why} onChange={e => setWhy(e.target.value)} /></label>
+                            <button type="button" className="situation__link" disabled={!why.trim()} onClick={reopen}>Reopen this question</button>
+                            <button type="button" className="situation__link" onClick={() => setWhy(null)}>Cancel</button>
+                        </div>
+                    ) : (
+                        <button type="button" className="situation__link" onClick={e => { e.stopPropagation(); setWhy('') }}>The answer is wrong — reopen</button>
+                    ))}
                     {msg && <p className="situation__dim">{msg}</p>}
                 </td></tr>
             )}
@@ -284,7 +302,7 @@ function IndustriesTab({ run }) {
     const byId = new Map((run.nodes ?? []).map(n => [n.node_id, n]))
     return (
         <>
-            <p className="situation__note">Chances over every path through the network; a split industry gets no call. Calls are at 60% or more, and only where a question still open acts on the industry: an answered event alone moves the numbers but makes no call. Size is how big the average push on the industry is (small, medium, large), not a position size. {hasFar(run.industries) ? 'Near holds the effects that start within 6 months, and the forward test is judged on it (3 and 6 months). Far holds those that start 6 to 24 months out.' : 'There is no single horizon: each branch is decided by its question’s resolve-by date (open a row), and the forward test grades the calls at 3 and 6 months.'} Macro alone is the macro layer without the sectors. A forward test, not advice.</p>
+            <p className="situation__note">Chances over every path through the network; a split industry gets no call. Calls are at 60% or more, and only when that holds on the questions still open: an answered event moves the numbers but cannot make a call. Size is how big the average push on the industry is (small, medium, large), not a position size. {hasFar(run.industries) ? 'Near holds the effects that start within 6 months, and the forward test is judged on it (3 and 6 months). Far holds those that start 6 to 24 months out.' : 'There is no single horizon: each branch is decided by its question’s resolve-by date (open a row), and the forward test grades the calls at 3 and 6 months.'} Macro alone is the macro layer without the sectors. A forward test, not advice.</p>
             {hasFar(run.industries) && (
                 <div className="cal-nav situation__layers" role="tablist" aria-label="Window">
                     {WINDOWS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={win === k} className={`cal-nav__btn${win === k ? ' cal-nav__btn--on' : ''}`} onClick={() => setWin(k)}>{label}</button>)}
