@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup, within, act } from '@testing-librar
 import { CalendarPanel, CALENDAR_PANEL_ID } from './CalendarPanel.jsx'
 import { openPanel, closePanel } from '../DetailPanel/detailPanel.store.js'
 import { calendarService } from '../../services/calendar/calendar.service.remote.js'
-import { todayIso, monthGrid, monthOf } from './calendar.utils.js'
+import { todayIso, monthGrid, monthOf, fmtLongDay } from './calendar.utils.js'
 
 // The Floor's Calendar (2026-10-14): a month grid in the detail panel, three counts per day, and
 // a date page that replaces the grid when a day is clicked.
@@ -31,7 +31,9 @@ async function openCalendar(props = {}) {
     act(() => openPanel(CALENDAR_PANEL_ID))
     await flush()
 }
-const todayCell = () => screen.getByRole('button', { name: new RegExp(`^[A-Za-z]+, [A-Za-z]+ ${Number(today.slice(8))}:`) })
+// Today's cell by its full label (weekday, MONTH and day): by the day number alone, the days of the month before shown in
+// the grid matched too, so the tests failed whenever that day number appeared twice (most days late in a month).
+const todayCell = () => screen.getByRole('button', { name: new RegExp(`^${fmtLongDay(today)}:`) })
 
 describe('CalendarPanel', () => {
     it('renders nothing and fetches nothing while closed', () => {
