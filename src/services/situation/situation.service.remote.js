@@ -6,7 +6,7 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/situation'
 
-export const situationService = { access, getLatest, getRun, getNodeHistory, getScorecard, override, reopen, runStatus, runNow }
+export const situationService = { access, getLatest, getRun, getNodeHistory, getScorecard, override, reopen, runStatus, runNow, getThemes }
 
 /** May this user see the board? → true / false (a 404 or any failure is false). */
 async function access() {
@@ -26,6 +26,11 @@ async function getRun(id) {
 /** One node's numbers run by run → `[{ run_id, as_of, kind, status, set_by, options: [{ key, label, p }] }]`. */
 async function getNodeHistory(id) {
     return (await httpService.get(`${BASE}/nodes/${encodeURIComponent(id)}/history`))?.history ?? []
+}
+
+/** Every theme (proposed, live, dropped) with its members and evidence. */
+async function getThemes() {
+    return httpService.get(`${BASE}/themes`)
 }
 
 /** The forward test against its declared rule. */

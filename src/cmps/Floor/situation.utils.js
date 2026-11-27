@@ -164,11 +164,18 @@ export function isCall(r) {
     return Boolean(side) && r.open !== false && !(r.held && !(r.held[side] >= 0.6))
 }
 
-/** The industries, the most one-sided first; `calls` are the CALLS among them (isCall). Pure. */
+/**
+ * The industries, the most one-sided first; `calls` are the CALLS among them (isCall). THEMES (level 'theme', backend
+ * layers §8.4) apart: `themes` and `themeCalls`, their own series. Pure.
+ */
 export function industryTable(industries = []) {
-    const rows = [...industries].sort((a, b) => Math.max(b.p_win, b.p_lose) - Math.max(a.p_win, a.p_lose))
-    return { rows, calls: rows.filter(isCall) }
+    const all = [...industries].sort((a, b) => Math.max(b.p_win, b.p_lose) - Math.max(a.p_win, a.p_lose))
+    const rows = all.filter(r => r.level !== 'theme'), themes = all.filter(r => r.level === 'theme')
+    return { rows, calls: rows.filter(isCall), themes, themeCalls: themes.filter(isCall) }
 }
+
+/** A theme row's name without the "(theme)" the network reads. Pure. */
+export const themeName = (name) => String(name ?? '').replace(/\s*\(theme\)$/, '')
 
 /** One node's history as a compact line per run. Pure. */
 export function historyLines(history = []) {

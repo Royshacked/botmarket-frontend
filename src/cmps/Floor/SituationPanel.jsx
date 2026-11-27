@@ -7,7 +7,7 @@ import { apiError } from '../../services/http.service.js'
 import { MermaidDiagram } from './MermaidDiagram.jsx'
 import {
     pct, usd, SECTION_LABEL, DECISION_LABEL, REASON_LABEL, TREE_LABEL,
-    drawn, treesOf, treeDiagram, crossDiagram, endsOf, treeTitle, industryTable, inWindow, hasFar, isLong, WINDOWS, historyLines,
+    drawn, treesOf, treeDiagram, crossDiagram, endsOf, treeTitle, industryTable, themeName, inWindow, hasFar, isLong, WINDOWS, historyLines,
     layersOf, nodesForLayer, droppedByLayer, layerOf, treeKey, LAYER_LABEL, SECTOR_SECTION_LABEL, outcomesLine,
 } from './situation.utils.js'
 import './SituationPanel.scss'
@@ -296,7 +296,7 @@ QuestionRow.propTypes = { n: PropTypes.object.isRequired, run: PropTypes.object.
 
 function IndustriesTab({ run }) {
     const [win, setWin] = useState('near')
-    const { rows, calls } = industryTable(inWindow(run.industries, win))
+    const { rows, calls, themes, themeCalls } = industryTable(inWindow(run.industries, win))
     const [openCode, setOpenCode] = useState(null)
     const entries = run.run.stats?.entries ?? []
     const byId = new Map((run.nodes ?? []).map(n => [n.node_id, n]))
@@ -318,10 +318,51 @@ function IndustriesTab({ run }) {
                     ))}
                 </tbody>
             </table>
+            {themes.length > 0 && (
+                <section className="situation__sec">
+                    <h3 className="situation__h">Themes</h3>
+                    <p className="situation__note">A theme is a group of listed companies across industries, scored over the same paths and called by the same rule, and graded as its own series against an equal-weight basket of its members. It is not part of the industry test.</p>
+                    <p><b>Theme calls:</b> {themeCalls.length ? themeCalls.map(r => `${themeName(r.name)} ${r.p_win >= 0.6 ? `wins ${pct(r.p_win)}` : `loses ${pct(r.p_lose)}`}`).join(' · ') : 'none this run'}</p>
+                    <table className="situation__table">
+                        <thead><tr><th>Theme</th><th>Wins</th><th>Loses</th><th>Size</th><th>Agreement</th><th>Macro alone</th></tr></thead>
+                        <tbody>
+                            {themes.map(r => (
+                                <IndustryRow key={r.code} r={{ ...r, name: themeName(r.name) }} byId={byId} open={openCode === r.code} onToggle={() => setOpenCode(c => (c === r.code ? null : r.code))} />
+                            ))}
+                        </tbody>
+                    </table>
+                </section>
+            )}
+            <ThemeList />
         </>
     )
 }
 IndustriesTab.propTypes = { run: PropTypes.object.isRequired }
+
+/** The themes on file: who is in each and the latest evidence (proposed ones wait for the admin's confirm). */
+function ThemeList() {
+    const [s, setS] = useState({ status: 'loading', themes: [] })
+    useEffect(() => {
+        let live = true
+        situationService.getThemes().then(x => { if (live) setS({ status: 'ok', themes: x.themes ?? [] }) }, () => { if (live) setS({ status: 'error', themes: [] }) })
+        return () => { live = false }
+    }, [])
+    const shown = s.themes.filter(t => t.status !== 'dropped')
+    if (!shown.length) return null
+    return (
+        <section className="situation__sec">
+            <h3 className="situation__h">Themes on file</h3>
+            <ul className="situation__items">
+                {shown.map(t => (
+                    <li key={t.code}>
+                        <b>{t.name}</b>{t.status === 'proposed' ? <span className="situation__chip">proposed</span> : null} — {t.members.map(m => m.symbol).join(', ')}
+                        {t.evidence?.[0] ? <span className="situation__dim"> · latest: {t.evidence[0].date} {t.evidence[0].text}</span> : null}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    )
+}
 
 function IndustryRow({ r, byId, open, onToggle }) {
     return (
@@ -405,6 +446,7 @@ function ScorecardTab() {
             <ul className="situation__items">{Object.entries(x.verdict.checks).map(([k, v]) => <li key={k}>{v ? '✓' : '✗'} {k.replace(/^\d_/, '').replace(/_/g, ' ')}</li>)}</ul>
             <p>Questions resolved: {a.questions} · Brier {a.brier?.toFixed(3) ?? '—'} against equal odds {a.equal_odds?.toFixed(3) ?? '—'}</p>
             <p>Industry long − short at 6 months: {x.industries.m6.n} dates, mean {pct(x.industries.m6.mean)}, t {x.industries.m6.t?.toFixed(1) ?? '—'} · the macro layer alone: {pct(x.macro_only?.m6?.mean)} · the plain question: {pct(x.control.m6.mean)}</p>
+            {(x.themes?.m6?.n ?? 0) > 0 && <p className="situation__dim">Theme calls at 6 months (their own series, not in the verdict): {x.themes.m6.n} dates · long {pct(x.themes.m6.long?.mean)} · short {pct(x.themes.m6.short?.mean)} against the industries’ average</p>}
             {x.far && <p className="situation__dim">Far calls (from month 6, not in the verdict): to month 12 {x.far.m12.n} dates, mean {pct(x.far.m12.mean)}, the plain question {pct(x.far.control.m12.mean)} · to month 24 {x.far.m24.n} dates, mean {pct(x.far.m24.mean)}, the plain question {pct(x.far.control.m24.mean)}</p>}
             {x.distance && <p className="situation__dim">By how far out when set: under 6 months {x.distance.under_6m.questions} resolved (Brier {x.distance.under_6m.brier?.toFixed(3) ?? '—'}) · 6–12 months {x.distance['6_to_12m'].questions} (Brier {x.distance['6_to_12m'].brier?.toFixed(3) ?? '—'}) · over 12 months {x.distance.over_12m.questions} (Brier {x.distance.over_12m.brier?.toFixed(3) ?? '—'})</p>}
             {x.unforeseen?.of > 0 && <p className="situation__dim">Not foreseen: {x.unforeseen.questions} of {x.unforeseen.of} resolved questions were won by an outcome their options did not have when forecast</p>}

@@ -7,7 +7,7 @@ import { situationService } from '../../services/situation/situation.service.rem
 // The situation network's board (situation-network.md §11.6): the state, the trees, the questions, the industries.
 
 vi.mock('../../services/situation/situation.service.remote.js', () => ({
-    situationService: { getLatest: vi.fn(), getNodeHistory: vi.fn(), getScorecard: vi.fn(), override: vi.fn(), reopen: vi.fn(), access: vi.fn(), runNow: vi.fn(), runStatus: vi.fn() },
+    situationService: { getLatest: vi.fn(), getNodeHistory: vi.fn(), getScorecard: vi.fn(), override: vi.fn(), reopen: vi.fn(), access: vi.fn(), runNow: vi.fn(), runStatus: vi.fn(), getThemes: vi.fn() },
 }))
 // Mermaid does not draw in jsdom: the diagram is its text here.
 vi.mock('./MermaidDiagram.jsx', () => ({ MermaidDiagram: ({ code, label }) => <pre aria-label={label}>{code}</pre> }))
@@ -30,6 +30,7 @@ const run = {
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve() })
 beforeEach(() => {
     situationService.getLatest.mockResolvedValue(run)
+    situationService.getThemes.mockResolvedValue({ themes: [] })
     situationService.getNodeHistory.mockResolvedValue([{ run_id: 'run_1', as_of: '2025-01-07', kind: 'build', set_by: 'llm', options: [{ label: 'Strikes', p: 0.2 }, { label: 'Standoff', p: 0.8 }] }])
     situationService.getScorecard.mockResolvedValue({ started_on: '2025-01-07', runs: 2, nodes: { all: { questions: 0 }, roy: { questions: 0 }, overridden: {}, accepted: {} },
         industries: { m6: { n: 0 } }, control: { m6: {} }, verdict: { months: 0.2, pass: false, checks: { '1_brier_beats_equal_odds': false } } })
@@ -116,6 +117,24 @@ describe('SituationPanel', () => {
         fireEvent.click(screen.getByRole('tab', { name: 'Updates' }))
         expect(screen.queryByRole('button', { name: /Run now/ })).toBeNull()
         expect(situationService.runStatus).not.toHaveBeenCalled()
+    })
+
+    it('themes: their own table and calls, apart from the industries, and the themes on file', async () => {
+        situationService.getLatest.mockResolvedValueOnce({ ...run, industries: [...run.industries,
+            { code: 'T_grid_equipment', level: 'theme', name: 'Grid equipment (theme)', p_win: 0.66, p_lose: 0.05, bucket: 'large', agreement: 0.9, paths: [{ node_id: 'n1', option: 'strikes', question: 'Does the US strike Iran?', label: 'Strikes', weight: 1 }] }] })
+        situationService.getThemes.mockResolvedValueOnce({ themes: [
+            { code: 'T_grid_equipment', name: 'Grid equipment', status: 'live', members: [{ symbol: 'ETN' }, { symbol: 'GEV' }], evidence: [{ date: '2026-11-20', text: 'Record backlogs' }] },
+            { code: 'T_quantum', name: 'Quantum', status: 'proposed', members: [{ symbol: 'IONQ' }, { symbol: 'RGTI' }], evidence: [] },
+            { code: 'T_old', name: 'Old', status: 'dropped', members: [], evidence: [] }] })
+        await open()
+        fireEvent.click(screen.getByRole('tab', { name: 'Industries' }))
+        await flush()
+        expect(screen.getByText(/^Oil & Gas wins 62%$/)).toBeTruthy()
+        expect(screen.getByText(/^Grid equipment wins 66%$/)).toBeTruthy()
+        expect(screen.getAllByText('Grid equipment').length).toBe(2)
+        expect(screen.getByText(/ETN, GEV/)).toBeTruthy()
+        expect(screen.getByText('proposed')).toBeTruthy()
+        expect(screen.queryByText('Old')).toBeNull()
     })
 
     it('industries: Near and Far are two tables', async () => {
