@@ -240,11 +240,17 @@ test("a book row's hand-off: Mentor gets the thesis in numbers and the chain's r
     assert.equal(handoffRead(row, 'swing'), 'rated strong buy by the analyst, valued at 130.00 by 2027-03-01 (a swing name) — the leader')
 })
 
-// Argus's weekly timing read (2026-11-02: it replaced "Ask Argus" on the book's rows).
-test("a book row's timing: Now, or Wait and for what — everything he said in the title and the page's line", () => {
+// The trader's weekly timing read (Argus's 2026-11-02 → 2026-11-28; it replaced "Ask Argus" on the book's rows).
+test("a book row's timing: Now, or Wait and for what — everything said in the title and the page's line", () => {
     const wait = bookTiming({ timing: { verdict: 'wait', wait_for: 'a pullback to 41.20', why: 'stretched over its 20-day', wrong_if: 'it runs past 50', week: '2026-11-02' } })
     assert.deepEqual([wait.text, wait.cls, wait.week], ['Wait', 'hot-timing hot-timing--wait', 'week of 2026-11-02'])
-    assert.equal(wait.title, "The stock picker's timing read (week of 2026-11-02): wait — Wait for a pullback to 41.20. — stretched over its 20-day — Wrong if: it runs past 50")
+    assert.equal(wait.title, "The trader's timing read (week of 2026-11-02): wait for a lower price — Wait for a pullback to 41.20. — stretched over its 20-day — Wrong if: it runs past 50")
+    // The network's gate (forecast-view.md §6 2): waiting for its call, or against.
+    const odds = bookTiming({ timing: { verdict: 'wait_odds', wait_for: 'the situation network to call its industry Semis to win (near, 0–6 months; 52% to win now, a call at 60%)', why: 'The analyst\'s Buy stands; the network does not call it to win yet.' } })
+    assert.deepEqual([odds.text, odds.cls], ['Wait', 'hot-timing hot-timing--wait'])
+    assert.match(odds.line, /^Wait — for the situation network to call its industry Semis to win \(near, 0–6 months; 52% to win now, a call at 60%\)\. The analyst/)
+    const against = bookTiming({ timing: { verdict: 'against', why: 'The situation network calls its industry Banks to lose.' } })
+    assert.deepEqual([against.text, against.line], ['Against', 'Against. The situation network calls its industry Banks to lose.'])
     assert.equal(wait.line, 'Wait — for a pullback to 41.20. stretched over its 20-day Wrong if: it runs past 50')
     const now = bookTiming({ timing: { verdict: 'now', why: 'a base that held' } })
     assert.deepEqual([now.text, now.cls, now.line], ['Now', 'hot-timing hot-timing--now', 'Now. a base that held'])

@@ -313,21 +313,33 @@ export function bookProgress(row) {
     return Number.isFinite(row?.progress) ? `${Math.round(row.progress * 100)}%` : null
 }
 
+/** The timing verdicts and their words (backend bookTiming ALL_VERDICTS; forecast-view.md §6 2). */
+const TIMING_WORDS = Object.freeze({
+    now: { text: 'Now', cls: 'now', said: 'a buy now' },
+    wait: { text: 'Wait', cls: 'wait', said: 'wait for a lower price' },
+    wait_odds: { text: 'Wait', cls: 'wait', said: 'wait for the network to call it' },
+    against: { text: 'Against', cls: 'wait', said: 'the network calls it to lose' },
+})
+
 /**
- * ARGUS'S TIMING READ on a book row (backend bookTiming.service; Roy, 2026-11-02: "Ask Argus" made part of the weekly
- * run, the same for every user) — `{ text, cls, title, line }` or null without one. `text` the cell ("Now" / "Wait"),
- * `title` everything he said, `line` the row page's sentence. Pure.
+ * THE TRADER'S TIMING READ on a book row (backend bookTiming.service — Argus's until 2026-11-28; Roy, 2026-11-02: "Ask
+ * Argus" made part of the weekly run, the same for every user): the network's odds on the company and its industry
+ * decide whether it may be a buy (`wait_odds`, `against` — by code), then the trader reads the chart for now or a price
+ * (`now`, `wait`). → `{ text, cls, title, line }` or null without one. `text` the cell, `title` everything said, `line`
+ * the row page's sentence. Pure.
  */
 export function bookTiming(row) {
     const t = row?.timing
-    if (!t || !['now', 'wait'].includes(t.verdict)) return null
-    const wait = t.verdict === 'wait'
+    const words = TIMING_WORDS[t?.verdict]
+    if (!words) return null
+    const waits = t.verdict === 'wait' || t.verdict === 'wait_odds'
     const week = t.week ? `week of ${t.week}` : null
-    const said = [wait && t.wait_for ? `Wait for ${t.wait_for}.` : null, t.why, t.wrong_if ? `Wrong if: ${t.wrong_if}` : null].filter(Boolean)
+    const said = [waits && t.wait_for ? `Wait for ${t.wait_for}.` : null, t.why, t.wrong_if ? `Wrong if: ${t.wrong_if}` : null].filter(Boolean)
+    const head = waits ? `Wait — for ${t.wait_for ?? 'the network to call it'}.` : t.verdict === 'against' ? 'Against.' : 'Now.'
     return {
-        text: wait ? 'Wait' : 'Now', cls: wait ? 'hot-timing hot-timing--wait' : 'hot-timing hot-timing--now',
-        title: [`The stock picker's timing read${week ? ` (${week})` : ''}: ${wait ? 'wait' : 'a buy now'}`, ...said].join(' — '),
-        line: [wait ? `Wait — for ${t.wait_for}.` : 'Now.', t.why, t.wrong_if ? `Wrong if: ${t.wrong_if}` : null].filter(Boolean).join(' '),
+        text: words.text, cls: `hot-timing hot-timing--${words.cls}`,
+        title: [`The trader's timing read${week ? ` (${week})` : ''}: ${words.said}`, ...said].join(' — '),
+        line: [head, t.why, t.wrong_if ? `Wrong if: ${t.wrong_if}` : null].filter(Boolean).join(' '),
         week,
     }
 }
@@ -490,7 +502,7 @@ export const BOOK_SORTS = Object.freeze({
 })
 // A rating's rank, best highest; a word not here sorts with the missing (last).
 const RATING_RANK = Object.freeze({ strong_buy: 5, buy: 4, outperform: 4, overweight: 4, hold: 3, neutral: 3, underperform: 2, underweight: 2, sell: 2, strong_sell: 1 })
-const TIMING_RANK = Object.freeze({ now: 2, wait: 1 })
+const TIMING_RANK = Object.freeze({ now: 3, wait: 2, wait_odds: 1, against: 0 })
 const BOOK_KEY = {
     symbol: (r) => r.symbol ?? '', upside: (r) => r.upside_pct, since: (r) => r.since_set_pct, vs_spy: (r) => r.vs_spy,
     progress: (r) => r.progress, days_left: (r) => r.days_left,
