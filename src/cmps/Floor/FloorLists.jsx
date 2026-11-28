@@ -83,7 +83,8 @@ const DESKS = [
     // its own: an `onRequest` desk is listed only while it is open (Roy, 2026-10-14). It lives in the
     // COLUMN, not in the map's panel, because every one of its rows opens a panel of its own — inside the
     // map's panel the first click would replace the panel holding the board, and close it.
-    { key: 'board', label: 'Forecast board', onRequest: true, panel: 'floor:board' },
+    // ASLEEP since 2026-11-28 (Pythia sleeps — forecast-view.md): hidden, reached from nowhere; the code stays.
+    { key: 'board', label: 'Forecast board', onRequest: true, panel: 'floor:board', hidden: true },
     // THE SITUATION NETWORK (docs/design/situation-network.md, Roy 2026-11-23): the state, the trees and their
     // probabilities, the industries over every path. ALLOW-LISTED users only (`allowList`: Roy and Marce during the
     // forward test) — for everyone else it is not in the Menu at all, and the server answers 404.

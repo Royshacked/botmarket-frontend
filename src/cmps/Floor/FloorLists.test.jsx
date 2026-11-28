@@ -102,9 +102,10 @@ describe('FloorLists', () => {
             act(() => closePanel())
             expect(deskBtn('Positions').getAttribute('aria-expanded'), 'still in the Menu once closed').toBe('false')
         })
-        it('the forecast board', () => {
+        // Pythia sleeps (2026-11-28, forecast-view.md): her board opens from nowhere, not even an outside ask.
+        it('the forecast board is asleep — an ask for it opens nothing', () => {
             render(<FloorLists assessments={{ assessments: [], record: null }} deskRequest={{ key: 'board' }} />)
-            expect(name()).toBe('Forecast board')
+            expect(screen.queryByRole('dialog')).toBeNull()
         })
         // Roy, 2026-10-31: "we dont need anymore the research queue mechanism and list".
         it('the research queue is no list — not even for an admin', () => {

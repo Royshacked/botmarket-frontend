@@ -61,7 +61,8 @@ import { ownedSymbols }      from '../services/ownedSymbols.js'
 // `watchlists` left on 2026-11-09 with the scan list (archive/README.md).
 const VIEW_DESKS = Object.freeze({
     calendar: 'calendar', orders: 'queued', trades: 'trade', portfolios: 'portfolio', hotlist: 'hotlist',
-    positions: 'positions', board: 'board',
+    positions: 'positions',
+    // `board` (Pythia's Forecast board) left on 2026-11-28 — she sleeps (forecast-view.md).
 })
 
 // Finnhub session codes → readable when-phrasing for the earnings print.

@@ -305,14 +305,5 @@ export const DESKS = [
         entryTab: 'analyst',
         agentKey: 'analyst',
     },
-    {
-        key:       'strategy',
-        label:     'Set the house industry views',
-        lead:      'Economics',
-        blurb:     'Three structural questions answered for every GICS industry.',
-        hue:       'amber',
-        entryTab:  'strategy',
-        agentKey:  'strategy',
-        adminOnly: true,
-    },
+    // Pythia's card ('Set the house industry views') left on 2026-11-28 — she sleeps (forecast-view.md).
 ]
