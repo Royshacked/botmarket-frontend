@@ -8,6 +8,7 @@ import { MermaidDiagram } from './MermaidDiagram.jsx'
 import {
     pct, usd, SECTION_LABEL, DECISION_LABEL, REASON_LABEL, TREE_LABEL,
     drawn, treesOf, treeDiagram, crossDiagram, endsOf, treeTitle, industryTable, themeName, inWindow, hasFar, isLong, WINDOWS, historyLines,
+    partTitle, optionsLine, effectsLine,
     layersOf, nodesForLayer, droppedByLayer, layerOf, treeKey, LAYER_LABEL, SECTOR_SECTION_LABEL, outcomesLine,
 } from './situation.utils.js'
 import './SituationPanel.scss'
@@ -16,16 +17,17 @@ import './SituationPanel.scss'
 // probabilities — so I have access to the way it thinks"). Allow-listed users only (Roy and Marce during the forward
 // test): the Menu lists it only for them, and the server answers 404 to anyone else.
 //
-// Five tabs: the NETWORK (the dated state, the connections between trees, a diagram per tree), the QUESTIONS (every node
+// Six tabs: the NETWORK (the dated state, the connections between trees, a diagram per tree), the QUESTIONS (every node
 // with its numbers, its reasoning, its history; Roy can override), the INDUSTRIES (chances over every path, the branches
-// behind them, early warnings, would-be entries), the UPDATES (what each run decided, the dropped list, outside events,
+// behind them, early warnings, would-be entries), the COMPANIES (the company parts: their companies, calls and
+// questions; layers §8.6), the UPDATES (what each run decided, the dropped list, outside events,
 // the runs) and the SCORECARD (the forward test against its declared rule). A forward test: nothing here is advice.
 //
 // THE LAYERS (situation-network-layers.md): a macro layer and one per sector under it. The network and the questions
 // are shown for all of them, or for one layer — a sector with the questions linked to it from other layers.
 
 export const SITUATION_PANEL_ID = 'situation'
-const TABS = [['network', 'Network'], ['questions', 'Questions'], ['industries', 'Industries'], ['updates', 'Updates'], ['scorecard', 'Scorecard']]
+const TABS = [['network', 'Network'], ['questions', 'Questions'], ['industries', 'Industries'], ['companies', 'Companies'], ['updates', 'Updates'], ['scorecard', 'Scorecard']]
 
 export function SituationPanel() {
     const { isOpen } = useDetailPanel(SITUATION_PANEL_ID)
@@ -67,6 +69,7 @@ export function SituationPanel() {
                     {tab === 'network' && <NetworkTab run={r} layer={layer} />}
                     {tab === 'questions' && <QuestionsTab run={r} layer={layer} onChanged={() => setRetry(n => n + 1)} />}
                     {tab === 'industries' && <IndustriesTab run={r} />}
+                    {tab === 'companies' && <CompaniesTab run={r} />}
                     {tab === 'updates' && r.canOverride && <RunNow onDone={() => setRetry(n => n + 1)} />}
                     {tab === 'updates' && <UpdatesTab run={r} />}
                     {tab === 'scorecard' && <ScorecardTab />}
@@ -390,6 +393,77 @@ function IndustryRow({ r, byId, open, onToggle }) {
 }
 IndustryRow.propTypes = { r: PropTypes.object.isRequired, byId: PropTypes.instanceOf(Map), open: PropTypes.bool, onToggle: PropTypes.func.isRequired }
 
+/**
+ * THE COMPANY PARTS (layers §8.6): a part per opening — an industry called or flagged, a theme, a single company with a
+ * big or surprising event — each with its companies (how exposed, the chance it wins or loses, a call) and its questions.
+ */
+function CompaniesTab({ run }) {
+    const [s, setS] = useState({ status: 'loading', parts: [] })
+    const [openKey, setOpenKey] = useState(null)
+    useEffect(() => {
+        let live = true
+        situationService.getCompanies().then(x => { if (live) setS({ status: 'ok', parts: x.parts ?? [] }) }, e => { if (live) setS({ status: 'error', parts: [], error: apiError(e, 'Could not load the company parts') }) })
+        return () => { live = false }
+    }, [])
+    if (s.status === 'loading') return <p className="situation__note">Loading…</p>
+    if (s.status === 'error') return <p className="situation__note">{s.error}</p>
+    const byId = new Map((run.nodes ?? []).map(n => [n.node_id, n]))
+    const calls = s.parts.filter(p => p.status === 'open').flatMap(p => p.companies.filter(c => c.call))
+    return (
+        <>
+            <p className="situation__note">A part opens for an industry the network calls or flags from below, a theme, or one company with a big or surprising event: at most 6, 5 and 5. It picks the companies most exposed, asks what happens to them, and scores each company on those questions alone; a call is at 60% or more, held on the open questions. Calls are graded against the company’s own industry, beside the test, never in it. A closed part’s questions run on until answered, without calls. A forward test, not advice.</p>
+            {!s.parts.length && <p className="situation__dim">No company part is open yet: they open on the company layer’s Monday run, after the look, the flags and the triage.</p>}
+            {s.parts.length > 0 && <p><b>Company calls:</b> {calls.length ? [...new Map(calls.map(c => [c.symbol, c])).values()].map(c => `${c.symbol} ${c.call === 'win' ? `wins ${pct(c.p_win)}` : `loses ${pct(c.p_lose)}`}`).join(' · ') : 'none this week'}</p>}
+            {s.parts.map(p => {
+                const open = openKey === p.key
+                return (
+                    <section key={p.key} className="situation__sec">
+                        <h3 className="situation__h">
+                            <button type="button" className="situation__link" aria-expanded={open} onClick={() => setOpenKey(k => (k === p.key ? null : p.key))}>{partTitle(p)}</button>
+                            {p.status === 'closed' && <span className="situation__chip">closed{p.closed_why ? `: ${p.closed_why}` : ''}</span>}
+                            <span className="situation__dim"> · opened {p.opened_on}{p.reviewed_on && p.reviewed_on !== p.opened_on ? ` · reviewed ${p.reviewed_on}` : ''} · {p.questions.filter(q => q.status === 'live').length} open questions</span>
+                        </h3>
+                        <table className="situation__table">
+                            <thead><tr><th>Company</th><th>Exposure</th><th>Wins</th><th>Loses</th><th>Call</th></tr></thead>
+                            <tbody>
+                                {p.companies.map(c => (
+                                    <tr key={c.symbol}>
+                                        <td><b>{c.symbol}</b>{c.name ? <span className="situation__dim"> {c.name}</span> : null}</td>
+                                        <td className="situation__dim">{c.exposure}</td>
+                                        <td className="situation__num situation__num--win">{pct(c.p_win)}</td>
+                                        <td className="situation__num situation__num--lose">{pct(c.p_lose)}</td>
+                                        <td>{c.call === 'win' ? 'wins' : c.call === 'lose' ? 'loses' : '—'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        {open && (
+                            <>
+                                <p className="situation__dim">{p.why}</p>
+                                <ul className="situation__items">
+                                    {p.questions.map(q => {
+                                        const under = q.given ? byId.get(q.given.node_id) : null
+                                        return (
+                                            <li key={q.node_id}>
+                                                {under && <span className="situation__dim">If “{under.question}” → {under.options.find(o => o.key === q.given.option)?.label ?? q.given.option}: </span>}
+                                                <b>{q.question}</b>{q.resolve_by ? <span className="situation__dim"> (by {q.resolve_by})</span> : null}
+                                                {q.status === 'resolved' && <span className="situation__chip">answered: {q.options.find(o => o.key === q.resolved?.option)?.label ?? q.resolved?.option}</span>}
+                                                <div className="situation__dim">{optionsLine(q)}</div>
+                                                {q.options.some(o => o.effects.length) && <div className="situation__dim">{q.options.filter(o => o.effects.length).map(o => `${o.label}: ${effectsLine(o.effects)}`).join(' · ')}</div>}
+                                            </li>
+                                        )
+                                    })}
+                                </ul>
+                            </>
+                        )}
+                    </section>
+                )
+            })}
+        </>
+    )
+}
+CompaniesTab.propTypes = { run: PropTypes.object.isRequired }
+
 function UpdatesTab({ run }) {
     const s = run.run.stats ?? {}
     const dropped = run.dropped
@@ -447,6 +521,8 @@ function ScorecardTab() {
             <p>Questions resolved: {a.questions} · Brier {a.brier?.toFixed(3) ?? '—'} against equal odds {a.equal_odds?.toFixed(3) ?? '—'}</p>
             <p>Industry long − short at 6 months: {x.industries.m6.n} dates, mean {pct(x.industries.m6.mean)}, t {x.industries.m6.t?.toFixed(1) ?? '—'} · the macro layer alone: {pct(x.macro_only?.m6?.mean)} · the plain question: {pct(x.control.m6.mean)}</p>
             {(x.themes?.m6?.n ?? 0) > 0 && <p className="situation__dim">Theme calls at 6 months (their own series, not in the verdict): {x.themes.m6.n} dates · long {pct(x.themes.m6.long?.mean)} · short {pct(x.themes.m6.short?.mean)} against the industries’ average</p>}
+            {x.companies?.calls && <p className="situation__dim">Company calls against their own industry (not in the verdict): {x.companies.calls.frozen} made · at 3 months {x.companies.calls.m3.calls} graded over {x.companies.calls.m3.n} weeks, mean {pct(x.companies.calls.m3.mean)} (wins {pct(x.companies.calls.m3.win.mean)}, loses {pct(x.companies.calls.m3.lose.mean)}) · at 6 months {x.companies.calls.m6.calls} graded, mean {pct(x.companies.calls.m6.mean)}, t {x.companies.calls.m6.t?.toFixed(1) ?? '—'}{x.companies.calls.m3.lost + x.companies.calls.m6.lost > 0 ? ` · ${x.companies.calls.m3.lost + x.companies.calls.m6.lost} grades lost (prices gone)` : ''}</p>}
+            {x.companies?.triage && <p className="situation__dim">The triage: {x.companies.triage.passed} passed · {x.companies.triage.surprise.parts} opened a part, {x.companies.triage.surprise.hits} of them with a question that moved 15+ points or was answered ({pct(x.companies.triage.surprise.rate)}) · big events for comparison: {x.companies.triage.big.hits} of {x.companies.triage.big.parts} ({pct(x.companies.triage.big.rate)})</p>}
             {x.far && <p className="situation__dim">Far calls (from month 6, not in the verdict): to month 12 {x.far.m12.n} dates, mean {pct(x.far.m12.mean)}, the plain question {pct(x.far.control.m12.mean)} · to month 24 {x.far.m24.n} dates, mean {pct(x.far.m24.mean)}, the plain question {pct(x.far.control.m24.mean)}</p>}
             {x.distance && <p className="situation__dim">By how far out when set: under 6 months {x.distance.under_6m.questions} resolved (Brier {x.distance.under_6m.brier?.toFixed(3) ?? '—'}) · 6–12 months {x.distance['6_to_12m'].questions} (Brier {x.distance['6_to_12m'].brier?.toFixed(3) ?? '—'}) · over 12 months {x.distance.over_12m.questions} (Brier {x.distance.over_12m.brier?.toFixed(3) ?? '—'})</p>}
             {x.unforeseen?.of > 0 && <p className="situation__dim">Not foreseen: {x.unforeseen.questions} of {x.unforeseen.of} resolved questions were won by an outcome their options did not have when forecast</p>}

@@ -7,7 +7,7 @@ import { situationService } from '../../services/situation/situation.service.rem
 // The situation network's board (situation-network.md §11.6): the state, the trees, the questions, the industries.
 
 vi.mock('../../services/situation/situation.service.remote.js', () => ({
-    situationService: { getLatest: vi.fn(), getNodeHistory: vi.fn(), getScorecard: vi.fn(), override: vi.fn(), reopen: vi.fn(), access: vi.fn(), runNow: vi.fn(), runStatus: vi.fn(), getThemes: vi.fn() },
+    situationService: { getLatest: vi.fn(), getNodeHistory: vi.fn(), getScorecard: vi.fn(), override: vi.fn(), reopen: vi.fn(), access: vi.fn(), runNow: vi.fn(), runStatus: vi.fn(), getThemes: vi.fn(), getCompanies: vi.fn() },
 }))
 // Mermaid does not draw in jsdom: the diagram is its text here.
 vi.mock('./MermaidDiagram.jsx', () => ({ MermaidDiagram: ({ code, label }) => <pre aria-label={label}>{code}</pre> }))
@@ -48,6 +48,35 @@ async function open() {
 }
 
 describe('SituationPanel', () => {
+    it('companies: each part with its companies and call; its questions under their branch, odds moved from where they started', async () => {
+        situationService.getCompanies.mockResolvedValue({ parts: [
+            { key: 'co:CRWD', kind: 'co', source: 'big', status: 'open', symbol: 'CRWD', why: 'THE OPENING: a takeover', opened_on: '2026-11-23', reviewed_on: '2026-11-30',
+                companies: [{ symbol: 'CRWD', name: 'CrowdStrike', exposure: 'the target', p_win: 0.7, p_lose: 0.1, call: 'win' }, { symbol: 'ZS', name: 'Zscaler', exposure: 'a peer', p_win: 0.2, p_lose: 0.3, call: null }],
+                questions: [{ node_id: 'c1', question: 'Does the FTC issue a second request?', status: 'live', resolve_by: '2027-02-28', given: { node_id: 'n1', option: 'strikes' },
+                    options: [{ key: 'yes', label: 'Yes', p: 0.3, first: 0.5, effects: [{ symbol: 'CRWD', direction: 'down', bucket: 'medium' }] }, { key: 'no', label: 'No', p: 0.7, first: 0.5, effects: [] }] }] },
+            { key: 'ind:x', kind: 'ind', source: 'call', status: 'closed', closed_why: 'neither called nor flagged for 2 weeks', name: 'Mortgage REITs', opened_on: '2026-11-09', companies: [], questions: [] },
+        ] })
+        await open()
+        fireEvent.click(screen.getByRole('tab', { name: 'Companies' }))
+        await flush()
+        expect(screen.getByText(/CRWD wins 70%/)).toBeTruthy()
+        expect(screen.getByText('the target')).toBeTruthy()
+        expect(screen.getByText(/closed: neither called nor flagged/)).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: /CRWD CrowdStrike · a big event/ }))
+        expect(screen.getByText('Does the FTC issue a second request?')).toBeTruthy()
+        expect(screen.getByText(/If “Does the US strike Iran\?” → Strikes/)).toBeTruthy()
+        expect(screen.getByText(/Yes 30% \(was 50%\)/)).toBeTruthy()
+        expect(screen.getByText(/Yes: CRWD down medium/)).toBeTruthy()
+    })
+
+    it('companies: none open yet says so', async () => {
+        situationService.getCompanies.mockResolvedValue({ parts: [] })
+        await open()
+        fireEvent.click(screen.getByRole('tab', { name: 'Companies' }))
+        await flush()
+        expect(screen.getByText(/No company part is open yet/)).toBeTruthy()
+    })
+
     it('fetches nothing while closed', () => {
         render(<SituationPanel />)
         expect(situationService.getLatest).not.toHaveBeenCalled()

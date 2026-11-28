@@ -177,6 +177,24 @@ export function industryTable(industries = []) {
 /** A theme row's name without the "(theme)" the network reads. Pure. */
 export const themeName = (name) => String(name ?? '').replace(/\s*\(theme\)$/, '')
 
+// THE COMPANY PARTS (backend companyParts.listParts; layers §8.6): a part per opening, its companies and its questions.
+const PART_SOURCE = Object.freeze({ call: 'the network calls it', below: 'flagged from below', theme: 'a live theme', big: 'a big event', surprise: 'a surprise the triage passed' })
+
+/** A part's heading: what it is about and what opened it. Pure. */
+export function partTitle(p) {
+    const what = p.kind === 'co' ? `${p.symbol}${p.companies?.find(c => c.symbol === p.symbol)?.name ? ` ${p.companies.find(c => c.symbol === p.symbol).name}` : ''}`
+        : p.kind === 'theme' ? themeName(p.name ?? p.code) : (p.name ?? p.basket ?? p.key)
+    return `${what} · ${PART_SOURCE[p.source] ?? p.source}`
+}
+
+/** A company question's options in one line: each label at its odds, and where they started when they moved. Pure. */
+export function optionsLine(q) {
+    return q.options.map(o => `${o.label} ${pct(o.p)}${o.first != null && Math.abs(o.p - o.first) >= 0.005 ? ` (was ${pct(o.first)})` : ''}`).join(' · ')
+}
+
+/** Who an option moves, in a few words ("AGNC down large, NLY down small"). Pure. */
+export const effectsLine = (effects = []) => effects.map(e => `${e.symbol} ${e.direction} ${e.bucket}`).join(', ')
+
 /** One node's history as a compact line per run. Pure. */
 export function historyLines(history = []) {
     return history.map(h => ({ key: h.run_id, when: h.as_of, kind: h.kind, by: h.set_by, text: h.options.map(o => `${o.label} ${pct(o.p)}`).join(' / ') }))

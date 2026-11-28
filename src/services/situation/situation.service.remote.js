@@ -6,7 +6,7 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/situation'
 
-export const situationService = { access, getLatest, getRun, getNodeHistory, getScorecard, override, reopen, runStatus, runNow, getThemes }
+export const situationService = { access, getLatest, getRun, getNodeHistory, getScorecard, override, reopen, runStatus, runNow, getThemes, getCompanies }
 
 /** May this user see the board? → true / false (a 404 or any failure is false). */
 async function access() {
@@ -31,6 +31,11 @@ async function getNodeHistory(id) {
 /** Every theme (proposed, live, dropped) with its members and evidence. */
 async function getThemes() {
     return httpService.get(`${BASE}/themes`)
+}
+
+/** The company parts open or still running (layers §8.6) → `{ parts: [{ key, kind, source, status, why, companies, questions }] }`. */
+async function getCompanies() {
+    return httpService.get(`${BASE}/companies`)
 }
 
 /** The forward test against its declared rule. */
