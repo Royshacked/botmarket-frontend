@@ -7,7 +7,7 @@ import { situationService } from '../../services/situation/situation.service.rem
 // The situation network's board (situation-network.md §11.6): the state, the trees, the questions, the industries.
 
 vi.mock('../../services/situation/situation.service.remote.js', () => ({
-    situationService: { getLatest: vi.fn(), getNodeHistory: vi.fn(), getScorecard: vi.fn(), override: vi.fn(), reopen: vi.fn(), access: vi.fn(), runNow: vi.fn(), runStatus: vi.fn(), getThemes: vi.fn(), getCompanies: vi.fn() },
+    situationService: { getLatest: vi.fn(), getNodeHistory: vi.fn(), getScorecard: vi.fn(), override: vi.fn(), reopen: vi.fn(), access: vi.fn(), runNow: vi.fn(), runStatus: vi.fn(), getThemes: vi.fn(), getCompanies: vi.fn(), getFlags: vi.fn(), scenario: vi.fn() },
 }))
 // Mermaid does not draw in jsdom: the diagram is its text here.
 vi.mock('./MermaidDiagram.jsx', () => ({ MermaidDiagram: ({ code, label }) => <pre aria-label={label}>{code}</pre> }))
@@ -31,6 +31,7 @@ const flush = () => act(async () => { await Promise.resolve(); await Promise.res
 beforeEach(() => {
     situationService.getLatest.mockResolvedValue(run)
     situationService.getThemes.mockResolvedValue({ themes: [] })
+    situationService.getFlags.mockResolvedValue({ as_of: null, flags: [] })
     situationService.getNodeHistory.mockResolvedValue([{ run_id: 'run_1', as_of: '2025-01-07', kind: 'build', set_by: 'llm', options: [{ label: 'Strikes', p: 0.2 }, { label: 'Standoff', p: 0.8 }] }])
     situationService.getScorecard.mockResolvedValue({ started_on: '2025-01-07', runs: 2, nodes: { all: { questions: 0 }, roy: { questions: 0 }, overridden: {}, accepted: {} },
         industries: { m6: { n: 0 } }, control: { m6: {} }, verdict: { months: 0.2, pass: false, checks: { '1_brier_beats_equal_odds': false } } })
@@ -53,7 +54,8 @@ describe('SituationPanel', () => {
             { key: 'co:CRWD', kind: 'co', source: 'big', status: 'open', symbol: 'CRWD', why: 'THE OPENING: a takeover', opened_on: '2026-11-23', reviewed_on: '2026-11-30',
                 companies: [{ symbol: 'CRWD', name: 'CrowdStrike', exposure: 'the target', p_win: 0.7, p_lose: 0.1, call: 'win' }, { symbol: 'ZS', name: 'Zscaler', exposure: 'a peer', p_win: 0.2, p_lose: 0.3, call: null }],
                 questions: [{ node_id: 'c1', question: 'Does the FTC issue a second request?', status: 'live', resolve_by: '2027-02-28', given: { node_id: 'n1', option: 'strikes' },
-                    options: [{ key: 'yes', label: 'Yes', p: 0.3, first: 0.5, effects: [{ symbol: 'CRWD', direction: 'down', bucket: 'medium' }] }, { key: 'no', label: 'No', p: 0.7, first: 0.5, effects: [] }] }] },
+                    options: [{ key: 'yes', label: 'Yes', p: 0.3, first: 0.5, effects: [{ symbol: 'CRWD', direction: 'down', bucket: 'medium' }] }, { key: 'no', label: 'No', p: 0.7, first: 0.5, effects: [] }] }],
+                network: [{ node_id: 'n2', option: 'rises', effects: [{ symbol: 'ZS', direction: 'down', bucket: 'small' }] }] },
             { key: 'ind:x', kind: 'ind', source: 'call', status: 'closed', closed_why: 'neither called nor flagged for 2 weeks', name: 'Mortgage REITs', opened_on: '2026-11-09', companies: [], questions: [] },
         ] })
         await open()
@@ -67,6 +69,44 @@ describe('SituationPanel', () => {
         expect(screen.getByText(/If “Does the US strike Iran\?” → Strikes/)).toBeTruthy()
         expect(screen.getByText(/Yes 30% \(was 50%\)/)).toBeTruthy()
         expect(screen.getByText(/Yes: CRWD down medium/)).toBeTruthy()
+        expect(screen.getByText(/set a company apart from its industry/)).toBeTruthy()
+        expect(screen.getByText(/“Does inflation rise again\?” → Rises/)).toBeTruthy()
+    })
+
+    it('what if: an answer taken as happened — the chain, what moves, the companies, what to watch', async () => {
+        situationService.scenario.mockResolvedValue({ chain: 'A strike lifts oil; airlines lose.', watch: ['carrier moves'], branch: {},
+            moved: [{ name: 'Airlines', toward: 'lose', before: { p_win: 0.2, p_lose: 0.2 }, after: { p_win: 0.1, p_lose: 0.7 } }], companies: [{ name: 'DAL', toward: 'lose', before: { p_win: 0, p_lose: 0.3 }, after: { p_win: 0, p_lose: 0.8 } }] })
+        await open()
+        fireEvent.click(screen.getByRole('tab', { name: 'Questions' }))
+        fireEvent.click(screen.getByText('Does the US strike Iran?'))
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: 'Strikes' }))
+        await flush()
+        expect(situationService.scenario).toHaveBeenCalledWith('n1', 'strikes')
+        expect(screen.getByText('A strike lifts oil; airlines lose.')).toBeTruthy()
+        expect(screen.getByText(/Airlines lose 20% → 70%/)).toBeTruthy()
+        expect(screen.getByText(/DAL lose 30% → 80%/)).toBeTruthy()
+        expect(screen.getByText('Watch:').parentElement.textContent).toBe('Watch: carrier moves')
+    })
+
+    it('the network\'s flags of the week on the Updates tab', async () => {
+        situationService.getFlags.mockResolvedValue({ as_of: '2026-11-27', flags: [{ kind: 'move', line: 'Homebuilding: chance to lose 20% → 41%, moving toward a loss.' }, { kind: 'below', line: 'Advertising: earnings beats at 10 of 12.' }] })
+        await open()
+        fireEvent.click(screen.getByRole('tab', { name: 'Updates' }))
+        await flush()
+        expect(screen.getByText(/The network’s flags · 2026-11-27/)).toBeTruthy()
+        expect(screen.getByText(/moving toward a loss/)).toBeTruthy()
+        expect(screen.getByText('From below')).toBeTruthy()
+    })
+
+    it('the market: its own table and calls, apart from the industries', async () => {
+        situationService.getLatest.mockResolvedValue({ ...run, industries: [...run.industries, { level: 'market', code: 'M_SPY', name: 'S&P 500 (SPY)', p_win: 0.12, p_lose: 0.64, bucket: 'medium', agreement: 0.9, paths: [] }] })
+        await open()
+        fireEvent.click(screen.getByRole('tab', { name: 'Industries' }))
+        await flush()
+        expect(screen.getByText('The market')).toBeTruthy()
+        expect(screen.getByText(/S&P 500 \(SPY\) falls 64%/)).toBeTruthy()
+        expect(screen.getByText(/^Oil & Gas wins 62%$/)).toBeTruthy()
     })
 
     it('companies: none open yet says so', async () => {

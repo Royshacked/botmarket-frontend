@@ -6,7 +6,17 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/situation'
 
-export const situationService = { access, getLatest, getRun, getNodeHistory, getScorecard, override, reopen, runStatus, runNow, getThemes, getCompanies }
+export const situationService = { access, getLatest, getRun, getNodeHistory, getScorecard, override, reopen, runStatus, runNow, getThemes, getCompanies, getFlags, scenario }
+
+/** The network's own flags of the latest week → `{ as_of, flags: [{ kind, line, … }] }`. */
+async function getFlags() {
+    return httpService.get(`${BASE}/flags`)
+}
+
+/** One answer taken as happened, scored again → `{ chain, watch, moved, companies, branch }` (kept per run). */
+async function scenario(node_id, option) {
+    return httpService.post(`${BASE}/scenario`, { node_id, option })
+}
 
 /** May this user see the board? → true / false (a 404 or any failure is false). */
 async function access() {

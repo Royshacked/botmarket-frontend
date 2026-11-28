@@ -3,6 +3,13 @@ import assert from 'node:assert/strict'
 
 import { pct, safe, drawn, treesOf, boxLabel, treeDiagram, crossDiagram, industryTable, inWindow, hasFar, historyLines, layersOf, nodesForLayer, droppedByLayer, treeKey, TREE_LABEL, LAYER_LABEL, outcomesLine, REASON_LABEL, endsOf, storyRole, treeTitle, isCall, partTitle, optionsLine, effectsLine } from './situation.utils.js'
 
+test('industryTable: the market apart from the industries and the themes, its calls by the same rule', () => {
+    const t = industryTable([{ level: 'sub_industry', code: 'A', name: 'A', p_win: 0.7, p_lose: 0 }, { level: 'market', code: 'M_SPY', name: 'S&P 500 (SPY)', p_win: 0.1, p_lose: 0.65 }, { level: 'market', code: 'M_QQQ', name: 'Nasdaq-100 (QQQ)', p_win: 0.2, p_lose: 0.3 }])
+    assert.deepEqual(t.rows.map(r => r.code), ['A'])
+    assert.deepEqual(t.market.map(r => r.code), ['M_SPY', 'M_QQQ'], 'in its own order')
+    assert.deepEqual(t.marketCalls.map(r => r.code), ['M_SPY'])
+})
+
 test('company parts: a title by what opened it; options with where they started when moved; effects in a few words', () => {
     assert.equal(partTitle({ kind: 'co', symbol: 'CRWD', source: 'big', companies: [{ symbol: 'CRWD', name: 'CrowdStrike' }] }), 'CRWD CrowdStrike · a big event')
     assert.equal(partTitle({ kind: 'theme', name: 'Grid equipment (theme)', source: 'theme' }), 'Grid equipment · a live theme')

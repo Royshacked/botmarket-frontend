@@ -166,19 +166,21 @@ export function isCall(r) {
 
 /**
  * The industries, the most one-sided first; `calls` are the CALLS among them (isCall). THEMES (level 'theme', backend
- * layers §8.4) apart: `themes` and `themeCalls`, their own series. Pure.
+ * layers §8.4) apart: `themes` and `themeCalls`, their own series; the MARKET (level 'market', §8.7: SPY, QQQ, IWM)
+ * apart too, in its own order. Pure.
  */
 export function industryTable(industries = []) {
     const all = [...industries].sort((a, b) => Math.max(b.p_win, b.p_lose) - Math.max(a.p_win, a.p_lose))
-    const rows = all.filter(r => r.level !== 'theme'), themes = all.filter(r => r.level === 'theme')
-    return { rows, calls: rows.filter(isCall), themes, themeCalls: themes.filter(isCall) }
+    const rows = all.filter(r => r.level !== 'theme' && r.level !== 'market'), themes = all.filter(r => r.level === 'theme')
+    const market = industries.filter(r => r.level === 'market')
+    return { rows, calls: rows.filter(isCall), themes, themeCalls: themes.filter(isCall), market, marketCalls: market.filter(isCall) }
 }
 
 /** A theme row's name without the "(theme)" the network reads. Pure. */
 export const themeName = (name) => String(name ?? '').replace(/\s*\(theme\)$/, '')
 
 // THE COMPANY PARTS (backend companyParts.listParts; layers §8.6): a part per opening, its companies and its questions.
-const PART_SOURCE = Object.freeze({ call: 'the network calls it', below: 'flagged from below', theme: 'a live theme', big: 'a big event', surprise: 'a surprise the triage passed' })
+const PART_SOURCE = Object.freeze({ call: 'the network calls it', below: 'flagged from below', theme: 'a live theme', heat: 'a theme heating up', big: 'a big event', surprise: 'a surprise the triage passed' })
 
 /** A part's heading: what it is about and what opened it. Pure. */
 export function partTitle(p) {

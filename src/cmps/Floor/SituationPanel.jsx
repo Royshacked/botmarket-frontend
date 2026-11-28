@@ -71,6 +71,7 @@ export function SituationPanel() {
                     {tab === 'industries' && <IndustriesTab run={r} />}
                     {tab === 'companies' && <CompaniesTab run={r} />}
                     {tab === 'updates' && r.canOverride && <RunNow onDone={() => setRetry(n => n + 1)} />}
+                    {tab === 'updates' && <FlagsList />}
                     {tab === 'updates' && <UpdatesTab run={r} />}
                     {tab === 'scorecard' && <ScorecardTab />}
                 </div>
@@ -289,17 +290,67 @@ function QuestionRow({ n, run, open, onToggle, onChanged }) {
                     ) : (
                         <button type="button" className="situation__link" onClick={e => { e.stopPropagation(); setWhy('') }}>The answer is wrong — reopen</button>
                     ))}
+                    {n.status === 'live' && <WhatIf n={n} />}
                     {msg && <p className="situation__dim">{msg}</p>}
                 </td></tr>
             )}
         </>
     )
 }
+
+/**
+ * THE SCENARIO READ (layers §8.7 2): one answer taken as happened, everything scored again — what moves and the chain in
+ * plain words. One button per answer; the read is kept per run, so asking again is free.
+ */
+function WhatIf({ n }) {
+    const [s, setS] = useState(null)
+    async function read(option) {
+        setS({ status: 'loading', option })
+        try { setS({ status: 'ok', option, x: await situationService.scenario(n.node_id, option) }) } catch (e) { setS({ status: 'error', option, error: apiError(e, 'Could not read the scenario') }) }
+    }
+    const mv = (x) => `${x.name} ${x.toward === 'win' ? `win ${pct(x.before.p_win)} → ${pct(x.after.p_win)}` : `lose ${pct(x.before.p_lose)} → ${pct(x.after.p_lose)}`}`
+    return (
+        <div className="situation__whatif" onClick={e => e.stopPropagation()}>
+            <p><b>What if it happens?</b> {n.options.map(o => <button key={o.key} type="button" className="situation__link" onClick={() => read(o.key)} disabled={s?.status === 'loading'}>{o.label}</button>)}</p>
+            {s?.status === 'loading' && <p className="situation__dim">Scoring the network with “{n.options.find(o => o.key === s.option)?.label}” taken as happened…</p>}
+            {s?.status === 'error' && <p className="situation__dim">{s.error}</p>}
+            {s?.status === 'ok' && (
+                <>
+                    {s.x.chain ? <p>{s.x.chain}</p> : <p className="situation__dim">{s.x.gap ?? 'No chain written.'}</p>}
+                    {s.x.moved.length > 0 && <p className="situation__dim"><b>Moves:</b> {s.x.moved.map(mv).join(' · ')}</p>}
+                    {s.x.companies.length > 0 && <p className="situation__dim"><b>Companies:</b> {s.x.companies.map(mv).join(' · ')}</p>}
+                    {s.x.watch.length > 0 && <p className="situation__dim"><b>Watch:</b> {s.x.watch.join(' · ')}</p>}
+                </>
+            )}
+        </div>
+    )
+}
+WhatIf.propTypes = { n: PropTypes.object.isRequired }
+
+/** The network's own flags of the week (layers §8.7): what it noticed, each in a line. */
+function FlagsList() {
+    const [s, setS] = useState({ status: 'loading' })
+    useEffect(() => {
+        let live = true
+        situationService.getFlags().then(x => { if (live) setS({ status: 'ok', x }) }, () => { if (live) setS({ status: 'error' }) })
+        return () => { live = false }
+    }, [])
+    if (s.status !== 'ok' || !(s.x.flags ?? []).length) return null
+    const KIND = { move: 'Big move', jump: 'Odds jump', woken: 'Signpost fired', heat: 'Heating up', below: 'From below' }
+    return (
+        <section className="situation__sec">
+            <h3 className="situation__h">The network’s flags · {s.x.as_of}</h3>
+            <ul className="situation__items">
+                {s.x.flags.map((f, i) => <li key={i}><span className="situation__chip">{KIND[f.kind] ?? f.kind}</span> {f.line ?? f.name ?? f.question}</li>)}
+            </ul>
+        </section>
+    )
+}
 QuestionRow.propTypes = { n: PropTypes.object.isRequired, run: PropTypes.object.isRequired, open: PropTypes.bool, onToggle: PropTypes.func.isRequired, onChanged: PropTypes.func.isRequired }
 
 function IndustriesTab({ run }) {
     const [win, setWin] = useState('near')
-    const { rows, calls, themes, themeCalls } = industryTable(inWindow(run.industries, win))
+    const { rows, calls, themes, themeCalls, market, marketCalls } = industryTable(inWindow(run.industries, win))
     const [openCode, setOpenCode] = useState(null)
     const entries = run.run.stats?.entries ?? []
     const byId = new Map((run.nodes ?? []).map(n => [n.node_id, n]))
@@ -310,6 +361,21 @@ function IndustriesTab({ run }) {
                 <div className="cal-nav situation__layers" role="tablist" aria-label="Window">
                     {WINDOWS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={win === k} className={`cal-nav__btn${win === k ? ' cal-nav__btn--on' : ''}`} onClick={() => setWin(k)}>{label}</button>)}
                 </div>
+            )}
+            {market.length > 0 && (
+                <section className="situation__sec">
+                    <h3 className="situation__h">The market</h3>
+                    <p className="situation__note">The whole index, not against the industries: the chance it rises or falls on the network’s paths, called by the same rule and graded against cash, beside the test.</p>
+                    <p><b>Market calls:</b> {marketCalls.length ? marketCalls.map(r => `${r.name} ${r.p_win >= 0.6 ? `rises ${pct(r.p_win)}` : `falls ${pct(r.p_lose)}`}`).join(' · ') : 'none this run'}</p>
+                    <table className="situation__table">
+                        <thead><tr><th>Index</th><th>Rises</th><th>Falls</th><th>Size</th><th>Agreement</th><th>Macro alone</th></tr></thead>
+                        <tbody>
+                            {market.map(r => (
+                                <IndustryRow key={r.code} r={r} byId={byId} open={openCode === r.code} onToggle={() => setOpenCode(c => (c === r.code ? null : r.code))} />
+                            ))}
+                        </tbody>
+                    </table>
+                </section>
             )}
             <p><b>Calls:</b> {calls.length ? calls.map(r => `${r.name} ${r.p_win >= 0.6 ? `wins ${pct(r.p_win)}` : `loses ${pct(r.p_lose)}`}`).join(' · ') : 'none this run'}</p>
             {win === 'near' && entries.length > 0 && <p className="situation__dim">Would-be entries this run (the record only, no trades): {entries.map(e => `${e.name} ${e.side} ≥ ${pct(e.level)}`).join('; ')}</p>}
@@ -411,7 +477,7 @@ function CompaniesTab({ run }) {
     const calls = s.parts.filter(p => p.status === 'open').flatMap(p => p.companies.filter(c => c.call))
     return (
         <>
-            <p className="situation__note">A part opens for an industry the network calls or flags from below, a theme, or one company with a big or surprising event: at most 6, 5 and 5. It picks the companies most exposed, asks what happens to them, and scores each company on those questions alone; a call is at 60% or more, held on the open questions. Calls are graded against the company’s own industry, beside the test, never in it. A closed part’s questions run on until answered, without calls. A forward test, not advice.</p>
+            <p className="situation__note">A part opens for an industry the network calls or flags from below, a theme, or one company with a big or surprising event: at most 6, 5 and 5. It picks the companies most exposed, asks what happens to them, and scores each company against its own industry, on those questions and on the network’s branches that set it apart; a call is at 60% or more, held on the open questions. Calls are graded against the company’s own industry, beside the test, never in it. A closed part’s questions run on until answered, without calls. A forward test, not advice.</p>
             {!s.parts.length && <p className="situation__dim">No company part is open yet: they open on the company layer’s Monday run, after the look, the flags and the triage.</p>}
             {s.parts.length > 0 && <p><b>Company calls:</b> {calls.length ? [...new Map(calls.map(c => [c.symbol, c])).values()].map(c => `${c.symbol} ${c.call === 'win' ? `wins ${pct(c.p_win)}` : `loses ${pct(c.p_lose)}`}`).join(' · ') : 'none this week'}</p>}
             {s.parts.map(p => {
@@ -454,6 +520,17 @@ function CompaniesTab({ run }) {
                                         )
                                     })}
                                 </ul>
+                                {(p.network ?? []).length > 0 && (
+                                    <>
+                                        <p className="situation__dim"><b>From the network</b> — branches that set a company apart from its industry:</p>
+                                        <ul className="situation__items">
+                                            {p.network.map(b => {
+                                                const n = byId.get(b.node_id)
+                                                return <li key={`${b.node_id}|${b.option}`}>“{n?.question ?? b.node_id}” → {n?.options.find(o => o.key === b.option)?.label ?? b.option}: <span className="situation__dim">{effectsLine(b.effects)}</span></li>
+                                            })}
+                                        </ul>
+                                    </>
+                                )}
                             </>
                         )}
                     </section>
@@ -520,6 +597,8 @@ function ScorecardTab() {
             <ul className="situation__items">{Object.entries(x.verdict.checks).map(([k, v]) => <li key={k}>{v ? '✓' : '✗'} {k.replace(/^\d_/, '').replace(/_/g, ' ')}</li>)}</ul>
             <p>Questions resolved: {a.questions} · Brier {a.brier?.toFixed(3) ?? '—'} against equal odds {a.equal_odds?.toFixed(3) ?? '—'}</p>
             <p>Industry long − short at 6 months: {x.industries.m6.n} dates, mean {pct(x.industries.m6.mean)}, t {x.industries.m6.t?.toFixed(1) ?? '—'} · the macro layer alone: {pct(x.macro_only?.m6?.mean)} · the plain question: {pct(x.control.m6.mean)}</p>
+            {x.cash && <p className="situation__dim">Against cash (did following the calls make money? beside the test): industries at 6 months {x.cash.industries.m6.n} dates, win calls {pct(x.cash.industries.m6.long?.mean)}, lose calls {pct(x.cash.industries.m6.short?.mean)}{(x.cash.themes?.m6?.n ?? 0) > 0 ? ` · themes ${pct(x.cash.themes.m6.long?.mean)} / ${pct(x.cash.themes.m6.short?.mean)}` : ''}{x.companies?.calls?.m6?.cash ? ` · companies ${pct(x.companies.calls.m6.cash.mean)}` : ''}</p>}
+            {x.market && <p className="situation__dim">The market (SPY, QQQ, IWM) against cash, not in the verdict: at 3 months {x.market.m3.n} dates, mean {pct(x.market.m3.mean)} · at 6 months {x.market.m6.n} dates, mean {pct(x.market.m6.mean)}, t {x.market.m6.t?.toFixed(1) ?? '—'}</p>}
             {(x.themes?.m6?.n ?? 0) > 0 && <p className="situation__dim">Theme calls at 6 months (their own series, not in the verdict): {x.themes.m6.n} dates · long {pct(x.themes.m6.long?.mean)} · short {pct(x.themes.m6.short?.mean)} against the industries’ average</p>}
             {x.companies?.calls && <p className="situation__dim">Company calls against their own industry (not in the verdict): {x.companies.calls.frozen} made · at 3 months {x.companies.calls.m3.calls} graded over {x.companies.calls.m3.n} weeks, mean {pct(x.companies.calls.m3.mean)} (wins {pct(x.companies.calls.m3.win.mean)}, loses {pct(x.companies.calls.m3.lose.mean)}) · at 6 months {x.companies.calls.m6.calls} graded, mean {pct(x.companies.calls.m6.mean)}, t {x.companies.calls.m6.t?.toFixed(1) ?? '—'}{x.companies.calls.m3.lost + x.companies.calls.m6.lost > 0 ? ` · ${x.companies.calls.m3.lost + x.companies.calls.m6.lost} grades lost (prices gone)` : ''}</p>}
             {x.companies?.triage && <p className="situation__dim">The triage: {x.companies.triage.passed} passed · {x.companies.triage.surprise.parts} opened a part, {x.companies.triage.surprise.hits} of them with a question that moved 15+ points or was answered ({pct(x.companies.triage.surprise.rate)}) · big events for comparison: {x.companies.triage.big.hits} of {x.companies.triage.big.parts} ({pct(x.companies.triage.big.rate)})</p>}
