@@ -214,6 +214,10 @@ test('progress, origin and the record line', () => {
     assert.equal(bookProgress({ progress: null }), null)
     assert.equal(bookOrigin({ origin: { source: 'desk' } }).text, 'desk')
     assert.match(bookOrigin({ origin: { source: 'pythia', subject: 'Rails', verdict: 'long_term', kind: 'industry' } }).title, /long-term call on the industry Rails/)
+    // The situation network (forecast-view.md §3): its call sent the name; one it no longer makes leaves the list.
+    const net = { source: 'network', subject: 'Oil', kind: 'industry', verdict: 'swing', p: 0.65, as_of: '2026-11-27' }
+    assert.deepEqual(bookOrigin({ symbol: 'EOG', origin: net }), { text: 'Oil', title: 'The situation network calls the industry Oil to win (65%), near term (0–6 months) (run of 2026-11-27) → the analyst' })
+    assert.match(bookOrigin({ symbol: 'QBTS', origin: { ...net, kind: 'company', subject: 'QBTS', verdict: 'long_term', still: false } }).title, /call on QBTS itself to win \(65%\), long term \(6–24 months\); it no longer makes that call — off the Long term list/)
     const line = bookRecordLine({ n: 10, hit: 2, broken: 1, expired: 1, hit_rate: 50, priced: 6, median_since: 3.8, median_vs_spy: 1.2, beat_spy: 66.7 })
     assert.equal(line.settled, 'settled 4: 2 hit, 1 broken, 1 expired — 50% hit')
     assert.equal(line.live, 'median +3.8% since set, +1.2% vs SPY; 67% beating SPY (6 priced)')
@@ -376,12 +380,14 @@ test('a name Pythia no longer calls leaves its list — and only its list', asyn
     const book = {
         swing: [{ symbol: 'CHN', origin: { source: 'pythia', still: true } }, { symbol: 'PGR', origin: { source: 'pythia', subject: 'P&C', verdict: 'swing', still: false, verdict_now: 'watch' } },
             { symbol: 'OLD', origin: { source: 'pythia', still: null } }, { symbol: 'PRE', origin: { source: 'desk' } }],
-        long_term: [],
+        long_term: [{ symbol: 'NET', origin: { source: 'network', still: true } }, { symbol: 'GONE', origin: { source: 'network', still: false } }],
         picks: { swing: [{ symbol: 'PRE', state: 'already_covered', still: false, verdict_now: 'avoid' }] },
     }
     assert.deepEqual(chainSurvivors(book, 'swing').map(r => r.symbol), ['CHN', 'OLD'], 'unknown stays; a pick the desk covered leaves by its pick')
     assert.deepEqual(chainLeft(book, 'swing').map(r => r.symbol), ['PGR', 'PRE'])
-    assert.deepEqual(coveredRows(book).map(r => r.symbol), ['CHN', 'PGR', 'OLD', 'PRE'], 'Covered companies keeps every one')
+    assert.deepEqual(chainSurvivors(book, 'long_term').map(r => r.symbol), ['NET'], 'the network\'s names are the chain\'s too')
+    assert.deepEqual(chainLeft(book, 'long_term').map(r => r.symbol), ['GONE'])
+    assert.deepEqual(coveredRows(book).map(r => r.symbol).sort(), ['CHN', 'GONE', 'NET', 'OLD', 'PGR', 'PRE'], 'Covered companies keeps every one')
     assert.equal(pickCell(book.picks.swing[0]).text, 'covered at the desk · industry call now: avoid — off this list')
     assert.equal(bookOrigin(book.swing[1]).text, 'P&C · no longer called')
     assert.match(bookOrigin(book.swing[1]).title, /it is now rated watch — off the Swing list/)

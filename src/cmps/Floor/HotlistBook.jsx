@@ -5,7 +5,7 @@ import { CoverageRating } from './CoverageDetail.jsx'
 import { bottomLine, nextCatalyst, firstRisk } from './bottomLine.utils.js'
 import { HotlistScorecard } from './HotlistScorecard.jsx'
 import { HotlistRowPage } from './HotlistRowPage.jsx'
-import { BOOK_LABEL, BOOK_SORTS, COVERED, VERDICT_WORDS, bookResult, bookProgress, bookOrigin, bookTiming, isBuy, bookRecordLine, sortBook, chainSurvivors, chainLeft, coveredRows } from './hotlist.utils.js'
+import { BOOK_LABEL, BOOK_SORTS, COVERED, VERDICT_WORDS, bookResult, bookProgress, bookOrigin, bookTiming, isBuy, bookRecordLine, sortBook, chainSurvivors, chainLeft, coveredRows, isChain } from './hotlist.utils.js'
 
 // THE HOUSE'S BOOK in the Hotlist — its Swing and Long term lists (Roy, 2026-10-24: "in hotlist — what about longer
 // swings and long-term names?"). The day's boards stop at This week; these are Prometheus's coverage, split by the price
@@ -178,7 +178,7 @@ export function HotlistBook({ book, column, coverage = [], isAdmin = false, focu
                                         <td className={[base, x.cls].filter(Boolean).join(' ') || undefined} title={x.title}>{x.text ?? '—'}</td>
                                     )
                                     return (
-                                        <tr key={r.symbol} className={`hot-row hot-row--line${r.origin?.source === 'pythia' ? ' hot-row--pick' : ''}`}
+                                        <tr key={r.symbol} className={`hot-row hot-row--line${isChain(r.origin) ? ' hot-row--pick' : ''}`}
                                             data-symbol={r.symbol} onClick={(e) => { if (!e.target.closest('button')) open() }}>
                                             <td className="hot-table__star">
                                                 <button type="button" className="hot-toggle" aria-label={`Details for ${r.symbol}`} onClick={open}>›</button>

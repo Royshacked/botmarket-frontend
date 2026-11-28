@@ -332,10 +332,26 @@ export function bookTiming(row) {
     }
 }
 
+/** The weekly chain's sources: Pythia's (asleep since 2026-11-28) and the situation network's (backend houseBook CHAIN_SOURCES). */
+export const isChain = (origin) => origin?.source === 'pythia' || origin?.source === 'network'
+
+/** The window words a network call speaks for. */
+const NETWORK_WINDOW = Object.freeze({ swing: 'near term (0–6 months)', long_term: 'long term (6–24 months)' })
+
 /** Where a name came from, in a few words: the weekly chain's industry or theme, or the desk. Pure. */
 export function bookOrigin(row) {
     const o = row?.origin
-    if (o?.source !== 'pythia') return { text: 'desk', title: 'Researched at the desk (not from the weekly chain)' }
+    if (!isChain(o)) return { text: 'desk', title: 'Researched at the desk (not from the weekly chain)' }
+    // The situation network (forecast-view.md §3): its call on the company, its industry or a theme sent it.
+    if (o.source === 'network') {
+        const on = o.kind === 'company' ? `${row.symbol} itself` : `the ${o.kind ?? 'industry'} ${o.subject ?? ''}`
+        const p = typeof o.p === 'number' ? ` (${Math.round(o.p * 100)}%)` : ''
+        if (o.still === false) {
+            return { text: `${o.subject ?? 'Network call'} · no longer called`,
+                title: `Sent by the situation network's call on ${on} to win${p}, ${NETWORK_WINDOW[o.verdict] ?? ''}; it no longer makes that call — off the ${o.verdict === 'long_term' ? 'Long term' : 'Swing'} list, the coverage still live` }
+        }
+        return { text: o.subject ?? 'Network call', title: `The situation network calls ${on} to win${p}, ${NETWORK_WINDOW[o.verdict] ?? ''}${o.as_of ? ` (run of ${o.as_of})` : ''} → the analyst` }
+    }
     // Pythia no longer calls what sent it (2026-10-28): off Swing / Long term, here in Covered companies.
     if (o.still === false) {
         return { text: `${o.subject ?? 'Industry call'} · no longer called`,
@@ -374,11 +390,11 @@ export function chainLeft(book, column) {
 
 function _chainRows(book, column) {
     const picked = new Set((book?.picks?.[column] ?? []).filter(p => ['covered', 'already_covered'].includes(p.state)).map(p => p.symbol))
-    return (book?.[column] ?? []).filter(r => r?.origin?.source === 'pythia' || picked.has(r?.symbol))
+    return (book?.[column] ?? []).filter(r => isChain(r?.origin) || picked.has(r?.symbol))
 }
 
 // The row's own origin when it came through the chain; a desk name Argus picked carries it on its pick. Unknown is null.
-const _stillCalled = (book, column, r) => (r?.origin?.source === 'pythia' ? r.origin.still
+const _stillCalled = (book, column, r) => (isChain(r?.origin) ? r.origin.still
     : (book?.picks?.[column] ?? []).find(p => p.symbol === r?.symbol)?.still) ?? null
 
 /** Pythia's verdict words, for a name that left (industryAssessment VERDICTS). */
