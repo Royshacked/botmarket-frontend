@@ -365,10 +365,10 @@ function IndustriesTab({ run }) {
             {market.length > 0 && (
                 <section className="situation__sec">
                     <h3 className="situation__h">The market</h3>
-                    <p className="situation__note">The whole index, not against the industries: the chance it rises or falls on the network’s paths, called by the same rule and graded against cash, beside the test.</p>
-                    <p><b>Market calls:</b> {marketCalls.length ? marketCalls.map(r => `${r.name} ${r.p_win >= 0.6 ? `rises ${pct(r.p_win)}` : `falls ${pct(r.p_lose)}`}`).join(' · ') : 'none this run'}</p>
+                    <p className="situation__note">The whole index, not against the industries. The numbers are the chance that the network’s own events push it up or down on net — NOT the chance its price rises or falls: the network holds shocks and their answers, not the market’s usual drift, so it leans to “pushed down”. Called by the same rule, graded against cash (the index’s own return), beside the test.</p>
+                    <p><b>Market calls:</b> {marketCalls.length ? marketCalls.map(r => `${r.name} ${r.p_win >= 0.6 ? `pushed up ${pct(r.p_win)}` : `pushed down ${pct(r.p_lose)}`}`).join(' · ') : 'none this run'}</p>
                     <table className="situation__table">
-                        <thead><tr><th>Index</th><th>Rises</th><th>Falls</th><th>Size</th><th>Agreement</th><th>Macro alone</th></tr></thead>
+                        <thead><tr><th>Index</th><th title="The chance the network’s events push it up on net">Pushed up</th><th title="The chance the network’s events push it down on net">Pushed down</th><th>Size</th><th>Agreement</th><th>Macro alone</th></tr></thead>
                         <tbody>
                             {market.map(r => (
                                 <IndustryRow key={r.code} r={r} byId={byId} open={openCode === r.code} onToggle={() => setOpenCode(c => (c === r.code ? null : r.code))} />

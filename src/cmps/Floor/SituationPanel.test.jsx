@@ -105,7 +105,8 @@ describe('SituationPanel', () => {
         fireEvent.click(screen.getByRole('tab', { name: 'Industries' }))
         await flush()
         expect(screen.getByText('The market')).toBeTruthy()
-        expect(screen.getByText(/S&P 500 \(SPY\) falls 64%/)).toBeTruthy()
+        expect(screen.getByText(/S&P 500 \(SPY\) pushed down 64%/)).toBeTruthy()
+        expect(screen.getByText(/NOT the chance its price rises or falls/)).toBeTruthy()
         expect(screen.getByText(/^Oil & Gas wins 62%$/)).toBeTruthy()
     })
 
