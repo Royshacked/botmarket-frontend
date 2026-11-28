@@ -12,7 +12,11 @@ vi.mock('../../context/AuthContext.jsx', async (orig) => {
     return authModule(await orig())
 })
 
-// The Forecasts desk mounts ForecastPanel, which reads the map when it opens — mocked for the same reason.
+// The Forecast view desk mounts ForecastViewPanel, which reads the view when it opens — mocked for the same reason.
+vi.mock('../../services/forecast/forecast.service.remote.js', () => ({
+    forecastService: { getForecast: vi.fn(async () => ({ run: null })), getIndustry: vi.fn(async () => null), getCompany: vi.fn(async () => null), writeNote: vi.fn() },
+}))
+// Pythia's board (still mounted until her sleep, forecast-view.md step 5) reads the strategy service.
 vi.mock('../../services/strategy/strategy.service.remote.js', () => ({
     strategyService: {
         getForecastMap: vi.fn(async () => ({ asof: null, tiles: [], unmapped: [], covered_at: {} })),
@@ -159,10 +163,10 @@ describe('FloorLists', () => {
             expect(deskOf('Your trades').className).not.toMatch(/floor-desk--empty/)
         })
 
-        it('never dims the uncounted desks — Calendar and Forecasts', () => {
+        it('never dims the uncounted desks — Calendar and the Forecast view', () => {
             render(<FloorLists />)
             expect(deskOf('Calendar').className).not.toMatch(/floor-desk--empty/)
-            expect(deskOf('Forecasts').className).not.toMatch(/floor-desk--empty/)
+            expect(deskOf('Forecast view').className).not.toMatch(/floor-desk--empty/)
         })
 
         it('says who fills an empty desk', () => {
@@ -184,7 +188,7 @@ describe('FloorLists', () => {
             expect(desks.some(d => d.className.includes('floor-desk--folded'))).toBe(false)
             expect(desks.map(d => d.querySelector('.floor-desk__label').textContent))
                 .toEqual(['Positions', 'Awaiting orders', 'Your trades', 'Your portfolios', 'Hotlist',
-                          'Calendar', 'Forecasts'])
+                          'Calendar', 'Forecast view'])
         })
 
         // The admin's Research queue went 2026-10-31; Events radar was deleted with the Aether event board 2026-11-18.
@@ -193,7 +197,7 @@ describe('FloorLists', () => {
             const labels = [...container.querySelectorAll('.floor-desk__label')].map(l => l.textContent)
             expect(labels).not.toContain('Events radar')
             expect(labels).not.toContain('Research queue')
-            expect(labels.at(-1)).toBe('Forecasts')
+            expect(labels.at(-1)).toBe('Forecast view')
         })
 
         // A request for a desk that is not on screen must not fold the column around nothing.
@@ -361,35 +365,26 @@ describe('FloorLists', () => {
         expect(open.mock.calls[0][0]).toContain('/idea/i1')
     })
 
-    // FORECASTS is a panel desk (2026-10-14): its header opens the heat map over the chat, and it
-    // replaced "Analyst companies" — a covered name is reached through its industry (ForecastPanel.test).
-    it('the Forecasts header opens the heat map in the panel, not a list in the column', async () => {
+    // THE FORECAST VIEW is a panel desk (2026-11-28; the heat map's since 2026-10-14): its header opens the view over the
+    // chat, and a covered name is reached through it (ForecastViewPanel.test).
+    it('the Forecast view header opens the view in the panel, not a list in the column', async () => {
         const { container } = render(<FloorLists />)
-        const head = deskBtn('Forecasts')
+        const head = deskBtn('Forecast view')
         expect(head.getAttribute('aria-haspopup')).toBe('dialog')
         fireEvent.click(head)
         await act(async () => { await Promise.resolve() })
-        expect(screen.getByRole('dialog', { name: 'Industries' })).toBeTruthy()
+        expect(screen.getByRole('dialog', { name: 'Forecast view' })).toBeTruthy()
         expect(container.querySelector('.floor-desk--open')).toBeNull()
         expect(head.getAttribute('aria-expanded')).toBe('true')
     })
 
-    // Pythia's board (track record, week, themes, structure, Assess now) is one click from the map, and opens in the window
-    // too (2026-10-22): its rows open panels of their own, which keep the board under them (detailPanel.store's step back).
-    it('the map’s Board button opens Pythia’s board in the window, and the board leads back to the map', async () => {
+    // Pythia's board is no longer reached from the Forecast view (Roy, 2026-11-28: the network replaces her; she sleeps
+    // in forecast-view.md step 5): the view has no Board button.
+    it('the Forecast view has no Board button — Pythia’s board is not reached from it', async () => {
         render(<FloorLists assessments={{ assessments: [], record: null }} />)
-        expect(screen.queryByRole('button', { name: /Forecast board/ })).toBeNull()
-        fireEvent.click(deskBtn('Forecasts'))
+        fireEvent.click(deskBtn('Forecast view'))
         await act(async () => { await Promise.resolve() })
-        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Board' }))
-        expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Forecast board')
-        expect(deskBtn('Forecast board').getAttribute('aria-expanded')).toBe('true')
-        expect(screen.getByRole('tab', { name: 'Themes' })).toBeTruthy()
-        fireEvent.click(screen.getByRole('button', { name: 'Open the heat map' }))
-        await act(async () => { await Promise.resolve() })
-        expect(screen.getByRole('dialog', { name: 'Industries' })).toBeTruthy()
-        // The board's window closed with the switch, and its header went with it.
-        expect(screen.queryByRole('button', { name: /^Forecast board/ })).toBeNull()
+        expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Board' })).toBeNull()
     })
 
     it('has no "Analyst companies" desk any more', () => {
@@ -397,7 +392,7 @@ describe('FloorLists', () => {
         expect(screen.queryByRole('button', { name: /Analyst companies/ })).toBeNull()
     })
 
-    it('an outside ask for a covered name opens the map on that company', async () => {
+    it('an outside ask for a covered name opens the Forecast view on that company', async () => {
         const coverage = [{ id: 'cv1', symbol: 'AAPL', status: 'active', thesis: 'Services mix re-rates.' }]
         render(<FloorLists coverage={coverage} deskRequest={{ key: 'forecasts', symbol: 'AAPL' }} />)
         await act(async () => { await Promise.resolve() })
@@ -456,12 +451,12 @@ describe('FloorLists', () => {
 
         // The house's industry views are a broadcast (2026-10-05): the board is for everyone, and only
         // authoring them — Pythia's desk — is admin-only.
-        it('shows the Forecasts board to everyone, trader and admin alike', () => {
+        it('shows the Forecast view to everyone, trader and admin alike', () => {
             const { unmount } = render(<FloorLists />)
-            expect(deskBtn('Forecasts')).toBeTruthy()
+            expect(deskBtn('Forecast view')).toBeTruthy()
             unmount()
             render(<FloorLists isAdmin />)
-            expect(deskBtn('Forecasts')).toBeTruthy()
+            expect(deskBtn('Forecast view')).toBeTruthy()
         })
 
         // One flat run of desks — no "Admin" / "Calendar" captions (Roy, 2026-10-14).
@@ -472,9 +467,9 @@ describe('FloorLists', () => {
         })
 
         // The board carries its own answered count; a desk count beside it would read as a second one.
-        it('puts no count on Forecasts', () => {
+        it('puts no count on the Forecast view', () => {
             render(<FloorLists isAdmin industries={[]} />)
-            expect(within(deskBtn('Forecasts')).queryByText(/\(/)).toBeNull()
+            expect(within(deskBtn('Forecast view')).queryByText(/\(/)).toBeNull()
             expect(within(deskBtn('Calendar')).queryByText(/\(/)).toBeNull()
         })
     })

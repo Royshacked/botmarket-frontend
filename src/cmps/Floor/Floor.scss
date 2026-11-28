@@ -1584,6 +1584,42 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     &__none { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
 }
 
+// ── THE FORECAST VIEW (ForecastViewPanel; forecast-view.md §2, 2026-11-28) — the map's tiles and lists, plus prose ──
+.fv-sec { margin-top: 16px; }
+.fv-sec:first-child { margin-top: 4px; }
+.fv-note p, .fv-call {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-primary);
+}
+.fv-list {
+    margin: 0 0 8px;
+    padding-left: 18px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    li + li { margin-top: 4px; }
+}
+.fv-q { color: var(--text-primary); }
+.fv-dim { color: var(--text-dim); font-size: 11.5px; }
+.fv-flags {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+}
+.fv-flag {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 10px;
+    padding: 5px 0;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.45;
+    &__kind { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .6px; }
+    &__line { color: var(--text-secondary); }
+}
+
 // ── A list's window over the chat (FloorLists ListPanel, 2026-10-22) ──────────
 // The Positions window shows the left column's book (FloorLeft): its own "Positions" heading and the
 // column's edges are the window's now.

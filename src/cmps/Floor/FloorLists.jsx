@@ -12,7 +12,7 @@ import { DESK_SORTS, sortOption, sortRows } from './floor.sort.js'
 import { actionLine, originLine, actionVerb } from './queuedAction.contract.js'
 import { RowHost } from './RowHost.jsx'
 import { CalendarPanel, CALENDAR_PANEL_ID } from './CalendarPanel.jsx'
-import { ForecastPanel, FORECAST_PANEL_ID } from './ForecastPanel.jsx'
+import { ForecastViewPanel, FORECAST_PANEL_ID } from './ForecastViewPanel.jsx'
 import { HotlistPanel, HOTLIST_PANEL_ID } from './HotlistPanel.jsx'
 import { SituationPanel, SITUATION_PANEL_ID } from './SituationPanel.jsx'
 import { useSituationAccess } from '../../customHooks/useSituationAccess.js'
@@ -75,7 +75,9 @@ const DESKS = [
     //
     // OPEN TO EVERYONE since 2026-10-05 (Roy): the house's industry views are a broadcast every user
     // reads. Only authoring them — Pythia's desk — is admin-only.
-    { key: 'forecasts', label: 'Forecasts', panel: FORECAST_PANEL_ID },
+    // THE FORECAST VIEW since 2026-11-28 (docs/design/forecast-view.md §2; Roy): the situation network's results, read-only,
+    // for every user — it replaced the heat map of Pythia's verdicts under the same key and panel (ForecastViewPanel).
+    { key: 'forecasts', label: 'Forecast view', panel: FORECAST_PANEL_ID },
     // PYTHIA'S BOARD — the Assessed / Themes / Structure tabs, with the track record, the week and the
     // admin's Assess now and theme approval. Reached from the map's "Board" button, not from a header of
     // its own: an `onRequest` desk is listed only while it is open (Roy, 2026-10-14). It lives in the
@@ -757,7 +759,7 @@ export function FloorLists({
             <CalendarPanel onEarningSelect={onEarningSelect} onIpoSelect={onIpoSelect} onSymbolClick={onSymbolClick} />
             {situation && <SituationPanel />}
             <HotlistPanel onBuild={onHotlistBuild} onChat={onHotlistChat} onAskEcho={onHotlistEcho} onBuildEcho={onHotlistEchoBuild} onSymbolClick={onSymbolClick} coverage={coverage} isAdmin={isAdmin} />
-            <ForecastPanel coverage={coverage} themes={themes} focus={forecastFocus} onOpenBoard={() => openPanel('floor:board')}
+            <ForecastViewPanel coverage={coverage} focus={forecastFocus}
                 onEditCoverage={onEditCoverage} onRetireCoverage={onRetireCoverage} onDeleteCoverage={onDeleteCoverage} />
             {shown.filter(d => d.panel?.startsWith('floor:')).map(desk => (
                 <ListPanel key={desk.key} desk={desk} actions={sortBar(desk, true)}>{deskBody(desk, { inPanel: true })}</ListPanel>
