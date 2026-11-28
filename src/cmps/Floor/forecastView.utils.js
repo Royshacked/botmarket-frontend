@@ -81,3 +81,10 @@ export function focusView(focus) {
 
 // A company's size in the list — the map's own formatter (one, shared).
 export { capText } from './forecastMap.utils.js'
+
+/** One window of a company's lead call in words: "called to win, 72% — on its industry Oil & Gas…" / "no call". */
+export function leadText(lead) {
+    if (!lead) return 'no call'
+    const on = lead.on === 'company' ? 'on the company itself' : `on its ${lead.on} ${lead.name}`
+    return `called to ${lead.call}, ${pct(lead.p)} — ${on}`
+}

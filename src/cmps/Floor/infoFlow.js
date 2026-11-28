@@ -26,7 +26,7 @@ export const LIST_FLOWS = Object.freeze({
     trade:     { title: 'Your trades',     steps: ['Built in the chat', 'Watching — the monitor reads it', 'Ready — the order is placed', 'In position', 'Closed'] },
     portfolio: { title: 'Your portfolios', steps: ['Built in the chat', 'Waiting — not activated yet', 'Activated — its holdings are watched', 'Holdings enter and close'] },
     calendar:  { title: 'Calendar',        steps: ['Each day: earnings, Fed, IPOs', 'Open a day for its names', 'A ticker opens its chart'] },
-    forecasts: { title: 'Forecast view',   steps: ["What's on the table: the network's note and flags", 'Colour: the lean, Near or Far — W / L a call', 'Open an industry for what drives it and its companies', 'Open a company for its story'] },
+    forecasts: { title: 'Forecast view',   steps: ['Heat map: the lean, Near or Far — W / L a call', "The view: what's on the table, and how to read it", 'Swing and Long term: the lists with the timing', 'Open an industry or a company'] },
     // The situation network (situation-network.md; allow-listed users only, 2026-11-23).
     situation: { title: 'Situation network', steps: ['The current state, dated', 'Questions about what is next, with probabilities', 'Links spread each change', 'Industries scored over every path', 'Graded forward'] },
 })
