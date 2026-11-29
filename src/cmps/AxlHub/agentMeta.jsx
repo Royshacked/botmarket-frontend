@@ -132,6 +132,27 @@ export const AGENTS = {
             </>
         ),
     },
+    // The Forecast mode (backend docs/design/forecast-questions.md, Roy 2026-11-29): a user's question built into the
+    // house's forecast. A builder whose turn is code, no chat of its own — its rows are the build's lines.
+    forecast: {
+        tab:   'forecast',
+        brand: 'Forecast',
+        role:  'Forecast',
+        work:  'Your question',
+        hue:   'violet',   // the research family, beside the analyst's
+        lead:  'Ask the forecast',
+        blurb: "A question to the house's forecast — answered from what it tracks, or built into it.",
+        intro: 'Ask what could happen — the house checks what it already tracks.',
+        hint:  'Ask about an event — "will the Fed cut by June?" — or a company — "is QUBT good for investment?".',
+        // A path forking ahead — what could happen next. Line glyph, no badge.
+        icon: (
+            <>
+                <path d="M4 19 L10 13 L13 15.5 L20 8" />
+                <path d="M16 8 L20 8 L20 12" />
+                <circle cx="10" cy="13" r="1.4" />
+            </>
+        ),
+    },
     analyst: {
         tab:   'analyst',
         brand: 'Prometheus',

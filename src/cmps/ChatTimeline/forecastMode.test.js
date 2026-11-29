@@ -1,0 +1,28 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { MODE_OPTIONS, modeOf, modeOption } from './mode.utils.js'
+import { CONFIRM, ROLE, confirmAction, confirmLabel, canChange, barBuild } from './buildSummary.utils.js'
+import { buildWords, BUILDERS } from '../SidePane/buildStatus.js'
+
+// THE FORECAST MODE (backend docs/design/forecast-questions.md, Roy 2026-11-29): a fifth mode on the picker, a builder whose
+// build is code over the user's own question — Confirm puts it into the forecast; no Change, no stale recheck.
+
+test('the picker offers Forecast, last; a forecast floor is its mode', () => {
+    assert.deepEqual(MODE_OPTIONS.map(o => o.mode), ['general', 'mentor', 'portfolio', 'analyst', 'forecast'])
+    assert.equal(modeOption('forecast').short, 'Forecast')
+    assert.equal(modeOf('forecast'), 'forecast')
+})
+
+test("the forecast build: Confirm generates it into the forecast; never Change; the bar finds it; its words", () => {
+    assert.equal(CONFIRM.forecast, 'generate')
+    assert.equal(confirmAction('forecast', { draft: {} }), 'generate')
+    assert.equal(confirmLabel('forecast'), 'Confirm — into the forecast')
+    assert.equal(confirmLabel('mentor'), 'Confirm — save and arm')
+    assert.equal(canChange('forecast'), false)
+    assert.equal(canChange('analyst'), true)
+    assert.equal(ROLE.forecast, 'forecast')
+    assert.ok(BUILDERS.includes('forecast'))
+    assert.equal(barBuild({ forecast: { build: { status: 'ready', title: '"Q"' } } }).agent, 'forecast')
+    assert.equal(buildWords('forecast', { status: 'declined', title: '"Q"', reason: 'it asks whether an industry beats the market.' }), '"Q" was not built: it asks whether an industry beats the market.')
+    assert.match(buildWords('forecast', { status: 'ready', title: '"Q"' }), /Confirm it into the forecast/)
+})

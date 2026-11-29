@@ -4,7 +4,7 @@ import { ChatBubble } from '../ChatBubble.jsx'
 import { MentorTradeChart } from '../MentorSurface/MentorTradeChart.jsx'
 import { tradeChartSetup } from '../MentorSurface/mentorSurface.utils.js'
 import { lastStep } from '../SidePane/buildStatus.js'
-import { STALE_MIN, ROLE, ageMinutes, confirmAction } from './buildSummary.utils.js'
+import { STALE_MIN, ROLE, ageMinutes, confirmAction, confirmLabel, canChange } from './buildSummary.utils.js'
 
 // THE BUILD'S SUMMARY above the prompt box (docs/design/modes-and-builders.md M9/M14/M15, step 6 — Roy, 2026-11-20): a
 // build is ready → the bar says so → "Watch summary" opens what was built — the builder's reasoning, the live trade chart
@@ -28,8 +28,10 @@ export function BuildBar({ agent, build, open, onOpen, onRetry, onDrop, onChange
     if (build.status === 'declined') {
         return (
             <div className="build-bar build-bar--declined" role="status">
-                <span className="build-bar__text">{agent === 'analyst' ? `${build.title}: the analyst passed — ${build.reason}` : `No trade on ${build.title.replace(/ trade$/, '')} — ${build.reason}`}</span>
-                {changing ? (
+                <span className="build-bar__text">{agent === 'analyst' ? `${build.title}: the analyst passed — ${build.reason}`
+                    : agent === 'forecast' ? `${build.title} was not built — ${build.reason}`
+                        : `No trade on ${build.title.replace(/ trade$/, '')} — ${build.reason}`}</span>
+                {!canChange(agent) ? null : changing ? (
                     <span className="build-bar__change">
                         <input value={text} onChange={e => setText(e.target.value)} placeholder={agent === 'analyst' ? "e.g. use the Street's FY2027 EPS" : 'e.g. build the long on the pullback anyway'} aria-label="The change" maxLength={1000} />
                         <button type="button" className="build-bar__btn" onClick={() => { onChange?.(text.trim()); setChanging(false); setText('') }} disabled={!text.trim() || busy}>Rebuild</button>
@@ -61,7 +63,7 @@ export function BuildSummary({ agent, build, session, accounts, mainAccountId, o
     const reasoning = lastStep(session.rows, agent, build)
     const chart = agent === 'mentor' ? tradeChartSetup(state, accounts.length, false) : null
     const age = ageMinutes(build)
-    const stale = age != null && age >= STALE_MIN
+    const stale = canChange(agent) && age != null && age >= STALE_MIN
 
     async function run(fn, fallback) {
         setSending(true)
@@ -115,9 +117,9 @@ export function BuildSummary({ agent, build, session, accounts, mainAccountId, o
                         {stale && <span className="build-summary__stale">Built {age} min ago — prices move.</span>}
                         {stale
                             ? <button type="button" className="build-summary__btn build-summary__btn--primary" onClick={recheck} disabled={sending}>Recheck it</button>
-                            : <button type="button" className="build-summary__btn build-summary__btn--primary" onClick={confirm} disabled={sending}>{agent === 'mentor' ? 'Confirm — save and arm' : agent === 'portfolio' && state?.reviewMode ? 'Accept the review' : 'Confirm'}</button>}
+                            : <button type="button" className="build-summary__btn build-summary__btn--primary" onClick={confirm} disabled={sending}>{confirmLabel(agent, state)}</button>}
                         {stale && <button type="button" className="build-summary__btn" onClick={confirm} disabled={sending}>Confirm as is</button>}
-                        <button type="button" className="build-summary__btn" onClick={() => setMode('change')} disabled={sending}>Change</button>
+                        {canChange(agent) && <button type="button" className="build-summary__btn" onClick={() => setMode('change')} disabled={sending}>Change</button>}
                         <button type="button" className="build-summary__btn" onClick={() => setMode('dismiss')} disabled={sending}>Dismiss</button>
                     </div>
                 )}

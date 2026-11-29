@@ -46,6 +46,16 @@ describe('the bar', () => {
         expect(screen.queryByText(/no trade/i)).toBe(null)
     })
 
+    // The Forecast mode (forecast-questions.md, 2026-11-29): its "nothing to build" is NOT BUILT — Dismiss only, no Change.
+    it('a forecast build not built says why, with Dismiss only', () => {
+        const onDrop = vi.fn()
+        render(<BuildBar agent="forecast" build={build({ status: 'declined', title: '"Will semis beat the S&P?"', reason: 'it asks whether an industry beats the market.' })} onChange={vi.fn()} onDrop={onDrop} />)
+        expect(screen.getByText('"Will semis beat the S&P?" was not built — it asks whether an industry beats the market.')).toBeTruthy()
+        expect(screen.queryByText('Change')).toBe(null)
+        fireEvent.click(screen.getByText('Dismiss'))
+        expect(onDrop).toHaveBeenCalled()
+    })
+
     it('a failed build offers Retry', () => {
         const onRetry = vi.fn()
         render(<BuildBar agent="mentor" build={build({ status: 'failed' })} onRetry={onRetry} />)
@@ -64,6 +74,18 @@ describe('the summary', () => {
         await act(async () => { fireEvent.click(screen.getByText('Confirm — save and arm')) })
         expect(session.commit).toHaveBeenCalledWith('mentor', 'generateArmed', { accounts, mainAccountId: 'p1' })
         expect(onClose).toHaveBeenCalled()
+    })
+
+    it("a forecast build: its summary is the build's reply; Confirm puts it into the forecast (generate); no Change, never rechecked", async () => {
+        const old = build({ title: '"Will the US go into recession in 2027?"', readyAt: Date.now() - (STALE_MIN + 15) * 60_000 })
+        const session = { rows: [{ seq: 7, agent: 'forecast', role: 'assistant', content: 'The house would track it: recession in 2027, 35%.', ref: { build: 'b1' } }],
+            agentState: { forecast: { draft: { question: 'x' }, build: old } }, commit: vi.fn(async () => ({ ok: true, result: {} })), reworkBuild: vi.fn() }
+        render(<BuildSummary agent="forecast" build={old} session={session} accounts={accounts} />)
+        expect(screen.getByText(/recession in 2027, 35%/)).toBeTruthy()
+        expect(screen.queryByText('Change')).toBe(null)
+        expect(screen.queryByText('Recheck it')).toBe(null)
+        await act(async () => { fireEvent.click(screen.getByText('Confirm — into the forecast')) })
+        expect(session.commit).toHaveBeenCalledWith('forecast', 'generate', { accounts, mainAccountId: undefined })
     })
 
     it('Change sends the build back with the words; Dismiss asks first, then discards', async () => {

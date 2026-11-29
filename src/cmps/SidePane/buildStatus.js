@@ -2,9 +2,9 @@
 // Pure: the build of a builder, its words, the latest step it took (its last reply — a build's replies are the pane's,
 // not the chat's), and which builds just changed (the pane opens; a ready one is announced).
 
-export const BUILDERS = Object.freeze(['mentor', 'portfolio', 'analyst'])
+export const BUILDERS = Object.freeze(['mentor', 'portfolio', 'analyst', 'forecast'])
 
-const ROLE = { mentor: 'trader', portfolio: 'portfolio manager', analyst: 'analyst' }
+const ROLE = { mentor: 'trader', portfolio: 'portfolio manager', analyst: 'analyst', forecast: 'forecast' }
 
 /** The status in words. */
 export function buildWords(agent, build) {
@@ -14,12 +14,13 @@ export function buildWords(agent, build) {
         case 'queued':   return `${build.title} — queued: it starts when the build ahead of it is done.`
         case 'building': return `${who} is building ${build.title} in the background. The chat is free meanwhile.`
         case 'awaiting': return `${who} has a question on ${build.title} — answer it on the card above the chat.`
-        case 'ready':    return `${build.title} is ready. Review it here, then Generate.`
+        case 'ready':    return agent === 'forecast' ? `${build.title} is built. Review it, then Confirm it into the forecast.` : `${build.title} is ready. Review it here, then Generate.`
         case 'failed':   return `${build.title} did not finish — Retry it from the bar above the chat.`
         // The analyst's "nothing to build" is a PASS — no price target it can defend (the TSLA prod build, 2026-11-21: it
         // read "found no trade on coverage").
         case 'declined': return agent === 'analyst'
             ? `${who} passed on ${build.title}: ${build.reason}`
+            : agent === 'forecast' ? `${build.title} was not built: ${build.reason}`
             : `${who} found no trade on ${build.title.replace(/ trade$/, '')}: ${build.reason}`
         default:         return null
     }

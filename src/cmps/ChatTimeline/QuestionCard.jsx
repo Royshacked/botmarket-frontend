@@ -9,7 +9,7 @@ import { accountOptions, initialAnswers, isAnswered, allAnswered, shownQuestions
 // NOT A CARD since the style session (2026-11-20, Roy: "don't need to be inside a card — make it all over the chat box;
 // divide the questions with numbers"): it takes the chat area above the prompt box while it is open (the thread steps
 // aside — ChatTimeline), and the questions are a numbered list. The class names keep "question-card" for the drives.
-const PLACEHOLDER = { name: 'Or type a ticker', size: 'e.g. $10,000', risk: 'e.g. $100, or 0.75% of the account', rr: 'e.g. 2.5' }
+const PLACEHOLDER = { name: 'Or type a ticker', size: 'e.g. $10,000', risk: 'e.g. $100, or 0.75% of the account', rr: 'e.g. 2.5', question: 'Type your question', by: 'Or a date, e.g. by March 2027' }
 
 export function QuestionCard({ card, role, accounts, marked = [], main = null, onSubmit, onDismiss = null, busy = false }) {
     const questions = card.ref.questions
