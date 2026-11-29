@@ -136,10 +136,10 @@ export function emptyNamesText({ shown, column, argus = [], screened = 0, reads 
         if (unread) return `The analyst has ${unread} of the ${argus.length} run-up names still to read — they are read after the list is built.`
         return `The analyst confirmed none of the ${argus.length} run-up names this week.`
     }
-    if (shown !== 'confirmed') return `The stock picker confirmed no names for ${label} on this list${screened ? ` — the screener let ${screened} through: see All screened` : ''}.`
+    if (shown !== 'confirmed') return `No names were picked for ${label} on this list${screened ? ` — the screener let ${screened} through: see All screened` : ''}.`
     if (readsFailed) return 'The analyst’s reads could not be loaded — see Picks.'
     if (readsLoading) return 'Loading the analyst’s reads…'
-    if (!argus.length) return `The stock picker chose no names for ${label} on this list${screened ? ` — the screener let ${screened} through: see All screened` : ''}.`
+    if (!argus.length) return `No names were picked for ${label} on this list${screened ? ` — the screener let ${screened} through: see All screened` : ''}.`
     const unread = argus.filter(r => !reads.get(r.symbol)).length
     if (unread) return `The analyst has ${unread} of the ${argus.length} picks still to read — they are read after the 09:20 board. See Picks meanwhile.`
     return `The analyst confirmed none of the ${argus.length} picks — open them under Picks to see why.`
@@ -234,18 +234,7 @@ export function backtestLine(summary, column) {
     }
 }
 
-/**
- * ARGUS'S RECORD (backend hotlist.outcomes argusRecord) for a column — or `all` — as the strip's phrases: his picks, his
- * avoids and the names he left unmarked, each "up 73% · avg +0.6% (11)". Pure. Null without a scored name.
- */
-export function argusRecordLine(summary, column = 'all') {
-    const g = summary?.argus?.[column]
-    if (!g || !(g.pick?.n || g.avoid?.n || g.unmarked?.n || g.spot?.n || g.passed?.n)) return null
-    const part = (x) => (x?.n ? `up ${Math.round(x.up_rate)}% · avg ${_sp(x.ret_mean)} (${x.n})` : 'none yet')
-    // The pool he read (2026-10-24): his spots against the pool names he passed on — once he has read a pool.
-    const pool = g.spot?.n || g.passed?.n ? [['spotted in the pool', part(g.spot)], ['pool passed on', part(g.passed)]] : []
-    return [['picks', part(g.pick)], ['avoids', part(g.avoid)], ['unmarked', part(g.unmarked)], ...pool]
-}
+// The stock picker's record (argusRecordLine) went with him on 2026-11-28 (forecast-view.md §7).
 
 /**
  * A column's record for the strip over its list. Pure. No horizon shows grades (2026-10-24: the day trades, then This
@@ -369,7 +358,7 @@ export function bookOrigin(row) {
         return { text: `${o.subject ?? 'Industry call'} · no longer called`,
             title: `Sent by the industry strategist's ${o.verdict === 'long_term' ? 'long-term' : o.verdict ?? ''} call on ${o.subject ?? 'its industry'}; it is now rated ${VERDICT_WORDS[o.verdict_now] ?? o.verdict_now ?? '—'} — off the ${o.verdict === 'long_term' ? 'Long term' : 'Swing'} list, the coverage still live` }
     }
-    return { text: o.subject ?? 'Industry call', title:`The weekly chain: the industry strategist's ${o.verdict === 'long_term' ? 'long-term' : o.verdict ?? ''} call on the ${o.kind ?? 'industry'} ${o.subject ?? ''} → the stock picker's pick → the analyst` }
+    return { text: o.subject ?? 'Industry call', title:`The weekly chain: the industry strategist's ${o.verdict === 'long_term' ? 'long-term' : o.verdict ?? ''} call on the ${o.kind ?? 'industry'} ${o.subject ?? ''} → the analyst` }
 }
 
 // ─── The weekly chain's survivors (Roy, 2026-10-24: "Pythia brings the industry → Argus brings names from it →

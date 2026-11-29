@@ -13,13 +13,6 @@
 
 .hot-board { display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 12px; }
 
-.hot-argus {
-    display: flex; gap: 10px; align-items: baseline;
-    padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface);
-    &__who { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-light); flex: none; }
-    &__text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-primary); }
-}
-
 .hot-meta {
     display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--text-secondary);
     &__item--up   { color: var(--color-long); }
@@ -292,8 +285,6 @@
 .hot-book__from { font-size: 11px; color: var(--text-secondary); max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 
 // What Argus spotted in the pool (ArgusSpots, 2026-10-24) — under his read, a line each.
-.hot-argus__spots { margin-top: 6px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
-.hot-argus__spot { margin: 0; }
 
 // A "Catalyst read" answer, beside its button (2026-10-24): working in the accent, a refusal in red.
 .hot-asked {

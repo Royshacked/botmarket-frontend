@@ -292,13 +292,7 @@ test("Build with Mentor carries no lens (the server opens it risk-based) — a b
     assert.equal(hotlistHandoff({}, 'swing', null), null)
 })
 
-test("Argus's record line: picks, avoids and unmarked — per column, or all; null with nothing scored", async () => {
-    const { argusRecordLine } = await import('./hotlist.utils.js')
-    const summary = { argus: { all: { pick: { n: 11, up_rate: 72.7, ret_mean: 0.58 }, avoid: { n: 20, up_rate: 60, ret_mean: 0.46 }, unmarked: { n: 0 } } } }
-    assert.deepEqual(argusRecordLine(summary), [['picks', 'up 73% · avg +0.6% (11)'], ['avoids', 'up 60% · avg +0.5% (20)'], ['unmarked', 'none yet']])
-    assert.equal(argusRecordLine(summary, 'week'), null)
-    assert.equal(argusRecordLine({}), null)
-})
+// The stock picker's record line (argusRecordLine) went with him on 2026-11-28 (forecast-view.md §7).
 
 test("a column's record sets the board against the graded names off it — once there are any", async () => {
     const { columnRecord } = await import('./hotlist.utils.js')
@@ -307,14 +301,6 @@ test("a column's record sets the board against the graded names off it — once 
         { board: 'up 60% · avg +0.4% (20)', off: 'up 52% · avg -0.1% (50)', pool: 'none yet' })
     assert.equal(columnRecord({ mid: { ...base, board: { n: 20 }, off: { n: 0 }, pool: { n: 0 } } }, 'mid').cut, null)
     assert.equal(columnRecord({ mid: { ...base, board: { n: 20 }, off: { n: 0 }, pool: { n: 300, up_rate: 48, ret_mean: -0.2 } } }, 'mid').cut.pool, 'up 48% · avg -0.2% (300)')
-})
-
-test("Argus's record line adds his pool spots against the pool he passed on — once he has read a pool", async () => {
-    const { argusRecordLine } = await import('./hotlist.utils.js')
-    const g = { pick: { n: 2, up_rate: 50, ret_mean: 1 }, avoid: { n: 0 }, unmarked: { n: 0 }, spot: { n: 3, up_rate: 66.7, ret_mean: 1.2 }, passed: { n: 37, up_rate: 45, ret_mean: -0.3 } }
-    const line = argusRecordLine({ argus: { all: g } })
-    assert.deepEqual(line.slice(3), [['spotted in the pool', 'up 67% · avg +1.2% (3)'], ['pool passed on', 'up 45% · avg -0.3% (37)']])
-    assert.equal(argusRecordLine({ argus: { all: { ...g, spot: { n: 0 }, passed: { n: 0 } } } }).length, 3)
 })
 
 test("a column's backtest: the span, the screener's names against the pool, the caveats — null without one", async () => {
@@ -346,9 +332,9 @@ test('a week name is confirmed when Prometheus set a target on it; an empty conf
     const argus = [{ symbol: 'A' }, { symbol: 'B' }]
     assert.match(emptyNamesText({ shown: 'confirmed', column: 'week', argus, reads: new Map([['A', { status: 'pass' }]]) }), /The analyst has 1 of the 2 picks still to read/)
     assert.match(emptyNamesText({ shown: 'confirmed', column: 'week', argus, reads: new Map([['A', {}], ['B', {}]]) }), /confirmed none of the 2 picks/)
-    assert.match(emptyNamesText({ shown: 'confirmed', column: 'week', argus: [], screened: 4 }), /The stock picker chose no names for this week on this list — the screener let 4 through/)
+    assert.match(emptyNamesText({ shown: 'confirmed', column: 'week', argus: [], screened: 4 }), /No names were picked for this week on this list — the screener let 4 through/)
     assert.match(emptyNamesText({ shown: 'confirmed', column: 'week', argus, readsFailed: true }), /could not be loaded/)
-    assert.match(emptyNamesText({ shown: 'argus', column: 'open', screened: 2 }), /^The stock picker confirmed no names for open on this list — the screener let 2 through: see All screened\.$/)
+    assert.match(emptyNamesText({ shown: 'argus', column: 'open', screened: 2 }), /^No names were picked for open on this list — the screener let 2 through: see All screened\.$/)
 })
 
 test("his own target's cell title says it is his, off which yardstick, and the company", () => {

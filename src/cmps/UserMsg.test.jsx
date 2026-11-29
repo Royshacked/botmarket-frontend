@@ -36,10 +36,9 @@ describe('UserMsg — the social-chat preview', () => {
         expect(human.className).not.toMatch(/--bot/)
 
         rerender(<UserMsg />)
-        act(() => showUserMsg({ txt: 'x', preview: chatPreviewParts({ senderId: 'scanner', content: 'fresh scan' }), type: 'chat' }))
+        act(() => showUserMsg({ txt: 'x', preview: chatPreviewParts({ senderId: 'mentor', content: 'a setup is ready' }), type: 'chat' }))
         const bot = document.querySelector('.user-msg__avatar')
         expect(bot.className).toMatch(/user-msg__avatar--bot/)
-        expect(bot.className).toMatch(/user-msg__avatar--violet/)   // Argus's hue, from agent meta
         expect(bot.querySelector('svg')).toBeTruthy()
     })
 

@@ -71,7 +71,7 @@ describe('PortfolioSurface — the table', () => {
 
     it('says what the turn sent off to be researched', () => {
         mount({ notices: { screenRequests: [{ sector: 'Energy', lens: 'value' }] } })
-        expect(screen.getByText(/Energy \(value\) sleeve sent to the stock picker and the analyst/)).toBeTruthy()
+        expect(screen.getByText(/Energy \(value\) sleeve sent to research/)).toBeTruthy()
         // No one-name research queue since 2026-10-31: nothing is "queued for research".
         expect(screen.queryByText(/queued for research/)).toBeNull()
     })

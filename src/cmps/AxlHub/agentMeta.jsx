@@ -228,15 +228,15 @@ export function speakerOf(agentKey) {
 // An admin-only desk that ever gains a notifier needs FOUR entries, not one: this list and the backend
 // BOT_IDS, plus BOTH ADMIN_BOT_IDS. Listed here and absent from ADMIN_BOT_IDS, it would put an admin
 // desk's feed in a trader's sidebar the moment anything posted to it.
-export const BOT_IDS = ['axl', 'portfolio', 'scanner', 'mentor', 'analyst', 'strategy']
+export const BOT_IDS = ['axl', 'portfolio', 'mentor', 'analyst', 'strategy']
 export const isBotId = (id) => BOT_IDS.includes(id)
 
 // Retired feeds (backend RETIRED_BOT_IDS). Absence from BOT_IDS is what unpins the thread, but on
 // its own it makes things WORSE: an id nothing recognises as a bot renders as a person, so the
 // dead feed comes back as a human DM from a user called "idea". These are dropped outright.
 // `kairos` joined on 2026-11-10 when that desk was deleted (its threads were deleted from Mongo too;
-// this is what drops any one a database still holds).
-export const RETIRED_BOT_IDS = ['idea', 'kairos']
+// this is what drops any one a database still holds). `scanner` (Argus) joined on 2026-11-28 when he was deleted.
+export const RETIRED_BOT_IDS = ['idea', 'kairos', 'scanner']
 export const isRetiredBotId = (id) => RETIRED_BOT_IDS.includes(id)
 // Admin-only feeds — hidden from traders. The feed still exists; traders just never see it.
 // Pythia (the house view) and, since 2026-09-14, Prometheus: coverage is a house artifact only an

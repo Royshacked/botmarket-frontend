@@ -12,7 +12,7 @@ import {
     COLUMN_LABEL, COLUMN_TITLE, CHECKPOINT_LABEL, COLUMN_ORDER, STATUS_LABEL, LIST_SORTS,
     fmtRange, rangeTitle, bestColumn, catalystChip, earningsChip, sparkGeometry, rowStatus, rowReason, sortList,
     pickFor, horizonCounts, horizonRows, readsBySymbol, readCell, hasBand, PASS_WHY, resultCell, columnRecord,
-    BOOK_ORDER, BOOK_LABEL, BOOK_TITLE, argusRecordLine, backtestLine, DAY_COLUMNS,
+    BOOK_ORDER, BOOK_LABEL, BOOK_TITLE, backtestLine, DAY_COLUMNS,
     isConfirmedRead, holdsThrough, emptyNamesText, chainSurvivors, COVERED, COVERED_LABEL, coveredRows,
 } from './hotlist.utils.js'
 import { ChartSurface } from '../PriceChart/ChartSurface.jsx'
@@ -403,13 +403,7 @@ function Body({ today, board, picksOnly, setPicksOnly, onRetry, onBuild, onSymbo
     return (
         <div className="hot-board">
             <Working working={today.working} />
-            {b.argus?.summary && (
-                <section className="hot-argus" aria-label="The stock picker's read">
-                    <span className="hot-argus__who">Stock picker</span>
-                    <p className="hot-argus__text">{b.argus.summary}</p>
-                    <ArgusSpots spots={b.argus.spots} />
-                </section>
-            )}
+            {/* The stock picker's read of an old board (`b.argus`) went with him on 2026-11-28 (forecast-view.md §7). */}
 
             <div className="hot-meta">
                 {Number.isFinite(regime.breadth_above_sma20) && (
@@ -574,15 +568,9 @@ function DayList({ today, sort, setSort, horizon = null, setHorizon = () => {}, 
         )
     }
 
-    // Argus's read and the records sit UNDER the table (Roy, 2026-10-31: "the user should see simple things") — the
-    // table comes right under the tabs; how the lists are made is in the Info column (HotlistInfo).
-    const argusRead = isAdmin && latest?.argus?.summary && (
-        <section className="hot-argus" aria-label="The stock picker's read">
-            <span className="hot-argus__who">Stock picker · {CHECKPOINT_LABEL[latest.checkpoint] ?? latest.checkpoint}</span>
-            <p className="hot-argus__text">{latest.argus.summary}</p>
-            <ArgusSpots spots={latest.argus.spots} />
-        </section>
-    )
+    // The records sit UNDER the table (Roy, 2026-10-31: "the user should see simple things") — the table comes right under
+    // the tabs; how the lists are made is in the Info column (HotlistInfo). The stock picker's read of old boards went with
+    // him on 2026-11-28 (forecast-view.md §7).
 
     return (
         <div className="hot-board">
@@ -644,7 +632,7 @@ function DayList({ today, sort, setSort, horizon = null, setHorizon = () => {}, 
                 <div className="hot-status-filter" role="group" aria-label="Names">
                     {[
                         weekTab && ['confirmed', `Confirmed ${prometheusNames.length}`, 'The names the analyst read — the catalyst and the company — and set a target on: the week’s list'],
-                        ['argus', `Picks ${argusNames.length}`, weekTab ? 'The week’s picks, each read by the analyst — confirmed or not' : 'The names the stock picker confirmed for this horizon — the day’s list'],
+                        ['argus', `Picks ${argusNames.length}`, weekTab ? 'The week’s picks, each read by the analyst — confirmed or not' : 'The names picked for this horizon on that day’s board'],
                         ['all', `All screened ${byHorizon.length}`, 'Everything the screener let through for this horizon, confirmed or not'],
                     ].filter(Boolean).map(([k, label, title]) => (
                         <button key={k} type="button" aria-pressed={shown === k} title={title}
@@ -701,13 +689,10 @@ function DayList({ today, sort, setSort, horizon = null, setHorizon = () => {}, 
                 )}
             {isAdmin && <>
             {horizon && <TrackRecord rec={columnRecord(record, horizon)} column={horizon} rule={ruleWeek} />}
-            {/* Argus's own record — his picks, avoids and unmarked names, by how they ended (2026-10-24): this horizon's, or all. */}
-            {!ruleWeek && <ArgusRecord parts={argusRecordLine(record, horizon ?? 'all')} />}
             {/* The replay over past sessions (This week, 2026-10-24) — apart from the live record, with its caveats. It replayed
                 the OLD week rule: not shown over the run-up list (its own test is in the Info column). */}
             {horizon && !ruleWeek && <BacktestRecord bt={backtestLine(record, horizon)} />}
             </>}
-            {argusRead}
             </>)}
         </div>
     )
@@ -751,26 +736,6 @@ function TrackRecord({ rec, column, rule = false }) {
 }
 TrackRecord.propTypes = { rec: PropTypes.object, column: PropTypes.string.isRequired, rule: PropTypes.bool }
 
-/**
- * What Argus SPOTTED in the pool (2026-10-24): names the screener quoted but put in play on no horizon, that he would
- * trade anyway — the horizon, why, and what would make it wrong. Not on the list (no column has them); scored all the same.
- */
-function ArgusSpots({ spots }) {
-    if (!spots?.length) return null
-    return (
-        <div className="hot-argus__spots">
-            <span className="hot-dim" title="Quoted by the screener but in play on no horizon — the stock picker would trade them anyway; scored like the rest">Spotted in the pool:</span>
-            {spots.map(s => (
-                <p key={`${s.symbol}-${s.column}`} className="hot-argus__spot">
-                    <b>{s.symbol}</b> <span className="hot-dim">{COLUMN_LABEL[s.column] ?? s.column}</span> — {s.why}
-                    {s.caution ? <span className="hot-row__caution"> Caution: {s.caution}</span> : null}
-                </p>
-            ))}
-        </div>
-    )
-}
-ArgusSpots.propTypes = { spots: PropTypes.array }
-
 /** The horizon's backtest — its rules replayed over past sessions, the screener's names against the pool; never mixed with the live record. */
 function BacktestRecord({ bt }) {
     if (!bt) return null
@@ -782,18 +747,6 @@ function BacktestRecord({ bt }) {
     )
 }
 BacktestRecord.propTypes = { bt: PropTypes.object }
-
-/** Argus's record over the list: did his picks beat his avoids, and both the names he left alone? */
-function ArgusRecord({ parts }) {
-    if (!parts) return null
-    return (
-        <p className="hot-note hot-record" title="How often each ended up over its window, and its average move — the stock picker's calls against the names left unmarked">
-            <span className="hot-record__who">Stock picker’s record</span>
-            {parts.map(([k, v]) => <span key={k}><b>{k}</b> {v}</span>)}
-        </p>
-    )
-}
-ArgusRecord.propTypes = { parts: PropTypes.array }
 
 /** A header that sorts its column; a second click flips the direction. */
 function SortTh({ k, label, sort, onSort, num = false, more = false, title }) {
@@ -971,7 +924,7 @@ function RowDetail({ row, col, pick = row.pick, read = null, status, earn, onBui
             </p>}
             {(earn?.exit || earn?.hold) && <p className={`hot-detail__line${earn.exit ? ' hot-earn--exit' : ''}`}>{earn.title}.</p>}
             {/* Bottom lines (Roy, 2026-11-21) — the whole story is "Chat about it". */}
-            {pick && <p className="hot-detail__line"><b>Stock picker:</b> {bottomLine(pick.why)}</p>}
+            {pick && <p className="hot-detail__line"><b>Picked:</b> {bottomLine(pick.why)}</p>}
             {pick?.caution && <p className="hot-detail__line"><b>Caution:</b> <span className="hot-row__caution">{bottomLine(pick.caution, 160)}</span></p>}
             {row.avoid && <p className="hot-detail__line"><b>Avoid:</b> {bottomLine(row.avoid, 160)}</p>}
             {result && result.tone !== 'dim' && (

@@ -38,6 +38,7 @@ describe('admin-only feeds', () => {
 // ADMIN_BOT_IDS puts an admin-only desk’s feed in a trader’s sidebar.
 describe('the bot registry', () => {
     it('matches the backend BOT_IDS exactly (api/chat/chat.service.js)', () => {
-        expect(BOT_IDS).toEqual(['axl', 'portfolio', 'scanner', 'mentor', 'analyst', 'strategy'])
+        // `scanner` (Argus) retired on 2026-11-28 with his deletion (forecast-view.md §7).
+        expect(BOT_IDS).toEqual(['axl', 'portfolio', 'mentor', 'analyst', 'strategy'])
     })
 })

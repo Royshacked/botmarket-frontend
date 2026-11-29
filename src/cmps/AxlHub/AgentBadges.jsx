@@ -55,22 +55,7 @@ export function AtlasBadge(props) {
     )
 }
 
-export function ArgusBadge(props) {
-    return (
-        <Badge {...props} title="Stock picker">
-            <path d="M56,100 Q100,68 144,100 Q100,132 56,100 Z" />
-            <circle cx="100" cy="100" r="17" />
-            <circle cx="100" cy="100" r="7.5" fill="currentColor" stroke="none" />
-            <circle cx="106" cy="94" r="3" fill="currentColor" stroke="none" />
-            <g strokeWidth="3.4">
-                <g><circle cx="62" cy="66" r="6.5" /><circle cx="62" cy="66" r="2.4" fill="currentColor" stroke="none" /></g>
-                <g><circle cx="138" cy="66" r="6.5" /><circle cx="138" cy="66" r="2.4" fill="currentColor" stroke="none" /></g>
-                <g><circle cx="62" cy="134" r="6.5" /><circle cx="62" cy="134" r="2.4" fill="currentColor" stroke="none" /></g>
-                <g><circle cx="138" cy="134" r="6.5" /><circle cx="138" cy="134" r="2.4" fill="currentColor" stroke="none" /></g>
-            </g>
-        </Badge>
-    )
-}
+// ArgusBadge (the stock picker) went with him on 2026-11-28 (forecast-view.md §7): his old rows take the plain badge.
 
 // Mentor — the assist desk. In the Odyssey, Mentor is Athena in disguise, so the mark is her owl:
 // perched, patient, watching you trade rather than trading for you. Deliberately the only creature
@@ -183,10 +168,10 @@ export function TalosBadge(props) {
     )
 }
 
-const AGENT_BADGES  = { idea: IdeaBadge, portfolio: AtlasBadge, scanner: ArgusBadge, mentor: MentorBadge, analyst: PrometheusBadge, strategy: PythiaBadge, proteus: ProteusBadge, echo: EchoBadge }
+const AGENT_BADGES  = { idea: IdeaBadge, portfolio: AtlasBadge, mentor: MentorBadge, analyst: PrometheusBadge, strategy: PythiaBadge, proteus: ProteusBadge, echo: EchoBadge }
 // Notification/list context: ideas show Minos, setups show Talos; the rest reuse
 // their agent figure.
-const NOTIFY_BADGES = { idea: MinosBadge, mentor: TalosBadge, portfolio: AtlasBadge, scanner: ArgusBadge, analyst: PrometheusBadge, strategy: PythiaBadge }
+const NOTIFY_BADGES = { idea: MinosBadge, mentor: TalosBadge, portfolio: AtlasBadge, analyst: PrometheusBadge, strategy: PythiaBadge }
 
 // Badge COMPONENT for an agent key (or null → fall back to the line glyph). Internal — consumers
 // go through <AgentGlyph> so this module exports only components (Fast Refresh stays happy).

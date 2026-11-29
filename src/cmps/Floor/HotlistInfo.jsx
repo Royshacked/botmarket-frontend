@@ -48,19 +48,18 @@ export function HotlistInfo() {
             </section>
             <section>
                 <h3 className="hot-info__h">Swing and Long term</h3>
-                <p>Not a day&apos;s list: the <b>weekly chain</b>. The industry strategist calls an industry (or a theme) for swing or for the long
-                    term; the stock picker chooses the names that best carry that thesis; the analyst researches each — the thesis and a price
+                <p>Not a day&apos;s list: the <b>weekly chain</b>. The house&apos;s forecast calls a company, an industry or a theme to win
+                    over the coming months or years; the analyst researches its names — the thesis and a price
                     target, 3–6 months out for <b>Swing</b>, 12–24 months for <b>Long term</b>. The list is what the analyst
-                    confirmed: the picks that came out of research with a thesis and a target, whatever the rating — and a
-                    name the stock picker chose that the desk had already covered. When the industry strategist stops calling a name&apos;s industry or theme for
-                    that horizon, the name <b>leaves the list</b> (a line says which) — its coverage stays live, in Covered
-                    companies.</p>
+                    confirmed: the names that came out of research with a thesis and a target, whatever the rating. When the forecast stops
+                    calling a name — its company, industry or theme — for that horizon, the name <b>leaves the list</b> (a line says which) —
+                    its coverage stays live, in Covered companies.</p>
                 <dl className="hot-info__dl">
                     <div><dt>Upside</dt><dd>from the last close to the target.</dd></div>
                     <div><dt>By</dt><dd>the target date, and the horizon it was set for.</dd></div>
                     <div><dt>Since set</dt><dd>the move since the target was set, and against SPY over the same days; ✓ hit, ✗ broken or expired once settled.</dd></div>
                     <div><dt>To target</dt><dd>how far it has come from the price that day toward the target.</dd></div>
-                    <div><dt>From</dt><dd>the weekly chain — the industry strategist&apos;s call on an industry or theme, the stock picker&apos;s pick, the analyst — or the desk.</dd></div>
+                    <div><dt>From</dt><dd>the weekly chain — the forecast&apos;s call on a company, industry or theme, then the analyst — or the desk.</dd></div>
                 </dl>
                 <p>Their track record: how many targets came due and were hit, and how the live names are doing against SPY.</p>
             </section>
@@ -90,8 +89,8 @@ export function HotlistInfo() {
             <section>
                 <h3 className="hot-info__h">The day trades</h3>
                 <p>The session boards — Open, Mid-day, Into close, Tomorrow — were <b>archived on 2026-10-25</b>: replayed over past
-                    sessions, every one lost to the names it passed over, and the stock picker, replayed blind with the headlines and the chart,
-                    picked no better than he avoided. Past days still show them, with their results, until they age out.</p>
+                    sessions, every one lost to the names it passed over, and the picks, replayed blind with the headlines and the chart,
+                    did no better than the names avoided. Past days still show them, with their results, until they age out.</p>
             </section>
             <section>
                 <h3 className="hot-info__h">On a row</h3>

@@ -9,7 +9,6 @@ import { executeRoute } from '../cmps/Floor/queuedAction.contract.js'
 import { pendingActionService } from '../services/pendingAction/pendingAction.service.remote.js'
 import { MentorSurface }     from '../cmps/MentorSurface/MentorSurface.jsx'
 import { PortfolioSurface }  from '../cmps/PortfolioSurface/PortfolioSurface.jsx'
-import { ScannerSurface }    from '../cmps/ScannerSurface/ScannerSurface.jsx'
 import { AnalystSurface }    from '../cmps/AnalystSurface/AnalystSurface.jsx'
 import { handoffTurn, mentorHolding } from '../cmps/MentorSurface/mentorSurface.utils.js'
 import { hotlistHandoff } from '../cmps/Floor/hotlist.utils.js'
@@ -145,7 +144,7 @@ TicketSurface.paneLabel = 'Order ticket'
 
 // The desks whose work is drawn in the side pane, by agent (8b Mentor, 8c Atlas, 8d Argus and Prometheus, 8e the rest).
 const SURFACES = Object.freeze({
-    mentor: MentorSurface, portfolio: PortfolioSurface, scanner: ScannerSurface, analyst: AnalystSurface,
+    mentor: MentorSurface, portfolio: PortfolioSurface, analyst: AnalystSurface,
     strategy: PythiaSurface, ticket: TicketSurface,
 })
 
@@ -1245,8 +1244,7 @@ export function MainPage() {
             openDesk(agent)
             return
         }
-        // Argus is reached ONLY through Mentor's route, on the server (2026-11-09: his list-building chat is archived) —
-        // a panel's offer to send the user there opens nothing.
+        // Argus (`scanner`) was deleted on 2026-11-28 (forecast-view.md §7): an old offer to send the user there opens nothing.
         if (agent === 'scanner') return
         if (opening) talkTo(agent, opening)
         openDesk(agent)

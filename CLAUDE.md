@@ -1,8 +1,9 @@
 # Project Context
 Frontend for the ar2trade / TRADVICE trading assistant — React + Vite (SCSS, react-router,
 react-redux). Talks to the botmarket-backend over `/api` (SSE for every agent chat, WebSocket for
-social chat). One page: Axl's hub routes the user into six desks — Mentor (the trade), Atlas
-(portfolio), Argus (scan), Prometheus (coverage), Pythia (industry views), Aether (events) — whose work lands
+social chat). One page: Axl's hub routes the user into the desks — Mentor (the trade), Atlas
+(portfolio), Prometheus (coverage), Echo (events) — and the house's Forecast view (the situation network, every user,
+read-only; Pythia asleep and Argus deleted since 2026-11-28 — backend docs/design/forecast-view.md) — whose work lands
 as monitored entities, broker orders the user confirms, and cards in social chat; three workspaces
 (live · paper · manual). The backend repo holds the domain spec — see its README.md / APP_SPEC.md /
 CODE_MAP.md; this repo's own wiring is in `docs/` (start with `docs/README.md`).

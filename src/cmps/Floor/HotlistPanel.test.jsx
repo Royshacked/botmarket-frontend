@@ -60,9 +60,9 @@ beforeEach(() => {
 afterEach(() => { cleanup(); act(() => closePanel()); vi.clearAllMocks() })
 
 describe('HotlistPanel', () => {
-    it('opens on the day\'s latest board: Argus\'s read on top, the regime, the unverified note', async () => {
+    it('opens on the day\'s latest board: the regime, the unverified note — the stock picker\'s old read no longer shown (2026-11-28)', async () => {
         await mount()
-        expect(screen.getByText('Breadth is fine; the room is in SPCX.')).toBeTruthy()
+        expect(screen.queryByText('Breadth is fine; the room is in SPCX.')).toBeNull()
         expect(screen.getByText('Breadth 58%')).toBeTruthy()
         expect(screen.getByText(/SPY above its 20-day/)).toBeTruthy()
         expect(screen.queryByText(/unverified/)).toBeNull()
@@ -143,7 +143,7 @@ describe('HotlistPanel', () => {
         expect(screen.getByText(/Couldn’t load the hotlist/)).toBeTruthy()
         fireEvent.click(screen.getByText('Try again'))
         await flush()
-        expect(screen.getByText('Breadth is fine; the room is in SPCX.')).toBeTruthy()
+        expect(screen.getByText('Breadth 58%')).toBeTruthy()
     })
 
     // ─── The screener at work (Roy, 2026-10-22: "an indication in the UI that it is running") ───
@@ -242,10 +242,10 @@ describe('HotlistPanel — today\'s list', () => {
         // On a horizon's tab there is no Horizon column; This week carries Prometheus's target (none read here).
         expect(cells.slice(3)).toEqual(['20.50', '+0.4%', '0.8%', '3.1%', '7.3% 2.30×', '10-29!', '—', '—'], 'the result: none on a row the server sent without one')
         expect(screen.queryByText(/earnings in 7 days/)).toBeNull()
-        // Simple (Roy, 2026-10-31): the table comes right under the tabs — no notes; Argus's read is under the table.
+        // Simple (Roy, 2026-10-31): the table comes right under the tabs — no notes. (The stock picker's read that sat under
+        // it went with him on 2026-11-28.)
         expect(screen.queryByText(/Prices as of each name’s last checkpoint/)).toBeNull()
-        const argus = screen.getByText('Breadth is fine; the room is in SPCX.')
-        expect(document.querySelector('.hot-table--list').compareDocumentPosition(argus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        expect(screen.queryByText('Breadth is fine; the room is in SPCX.')).toBeNull()
     })
 
     // Roy, 2026-10-31: "when clicking a row — I want it to cover the whole chatbox like the detail window".
@@ -655,11 +655,11 @@ describe('HotlistPanel — did it work', () => {
         expect(cellOf('WEEK').textContent).toBe('open')
     })
 
-    it("Argus's record: a horizon's own", async () => {
+    // The stock picker's record (and what he spotted in the pool) went with him on 2026-11-28 (forecast-view.md §7).
+    it('no stock picker\'s record on a horizon', async () => {
         await mount()
         fireEvent.click(screen.getByRole('button', { name: /^Mid-day/ }))
-        const mid = [...document.querySelectorAll('.hot-record')].map(p => p.textContent).find(t => /Stock picker/.test(t))
-        expect(mid).toContain('picks up 80% · avg +1.1% (5)')
+        expect([...document.querySelectorAll('.hot-record')].map(p => p.textContent).find(t => /Stock picker/.test(t))).toBeUndefined()
     })
 
     it("a day-trade horizon's record has no grades; a graded horizon's grade hover says how that grade has done", async () => {
@@ -667,7 +667,7 @@ describe('HotlistPanel — did it work', () => {
         fireEvent.click(screen.getByRole('button', { name: /^Mid-day/ }))
         const strip = [...document.querySelectorAll('.hot-record')].map(x => x.textContent).find(t => /Track record/.test(t)) ?? ''
         expect(strip).not.toMatch(/A reached|unverified/)
-        expect(screen.getByText(/The stock picker confirmed no names for mid-day/)).toBeTruthy()
+        expect(screen.getByText(/No names were picked for mid-day/)).toBeTruthy()
         fireEvent.click(screen.getByRole('button', { name: /^All screened/ }))
         expect(document.querySelector('.hot-panel thead').textContent).not.toMatch(/Grade/)
         expect(screen.getByText('HIT').closest('tr').querySelector('.hot-grade')).toBeNull()
@@ -869,20 +869,6 @@ describe('HotlistPanel — Swing and Long term', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Long term 1' }))
         expect(screen.getByText('LNG').closest('tr').querySelector('.hot-result').textContent).toBe('✓ hit')
         expect(document.querySelector('.hot-record').textContent).toMatch(/settled 1: 1 hit/)
-    })
-})
-
-describe('HotlistPanel — what Argus spotted in the pool', () => {
-    it('his spots show under his read: the name, the horizon, why and the caution', async () => {
-        hotlistService.getToday.mockResolvedValue({ day: '2026-10-23', checkpoints: [],
-            latest: { ...BOARD, argus: { summary: 'A weak tape.', spots: [{ symbol: 'POOLX', column: 'week', why: 'a contract the rules cannot weigh', caution: 'thin volume' }] } },
-            dayList: [{ symbol: 'OPN', price: 10, status: 'in_play', cells: { open: { grade: 'A', range: { pct: 2, atr_mult: 0.5 } } } }] })
-        await mount()
-        const read = screen.getByRole('region', { name: "The stock picker's read" }).textContent
-        expect(read).toContain('Spotted in the pool:')
-        expect(read).toContain('POOLX')
-        expect(read).toContain('This week — a contract the rules cannot weigh')
-        expect(read).toContain('Caution: thin volume')
     })
 })
 

@@ -64,7 +64,7 @@ export function sleeveLine(requests) {
     const names = (requests ?? []).filter(r => r?.sector).map(r => `${r.sector}${r.lens ? ` (${r.lens})` : ''}`)
     if (!names.length) return null
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-    return `${list} ${names.length === 1 ? 'sleeve' : 'sleeves'} sent to the stock picker and the analyst — a card brings you back to the build once the research is in.`
+    return `${list} ${names.length === 1 ? 'sleeve' : 'sleeves'} sent to research — a card brings you back to the build once the research is in.`
 }
 
 const when = (ms) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric' }) : null)
