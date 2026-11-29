@@ -39,6 +39,7 @@ const INDUSTRY = {
 const COMPANY = {
     symbol: 'JPM', run: { as_of: '2026-11-27' }, line: 'The situation network (2026-11-27) — near, 0–6 months: the network calls JPM itself to win (72%). A forward test, untested.',
     lead: { near: { on: 'company', name: 'JPM', call: 'win', p: 0.72 }, far: null },
+    odds: { near: { window: 'near', on: 'company', name: 'JPM', call: 'win', p_win: 0.72, p_lose: 0.1 }, far: { window: 'far', on: 'industry', name: 'Diversified Banks', call: null, p_win: 0.3, p_lose: 0.3 } },
     paths: { on: 'company', name: 'JPM', near: [{ question: 'Does the Fed hike in January?', label: 'Hikes', helps: true }], far: [] },
     measured: { swing: 'Leans up: over its averages.', long: null },
 }
@@ -289,7 +290,7 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(forecastService.getCompany).toHaveBeenCalledWith('JPM')
         expect(title()).toBe('JPM')
         const p = panel()
-        expect(within(p).getByText('Near (0–6 months): called to win, 72% — on the company itself · Far (6–24 months): no call')).toBeTruthy()
+        expect(within(p).getByText('Near (0–6 months): called to win, 72% — on the company itself · Far (6–24 months): no call — win 30% · lose 30%, on its industry Diversified Banks')).toBeTruthy()
         expect(within(p).getByText('On the Swing list')).toBeTruthy()
         expect(within(p).getByText(/^Now\. a base that held/)).toBeTruthy()
         expect(within(p).getByText('Leans up: over its averages.')).toBeTruthy()

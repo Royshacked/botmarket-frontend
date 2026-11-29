@@ -534,7 +534,7 @@ function CompanyStory({ story, coverage, list = null, onRetry, onBuild = null, b
         ? (story.status === 'loading'
             ? <p className="fm-note" role="status">Loading…</p>
             : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>)
-        : <p className="fv-call">Near (0–6 months): {leadText(s.lead?.near)} · Far (6–24 months): {leadText(s.lead?.far)}</p>
+        : <p className="fv-call">Near (0–6 months): {leadText(s.lead?.near, s.odds?.near)} · Far (6–24 months): {leadText(s.lead?.far, s.odds?.far)}</p>
     return (
         <div className="fm-industry">
             <Section head="The forecast">{forecast}</Section>

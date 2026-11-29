@@ -50,3 +50,11 @@ test('oddsText: a call as one side, else both; the title says whose odds and the
     assert.match(none.title, /on its industry, Banks, 6–24 months/)
     assert.equal(oddsText(null), null)
 })
+
+test('leadText: a call as before; with no call, its odds all the same and whose they are; nothing at all → "no call"', async () => {
+    const { leadText } = await import('./forecastView.utils.js')
+    assert.equal(leadText({ on: 'company', name: 'GEV', call: 'win', p: 0.75 }), 'called to win, 75% — on the company itself')
+    assert.equal(leadText(null, { on: 'company', name: 'QUBT', call: null, p_win: 0, p_lose: 0.4 }), 'no call — win 0% · lose 40%, on the company itself')
+    assert.equal(leadText(null, { on: 'industry', name: 'Systems Software', call: null, p_win: 0.43, p_lose: 0.33 }), 'no call — win 43% · lose 33%, on its industry Systems Software')
+    assert.equal(leadText(null, null), 'no call')
+})

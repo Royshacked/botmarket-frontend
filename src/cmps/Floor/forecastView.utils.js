@@ -97,8 +97,11 @@ export function focusView(focus) {
 export { capText } from './forecastMap.utils.js'
 
 /** One window of a company's lead call in words: "called to win, 72% — on its industry Oil & Gas…" / "no call". */
-export function leadText(lead) {
-    if (!lead) return 'no call'
+export function leadText(lead, odds = null) {
+    // No call (under 60%): the odds all the same, and whose they are (Roy, 2026-11-29).
+    if (!lead) return odds && (odds.p_win != null || odds.p_lose != null)
+        ? `no call — win ${pct(odds.p_win)} · lose ${pct(odds.p_lose)}, ${odds.on === 'company' ? 'on the company itself' : `on its ${odds.on} ${odds.name ?? ''}`.trim()}`
+        : 'no call'
     const on = lead.on === 'company' ? 'on the company itself' : `on its ${lead.on} ${lead.name}`
     return `called to ${lead.call}, ${pct(lead.p)} — ${on}`
 }
