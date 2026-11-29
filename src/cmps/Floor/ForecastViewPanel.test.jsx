@@ -198,6 +198,22 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(title()).toBe('ANET')
     })
 
+    it("The view: Asked by users — an event's likeliest answers and date, a company that opens its page", async () => {
+        forecastService.getForecast.mockResolvedValue({ ...VIEW, asked: [
+            { kind: 'company', symbol: 'RKLB', name: 'Rocket Lab', on: '2026-11-29', near: w(0.7, 0.1, 'win') },
+            { kind: 'event', question: 'Does the US enter a recession in 2027?', resolve_by: '2027-12-31', on: '2026-11-28', answers: [{ label: 'No', p: 0.83 }, { label: 'Yes', p: 0.17 }] },
+        ] })
+        await open()
+        tab('The view')
+        const strip = within(panel()).getByRole('list', { name: 'Asked by users' })
+        expect(within(strip).getByText('Does the US enter a recession in 2027?')).toBeTruthy()
+        expect(within(strip).getByText(/No 83% · Yes 17% \(decided by 2027-12-31\)/)).toBeTruthy()
+        expect(within(strip).getByText(/Rocket Lab — the house's own read: called to win, 70%/)).toBeTruthy()
+        fireEvent.click(within(strip).getByRole('button', { name: 'RKLB' }))
+        await flush()
+        expect(forecastService.getCompany).toHaveBeenCalledWith('RKLB')
+    })
+
     it('Swing and Long term: the names with the upside and the timing; an empty list says so', async () => {
         await open()
         tab('Swing')

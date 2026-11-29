@@ -356,6 +356,21 @@ function TheView({ d, onIndustry, onCompany }) {
                     </ul>
                 </Section>
             )}
+            {d.asked?.length > 0 && (
+                // ASKED BY USERS (forecast-questions.md §6 4, 2026-11-29): the questions users built into the forecast — what
+                // the house expects for each, never who asked. A company opens its page.
+                <Section head="Asked by users">
+                    <ul className="fv-names" aria-label="Asked by users">
+                        {d.asked.map((a, i) => (a.kind === 'company'
+                            ? <NoteName key={`c${a.symbol}`} n={{ symbol: a.symbol, line: `${a.name ? `${a.name} — ` : ''}the house's own read: ${callText(a.near)}` }} onCompany={onCompany} />
+                            : (
+                                <li key={`e${i}`} className="fv-name fv-name--q">
+                                    <span className="fv-name__line"><b>{a.question}</b> — {a.answers.map(o => `${o.label} ${pct(o.p)}`).join(' · ')}{a.resolve_by ? ` (decided by ${a.resolve_by})` : ''}</span>
+                                </li>
+                            )))}
+                    </ul>
+                </Section>
+            )}
             {d.market?.length > 0 && (
                 <Section head="The market">
                     <p className="fv-call">How likely the events ahead push each index up or down on balance — not a price forecast. It weighs

@@ -1659,6 +1659,7 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     margin: 4px 0 8px;
     padding: 0;
 }
+.fv-name--q { grid-template-columns: minmax(0, 1fr) !important; }
 .fv-name {
     display: grid;
     grid-template-columns: 58px minmax(0, 1fr);
