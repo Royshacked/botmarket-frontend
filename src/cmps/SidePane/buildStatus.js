@@ -12,9 +12,9 @@ export function buildWords(agent, build) {
     const who = `The ${ROLE[agent] ?? 'desk'}`
     switch (build.status) {
         case 'queued':   return `${build.title} — queued: it starts when the build ahead of it is done.`
-        case 'building': return `${who} is building ${build.title} in the background. The chat is free meanwhile.`
+        case 'building': return agent === 'forecast' ? `Checking ${build.title} against the forecast — and building it when the house does not track it. The chat is free meanwhile.` : `${who} is building ${build.title} in the background. The chat is free meanwhile.`
         case 'awaiting': return `${who} has a question on ${build.title} — answer it on the card above the chat.`
-        case 'ready':    return agent === 'forecast' ? `${build.title} is built. Review it, then Confirm it into the forecast.` : `${build.title} is ready. Review it here, then Generate.`
+        case 'ready':    return agent === 'forecast' ? `${build.title} is ready. Review it — Confirm puts a built question into the forecast.` : `${build.title} is ready. Review it here, then Generate.`
         case 'failed':   return `${build.title} did not finish — Retry it from the bar above the chat.`
         // The analyst's "nothing to build" is a PASS — no price target it can defend (the TSLA prod build, 2026-11-21: it
         // read "found no trade on coverage").

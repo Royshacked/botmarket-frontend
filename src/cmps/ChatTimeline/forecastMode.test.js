@@ -24,5 +24,6 @@ test("the forecast build: Confirm generates it into the forecast; never Change; 
     assert.ok(BUILDERS.includes('forecast'))
     assert.equal(barBuild({ forecast: { build: { status: 'ready', title: '"Q"' } } }).agent, 'forecast')
     assert.equal(buildWords('forecast', { status: 'declined', title: '"Q"', reason: 'it asks whether an industry beats the market.' }), '"Q" was not built: it asks whether an industry beats the market.')
-    assert.match(buildWords('forecast', { status: 'ready', title: '"Q"' }), /Confirm it into the forecast/)
+    assert.match(buildWords('forecast', { status: 'ready', title: '"Q"' }), /Review it — Confirm puts a built question into the forecast/)
+    assert.match(buildWords('forecast', { status: 'building', title: '"Q"' }), /^Checking "Q" against the forecast — and building it when the house does not track it/)
 })

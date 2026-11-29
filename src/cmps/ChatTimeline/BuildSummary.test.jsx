@@ -88,6 +88,18 @@ describe('the summary', () => {
         expect(session.commit).toHaveBeenCalledWith('forecast', 'generate', { accounts, mainAccountId: undefined })
     })
 
+    it('a forecast build ANSWERED from what the house tracks: its summary, and Done only — no Confirm, no Dismiss dialog', async () => {
+        const b = build({ title: '"Will the Fed hike in January?"' })
+        const session = { rows: [{ seq: 8, agent: 'forecast', role: 'assistant', content: '**The house already tracks this.** Nothing was built — your weekly question is kept.', ref: { build: 'b1' } }],
+            agentState: { forecast: { draft: { kind: 'answer', verdict: 'same' }, build: b } }, commit: vi.fn(async () => ({ ok: true, result: {} })), reworkBuild: vi.fn() }
+        render(<BuildSummary agent="forecast" build={b} session={session} accounts={accounts} />)
+        expect(screen.getByText(/The house already tracks this/)).toBeTruthy()
+        expect(screen.queryByText('Confirm — into the forecast')).toBe(null)
+        expect(screen.queryByText('Dismiss')).toBe(null)
+        await act(async () => { fireEvent.click(screen.getByText('Done')) })
+        expect(session.commit).toHaveBeenCalledWith('forecast', 'discard')
+    })
+
     it('Change sends the build back with the words; Dismiss asks first, then discards', async () => {
         const session = sessionWith(build())
         render(<BuildSummary agent="mentor" build={build()} session={session} accounts={accounts} />)

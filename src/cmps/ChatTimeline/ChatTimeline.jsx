@@ -75,7 +75,7 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
     const behindTool = session.background?.agent === behindAgent && session.background?.tool ? toolStatusLabel(session.background.tool, session.background.targets) : null
     // Said UNDER the prompt box, on its right (Roy, 2026-11-20: pulsing at the bottom of the thread it was in the way).
     const buildLine = behindAgent
-        ? `${speakerOf(behindAgent).role ?? 'Desk'} · ${buildingAgent ? `building ${session.agentState[buildingAgent].build.title}` : 'working'}${behindTool ? ` — ${behindTool}` : ''}`
+        ? `${speakerOf(behindAgent).role ?? 'Desk'} · ${buildingAgent ? `${buildingAgent === 'forecast' ? 'checking' : 'building'} ${session.agentState[buildingAgent].build.title}` : 'working'}${behindTool ? ` — ${behindTool}` : ''}`
         : null
     // The event analyst's map in the background says itself on the same line (Roy, 2026-11-22) — one line, both joined.
     const selfLines = behindLines(session.waiting)

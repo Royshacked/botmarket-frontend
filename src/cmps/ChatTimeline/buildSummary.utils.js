@@ -24,6 +24,9 @@ export function confirmLabel(agent, state) {
  * over the user's own question — it has no words to take and no prices to go stale (forecast-questions.md). Pure. */
 export const canChange = (agent) => agent !== 'forecast'
 
+/** A Forecast build that ended as an ANSWER (the house tracks it already): nothing to confirm — Done only. Pure. */
+export const isAnswer = (agent, state) => agent === 'forecast' && state?.draft?.kind === 'answer'
+
 /** The build the bar is about: a ready one first, then a declined one (no trade), then a failed one. Pure. */
 export function barBuild(agentState) {
     for (const status of ['ready', 'declined', 'failed']) {

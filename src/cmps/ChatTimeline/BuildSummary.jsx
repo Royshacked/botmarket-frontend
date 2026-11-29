@@ -4,7 +4,7 @@ import { ChatBubble } from '../ChatBubble.jsx'
 import { MentorTradeChart } from '../MentorSurface/MentorTradeChart.jsx'
 import { tradeChartSetup } from '../MentorSurface/mentorSurface.utils.js'
 import { lastStep } from '../SidePane/buildStatus.js'
-import { STALE_MIN, ROLE, ageMinutes, confirmAction, confirmLabel, canChange } from './buildSummary.utils.js'
+import { STALE_MIN, ROLE, ageMinutes, confirmAction, confirmLabel, canChange, isAnswer } from './buildSummary.utils.js'
 
 // THE BUILD'S SUMMARY above the prompt box (docs/design/modes-and-builders.md M9/M14/M15, step 6 — Roy, 2026-11-20): a
 // build is ready → the bar says so → "Watch summary" opens what was built — the builder's reasoning, the live trade chart
@@ -112,7 +112,13 @@ export function BuildSummary({ agent, build, session, accounts, mainAccountId, o
                         <button type="button" className="build-summary__btn" onClick={() => setMode(null)}>Keep it</button>
                     </div>
                 )}
-                {!mode && (
+                {!mode && isAnswer(agent, state) && (
+                    // The house answered it (Roy, 2026-11-29): nothing was built, nothing to confirm.
+                    <div className="build-summary__actions">
+                        <button type="button" className="build-summary__btn build-summary__btn--primary" onClick={dismiss} disabled={sending}>Done</button>
+                    </div>
+                )}
+                {!mode && !isAnswer(agent, state) && (
                     <div className="build-summary__actions">
                         {stale && <span className="build-summary__stale">Built {age} min ago — prices move.</span>}
                         {stale
