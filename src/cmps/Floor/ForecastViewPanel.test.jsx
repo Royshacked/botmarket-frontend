@@ -109,6 +109,32 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(within(p).queryByRole('button', { name: 'Far' })).toBeNull()
     })
 
+    it('The view as storylines: the headline, each thread (story, how it could go, watch), its names open the company, its tags the industry; companies in focus', async () => {
+        const STORY = { headline: 'A hot economy meets a hiking Fed.', market: '', as_of: '2026-11-28',
+            storylines: [{ title: 'The Fed isn’t done', story: 'Inflation is rising.', could_go: ['If it hikes again, banks gain.'], watch: 'Dec 9 FOMC.',
+                touches: [{ code: '40101010', name: 'Diversified Banks' }], names: [{ symbol: 'JPM', line: 'its Q4 NII decides the call' }] }],
+            companies: [{ symbol: 'BAC', line: 'Called to lose: its Q4 deposits decide it.' }] }
+        forecastService.getForecast.mockResolvedValue({ ...VIEW, note: STORY })
+        await open()
+        tab('The view')
+        const p = panel()
+        expect(within(p).getByText('A hot economy meets a hiking Fed.')).toBeTruthy()
+        expect(within(p).getByRole('heading', { name: 'The Fed isn’t done' })).toBeTruthy()
+        expect(within(p).getByText('If it hikes again, banks gain.')).toBeTruthy()
+        expect(within(p).getByText('Dec 9 FOMC.')).toBeTruthy()
+        expect(within(p).getByText('Called to lose: its Q4 deposits decide it.')).toBeTruthy()
+        expect(within(p).queryByText('The events lean down.')).toBeNull()
+        fireEvent.click(within(p).getByRole('button', { name: 'JPM' }))
+        await flush()
+        expect(forecastService.getCompany).toHaveBeenCalledWith('JPM')
+        cleanup(); closePanel()
+        await open()
+        tab('The view')
+        fireEvent.click(within(panel()).getByRole('button', { name: 'Diversified Banks' }))
+        await flush()
+        expect(forecastService.getIndustry).toHaveBeenCalledWith('40101010')
+    })
+
     it('Swing and Long term: the names with the upside and the timing; an empty list says so', async () => {
         await open()
         tab('Swing')

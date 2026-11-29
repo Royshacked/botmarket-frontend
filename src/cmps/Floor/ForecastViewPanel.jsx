@@ -177,7 +177,8 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
                     ? <BookList lists={lists} book={tab} onRetry={retryAll} onPick={toCompany} />
                     : (
                         <Loading data={data} onRetry={retryAll}>
-                            {tab === 'map' ? <HeatMap d={d} win={win} onPick={code => setView({ level: 'industry', code })} /> : <TheView d={d} />}
+                            {tab === 'map' ? <HeatMap d={d} win={win} onPick={code => setView({ level: 'industry', code })} />
+                                : <TheView d={d} onIndustry={code => setView({ level: 'industry', code })} onCompany={toCompany} />}
                         </Loading>
                     )}
             </>
@@ -232,12 +233,64 @@ function HeatMap({ d, win, onPick }) {
 }
 HeatMap.propTypes = { d: PropTypes.object.isRequired, win: PropTypes.string.isRequired, onPick: PropTypes.func.isRequired }
 
+/** A company named in the note: its symbol opens its story, the line says what lies ahead for it. */
+function NoteName({ n, onCompany }) {
+    return (
+        <li className="fv-name">
+            <button type="button" className="fv-name__sym" onClick={() => onCompany(n.symbol)} title="Open">{n.symbol}</button>
+            <span className="fv-name__line">{n.line}</span>
+        </li>
+    )
+}
+NoteName.propTypes = { n: PropTypes.object.isRequired, onCompany: PropTypes.func.isRequired }
+
+/**
+ * The week's note as STORYLINES (Roy, 2026-11-29): a headline, the threads running in the world — each its story, how it
+ * could go, what to watch, the companies in it and the industries it touches (open their tile) — then the companies the
+ * house calls, each by what lies ahead.
+ */
+function Storylines({ note, onIndustry, onCompany }) {
+    return (
+        <div className="fv-note fv-story">
+            {note.headline && <p className="fv-story__headline">{note.headline}</p>}
+            {note.storylines.map((st, i) => (
+                <article key={i} className="fv-story__thread" aria-label={st.title}>
+                    <h4 className="fv-story__title">{st.title}</h4>
+                    <p>{st.story}</p>
+                    {st.could_go?.length > 0 && (
+                        <>
+                            <p className="fv-story__label">How it could go</p>
+                            <ul className="fv-list">{st.could_go.map((x, j) => <li key={j}>{x}</li>)}</ul>
+                        </>
+                    )}
+                    {st.watch && <p><span className="fv-story__label">Watch</span> {st.watch}</p>}
+                    {st.names?.length > 0 && <ul className="fv-names" aria-label="Names in it">{st.names.map(n => <NoteName key={n.symbol} n={n} onCompany={onCompany} />)}</ul>}
+                    {st.touches?.length > 0 && (
+                        <div className="fv-tags" aria-label="Touches">
+                            {st.touches.map(t => <button key={t.code} type="button" className="fv-tag" onClick={() => onIndustry(t.code)}>{t.name}</button>)}
+                        </div>
+                    )}
+                </article>
+            ))}
+            {note.market && <p><b>The market.</b> {note.market}</p>}
+            {note.companies?.length > 0 && (
+                <article className="fv-story__thread" aria-label="Companies in focus">
+                    <h4 className="fv-story__title">Companies in focus</h4>
+                    <ul className="fv-names">{note.companies.map(n => <NoteName key={n.symbol} n={n} onCompany={onCompany} />)}</ul>
+                </article>
+            )}
+        </div>
+    )
+}
+Storylines.propTypes = { note: PropTypes.object.isRequired, onIndustry: PropTypes.func.isRequired, onCompany: PropTypes.func.isRequired }
+
 /** B. The view — what's on the table, the market, and how to read the rest: the one place with words. */
-function TheView({ d }) {
+function TheView({ d, onIndustry, onCompany }) {
     return (
         <div className="fv-view">
             <Section head="What’s on the table" line={`as of ${d.note?.as_of ?? d.run.as_of}`}>
-                {d.note ? (
+                {d.note?.storylines?.length > 0 ? <Storylines note={d.note} onIndustry={onIndustry} onCompany={onCompany} /> : d.note ? (
+                    // A note from before the storylines (2026-11-29): its four parts.
                     <div className="fv-note">
                         {d.note.market && <p><b>The market.</b> {d.note.market}</p>}
                         {d.note.industries && <p><b>Industries.</b> {d.note.industries}</p>}
@@ -289,7 +342,7 @@ function TheView({ d }) {
         </div>
     )
 }
-TheView.propTypes = { d: PropTypes.object.isRequired }
+TheView.propTypes = { d: PropTypes.object.isRequired, onIndustry: PropTypes.func.isRequired, onCompany: PropTypes.func.isRequired }
 
 /** C / D. A list — the names, the upside to the analyst's target, the timing. */
 function BookList({ lists, book, onRetry, onPick }) {
