@@ -29,7 +29,7 @@ const VIEW = {
     sectors: { 40: 'Financials', 60: 'Real Estate' },
     themes: [{ code: 'T_q', name: 'Quantum', near: w(0.4, 0.1), far: w(0.62, 0.1, 'win') }],
 }
-const LISTS = { swing: [{ symbol: 'JPM', name: 'JPMorgan', upside_pct: 18, timing: { verdict: 'now', why: 'a base that held' } }], long_term: [], timing_record: null }
+const LISTS = { swing: [{ symbol: 'JPM', name: 'JPMorgan', upside_pct: 18, timing: { verdict: 'now', why: 'a base that held' }, forecast: { window: 'near', on: 'industry', name: 'Diversified Banks', call: 'win', p_win: 0.7, p_lose: 0.1 } }], long_term: [], timing_record: null }
 const INDUSTRY = {
     run: { as_of: '2026-11-27' }, row: { code: '40101010', level: 'sub_industry', name: 'Diversified Banks', near: w(0.7, 0.1, 'win'), far: w(0.3, 0.3) },
     paths: { near: [{ question: 'Does the Fed hike in January?', label: 'Hikes', helps: true, why: 'wider margins', resolve_by: '2027-01-31' }], far: [] },
@@ -154,7 +154,7 @@ describe('ForecastViewPanel — the four tabs', () => {
         const list = within(panel()).getByRole('list', { name: 'Covered companies' })
         expect(within(list).getByText('JPMorgan')).toBeTruthy()
         expect(within(list).getByText('strong buy · Long term')).toBeTruthy()
-        expect(within(list).getByText('+32%')).toBeTruthy()
+        expect(within(list).getByText('+32% to target')).toBeTruthy()
         fireEvent.click(within(list).getByText('GE Vernova'))
         await flush()
         expect(forecastService.getCompany).toHaveBeenCalledWith('GEV')
@@ -218,7 +218,9 @@ describe('ForecastViewPanel — the four tabs', () => {
         await open()
         tab('Swing')
         expect(within(panel()).getByText('JPMorgan')).toBeTruthy()
-        expect(within(panel()).getByText('+18%')).toBeTruthy()
+        expect(within(panel()).getByText('+18% to target')).toBeTruthy()
+        const odds = within(panel()).getByText('win 70%')
+        expect(odds.getAttribute('title')).toMatch(/on its industry, Diversified Banks, the next 6 months/)
         expect(within(panel()).getByText('Now')).toBeTruthy()
         tab('Long term')
         expect(within(panel()).getByText('Nothing on this list right now.')).toBeTruthy()

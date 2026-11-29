@@ -9,7 +9,7 @@ import { CoverageDetail, CoverageMeta } from './CoverageDetail.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { ForecastEcho } from './ForecastEcho.jsx'
-import { WINDOWS, pct, heatClass, callBadge, callText, bySector, marketText, FLAG_WORDS, focusView, capText, leadText } from './forecastView.utils.js'
+import { WINDOWS, pct, heatClass, callBadge, callText, bySector, marketText, FLAG_WORDS, focusView, capText, leadText, oddsText } from './forecastView.utils.js'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -416,11 +416,12 @@ function CoveredList({ book, onRetry, onPick }) {
                 const from = bookOrigin(r)
                 return (
                     <li key={`${r.book}:${r.symbol}`}>
-                        <button type="button" className="fm-co fm-co--covered fv-row" onClick={() => onPick(r.symbol)} title={from.title}>
+                        <button type="button" className="fm-co fm-co--covered fv-row fv-row--odds" onClick={() => onPick(r.symbol)} title={from.title}>
                             <span className="fm-co__sym">{r.symbol}</span><OwnedBadge symbol={r.symbol} />
                             <span className="fm-co__name">{r.name ?? r.industry ?? ''}</span>
                             <span className="fm-co__cov">{[ratingText(r), BOOK_LABEL[r.book]].filter(Boolean).join(' · ')}</span>
-                            <span className="fm-co__cap">{upsideText(r) ?? ''}</span>
+                            <Odds f={r.forecast} />
+                            <span className="fm-co__cap" title="The analyst's price target against the last close">{upsideText(r) ? `${upsideText(r)} to target` : ''}</span>
                         </button>
                     </li>
                 )
@@ -430,7 +431,14 @@ function CoveredList({ book, onRetry, onPick }) {
 }
 CoveredList.propTypes = { book: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
-/** C / D. A list — the names, the upside to the analyst's target, the timing. */
+/** The network's odds on a row (its book's window) — "win 72%", or both when nothing is called. */
+function Odds({ f }) {
+    const o = oddsText(f)
+    return <span className={o?.cls ?? 'fm-co__none'} title={o?.title}>{o?.text ?? ''}</span>
+}
+Odds.propTypes = { f: PropTypes.object }
+
+/** C / D. A list — the names, the network's odds, the upside to the analyst's target, the timing. */
 function BookList({ lists, book, onRetry, onPick }) {
     if (!lists.data) {
         return lists.status === 'error'
@@ -445,10 +453,11 @@ function BookList({ lists, book, onRetry, onPick }) {
                 const t = bookTiming(r)
                 return (
                     <li key={r.symbol}>
-                        <button type="button" className="fm-co fm-co--covered fv-row" onClick={() => onPick(r.symbol)} title={t?.title ?? 'Open'}>
+                        <button type="button" className="fm-co fm-co--covered fv-row fv-row--odds" onClick={() => onPick(r.symbol)} title={t?.title ?? 'Open'}>
                             <span className="fm-co__sym">{r.symbol}</span>
                             <span className="fm-co__name">{r.name ?? r.industry ?? ''}</span>
-                            <span className="fm-co__cap">{typeof r.upside_pct === 'number' ? `${r.upside_pct > 0 ? '+' : ''}${r.upside_pct.toFixed(0)}%` : ''}</span>
+                            <Odds f={r.forecast} />
+                            <span className="fm-co__cap" title="The analyst's price target against the last close">{upsideText(r) ? `${upsideText(r)} to target` : ''}</span>
                             <span className={t?.cls ?? 'fm-co__none'}>{t?.text ?? '—'}</span>
                         </button>
                     </li>

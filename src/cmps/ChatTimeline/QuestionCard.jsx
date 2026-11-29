@@ -131,7 +131,8 @@ export function QuestionCard({ card, role, accounts, marked = [], main = null, o
                     <button type="button" className="question-card__dismiss" onClick={dismiss} disabled={sending}>Not now</button>
                 )}
                 <button type="button" className="question-card__submit" onClick={submit} disabled={!ready || sending || busy}>
-                    {sending ? 'Sending…' : card.ref.mid ? 'Send' : 'Build it'}
+                    {/* The Forecast card checks the question first (Roy, 2026-11-29: "no indication in ui that something happens"). */}
+                    {sending ? (card.agent === 'forecast' ? 'Checking it against the forecast…' : 'Sending…') : card.ref.mid ? 'Send' : card.agent === 'forecast' ? 'Check & build' : 'Build it'}
                 </button>
             </footer>
         </section>

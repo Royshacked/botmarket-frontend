@@ -70,6 +70,18 @@ describe('QuestionCard', () => {
         }, [ACCOUNTS[0]])
     })
 
+    it('the Forecast card says it checks first: "Check & build", then "Checking it against the forecast…" while it does', async () => {
+        let done
+        const onSubmit = vi.fn(() => new Promise(r => { done = r }))
+        const fc = { seq: 9, kind: 'questions', agent: 'forecast', role: 'assistant', content: 'A few questions before I build it.',
+            ref: { state: 'open', questions: [{ id: 'question', header: 'Question', question: 'What do you want to know?', multiSelect: false, other: true, options: [] }] } }
+        render(<QuestionCard card={fc} role="Forecast" accounts={[]} onSubmit={onSubmit} />)
+        fireEvent.change(screen.getByLabelText('Question: other'), { target: { value: 'Will the Fed cut by June?' } })
+        await act(async () => { fireEvent.click(screen.getByText('Check & build')) })
+        expect(screen.getByText('Checking it against the forecast…')).toBeTruthy()
+        await act(async () => { done({ ok: true }) })
+    })
+
     it('a refused submit says why and stays open', async () => {
         const onSubmit = vi.fn(async () => ({ ok: false, message: 'Answer every question first' }))
         render(<QuestionCard card={card()} role="Trader" accounts={[ACCOUNTS[0]]} onSubmit={onSubmit} />)

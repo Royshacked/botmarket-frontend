@@ -28,6 +28,20 @@ export function callBadge(w) {
     return w?.call === 'win' ? 'W' : w?.call === 'lose' ? 'L' : null
 }
 
+/**
+ * A row's network odds (Roy, 2026-11-29: "show the odds … and upside to analyst target") → `{ text, title, cls }` or null:
+ * "win 72%" / "lose 64%" when called, else "win 30% · lose 20%"; the title says whose odds (the company's own, its industry's,
+ * a theme's) and the window. Pure.
+ */
+export function oddsText(f) {
+    if (!f || (f.p_win == null && f.p_lose == null)) return null
+    const text = f.call === 'win' ? `win ${pct(f.p_win)}` : f.call === 'lose' ? `lose ${pct(f.p_lose)}` : `win ${pct(f.p_win)} · lose ${pct(f.p_lose)}`
+    const whose = f.on === 'company' ? 'on the company itself' : `on its ${f.on}${f.name ? `, ${f.name}` : ''}`
+    const when = f.window === 'far' ? '6–24 months' : 'the next 6 months'
+    return { text, cls: `fv-odds fv-odds--${f.call ?? 'none'}`,
+        title: `The house's forecast ${whose}, ${when}: the chance the events ahead make it beat (win) or trail (lose) the S&P 500${f.call ? ' — a call (60% or more)' : ''}. A forecast in test.` }
+}
+
 /** A window in words: "called to win, 68%" / "called to lose, 82%" / "no call — win 40%, lose 30%". Pure. */
 export function callText(w) {
     if (!w) return 'not scored'

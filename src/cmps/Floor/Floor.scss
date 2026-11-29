@@ -1585,6 +1585,13 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
 }
 
 // ── THE FORECAST VIEW (ForecastViewPanel; forecast-view.md §2, 2026-11-28) — the map's tiles and lists, plus prose ──
+// A list row with the network's odds (2026-11-29): symbol · name · (rating) · odds · upside to target · (timing).
+.fm-co.fv-row--odds { grid-template-columns: 64px minmax(0, 1fr) auto auto auto; }
+.fv-odds {
+    font-family: var(--font-mono); font-size: 11px; white-space: nowrap; color: var(--text-secondary);
+    &--win  { color: var(--color-long); }
+    &--lose { color: var(--color-short); }
+}
 .fv-sec { margin-top: 16px; }
 .fv-sec:first-child { margin-top: 4px; }
 .fv-note p, .fv-call {
