@@ -34,7 +34,7 @@ const INDUSTRY = {
     run: { as_of: '2026-11-27' }, row: { code: '40101010', level: 'sub_industry', name: 'Diversified Banks', near: w(0.7, 0.1, 'win'), far: w(0.3, 0.3) },
     paths: { near: [{ question: 'Does the Fed hike in January?', label: 'Hikes', helps: true, why: 'wider margins', resolve_by: '2027-01-31' }], far: [] },
     flags: [{ kind: 'move', line: 'Banks: win 40% → 70%.' }],
-    companies: [{ symbol: 'JPM', name: 'JPMorgan', market_cap: 6e11, covered: true, call: { near: w(0.72, 0.1, 'win'), far: null } }, { symbol: 'BAC', name: 'Bank of America', market_cap: 3e11, covered: false, call: null }],
+    companies: [{ symbol: 'JPM', name: 'JPMorgan', market_cap: 6e11, covered: true, call: { near: w(0.72, 0.1, 'win'), far: null } }, { symbol: 'BAC', name: 'Bank of America', market_cap: 3e11, covered: false, call: null }, { symbol: 'WFC', name: 'Wells Fargo', market_cap: 2e11, covered: false, call: { near: w(0.3, 0.4), far: null } }],
 }
 const COMPANY = {
     symbol: 'JPM', run: { as_of: '2026-11-27' }, line: 'The situation network (2026-11-27) — near, 0–6 months: the network calls JPM itself to win (72%). A forward test, untested.',
@@ -275,7 +275,9 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(title()).toBe('Diversified Banks')
         const p = panel()
         expect(within(p).getByText('Near (0–6 months): called to win, 70% · Far (6–24 months): no call — win 30%, lose 30%')).toBeTruthy()
-        expect(within(p).getByText(/called to win, 72% ◆/)).toBeTruthy()
+        expect(within(p).getByText('called to win, 72%')).toBeTruthy()
+        // Under 60% its own odds show all the same (Roy, 2026-11-29); a company with no scores of its own shows none.
+        expect(within(p).getByText('no call — win 30%, lose 40%')).toBeTruthy()
         expect(within(p).queryByText(/Does the Fed hike/)).toBeNull()
         fireEvent.click(within(p).getByRole('button', { name: '‹ Forecast' }))
         expect(title()).toBe('Forecast view')

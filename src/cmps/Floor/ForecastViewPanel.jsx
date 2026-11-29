@@ -513,7 +513,7 @@ function IndustryStory({ story, win, onRetry, onPick }) {
                                     <span className="fm-co__sym">{c.symbol}</span><OwnedBadge symbol={c.symbol} />
                                     <span className="fm-co__name">{c.name ?? ''}</span>
                                     <span className="fm-co__cap">{capText(c.market_cap)}</span>
-                                    <span className="fm-co__cov">{c.call?.[win]?.call ? callText(c.call[win]) : ''}{c.covered ? ' ◆' : ''}</span>
+                                    <span className="fm-co__cov">{/* Its own odds, called or not (Roy, 2026-11-29: "I don't see the odds when below 60%"). */}{c.call?.[win] ? callText(c.call[win]) : ''}</span>
                                 </button>
                             </li>
                         ))}
