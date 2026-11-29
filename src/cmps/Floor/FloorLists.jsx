@@ -13,7 +13,6 @@ import { actionLine, originLine, actionVerb } from './queuedAction.contract.js'
 import { RowHost } from './RowHost.jsx'
 import { CalendarPanel, CALENDAR_PANEL_ID } from './CalendarPanel.jsx'
 import { ForecastViewPanel, FORECAST_PANEL_ID } from './ForecastViewPanel.jsx'
-import { HotlistPanel, HOTLIST_PANEL_ID } from './HotlistPanel.jsx'
 import { SituationPanel, SITUATION_PANEL_ID } from './SituationPanel.jsx'
 import { useSituationAccess } from '../../customHooks/useSituationAccess.js'
 import { IndustryView } from '../Radar/IndustryView.jsx'
@@ -55,10 +54,6 @@ const DESKS = [
     { key: 'trade',          label: 'Your trades',     panel: 'floor:trade' },
     { key: 'portfolio',      label: 'Your portfolios', panel: 'floor:portfolio' },
     // 'scans' (Watchlists) left on 2026-11-09 with Argus's list-building chat (archive/README.md).
-    // THE HOTLIST — the screener's daily board of names in play, graded per horizon by free range,
-    // with Argus's read of it; opens over the chat like the Calendar (HotlistPanel; daily-names.md §8,
-    // Roy 2026-10-21). Named "Hotlist", not "Daily watchlist", to stay clear of the old Watchlists list.
-    { key: 'hotlist',        label: 'Hotlist', panel: HOTLIST_PANEL_ID },
     // An `aether` desk (Events radar) sat here, hidden since 2026-10-14 — deleted with the Aether event board on
     // 2026-11-18 (Roy: "delete it like kairos"); the supply-chain simulator replaces it.
 
@@ -593,10 +588,9 @@ export function FloorLists({
     onExecuteQueued, onCancelQueued, queuedBusyId = null,
     industries = [], industriesLoading = false, industriesError = false, week = null, assessments = null, themes = [],
     onEarningSelect, onIpoSelect,
-    onHotlistBuild,
-    onHotlistChat = null,
-    onHotlistEcho = null,
-    onHotlistEchoBuild = null,
+    onBookBuild = null,
+    onEchoAsk = null,
+    onEchoBuild = null,
     isAdmin = false,
     initialDesk = null, deskRequest = null,
     book = null,
@@ -759,8 +753,7 @@ export function FloorLists({
                 column when it does. */}
             <CalendarPanel onEarningSelect={onEarningSelect} onIpoSelect={onIpoSelect} onSymbolClick={onSymbolClick} />
             {situation && <SituationPanel />}
-            <HotlistPanel onBuild={onHotlistBuild} onChat={onHotlistChat} onAskEcho={onHotlistEcho} onBuildEcho={onHotlistEchoBuild} onSymbolClick={onSymbolClick} coverage={coverage} isAdmin={isAdmin} />
-            <ForecastViewPanel coverage={coverage} focus={forecastFocus}
+            <ForecastViewPanel coverage={coverage} focus={forecastFocus} onBuild={onBookBuild} onAskEcho={onEchoAsk} onBuildEcho={onEchoBuild}
                 onEditCoverage={onEditCoverage} onRetireCoverage={onRetireCoverage} onDeleteCoverage={onDeleteCoverage} />
             {shown.filter(d => d.panel?.startsWith('floor:')).map(desk => (
                 <ListPanel key={desk.key} desk={desk} actions={sortBar(desk, true)}>{deskBody(desk, { inPanel: true })}</ListPanel>
@@ -810,10 +803,10 @@ FloorLists.propTypes = {
     // Earnings / IPO rows on the Calendar's date page hand the event to Mentor (build a setup).
     onEarningSelect:     PropTypes.func,
     onIpoSelect:         PropTypes.func,
-    onHotlistBuild:      PropTypes.func,
-    onHotlistChat:       PropTypes.func,
-    onHotlistEcho:       PropTypes.func,
-    onHotlistEchoBuild:  PropTypes.func,
+    // The Forecast view's hand-offs (Covered / Swing / Long term → Mentor; Event driven → the event analyst, Mentor).
+    onBookBuild:         PropTypes.func,
+    onEchoAsk:           PropTypes.func,
+    onEchoBuild:         PropTypes.func,
     onEditSetup:         PropTypes.func,
     onDeleteSetup:       PropTypes.func,
     onEditPortfolio:     PropTypes.func,

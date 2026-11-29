@@ -81,14 +81,11 @@ export function handoffTurn(candidate) {
             direction:        candidate.direction ?? null,
             thesis:           candidate.thesis ?? null,
             analysis:         candidate.analysis ?? null,
-            // A name off the HOTLIST rides as a reference to its board and column; the server reads the
-            // board's facts back itself (backend hotlist.service hotlistSeed) — they are never sent from here.
-            ...(candidate.hotlist ? { hotlist: { board: candidate.hotlist.board, column: candidate.hotlist.column } } : {}),
-            // One off the Hotlist's SWING / LONG TERM lists rides as which list; the server reads the name's coverage —
-            // its horizon and target — back itself (backend houseBook bookSeed).
+            // One off the Forecast view's SWING / LONG TERM / COVERED lists rides as which list; the server reads the name's
+            // coverage — its horizon and target — back itself (backend houseBook bookSeed).
             ...(candidate.book ? { book: { column: candidate.book.column } } : {}),
-            // One off the Hotlist's ECHO tab rides as which event; the server reads the event, the link, its score, flag and
-            // the simulator rules' levels back itself (backend echoLevels echoSeed).
+            // One off the Forecast view's EVENT DRIVEN tab (Echo) rides as which event; the server reads the event, the link,
+            // its score, flag and the simulator rules' levels back itself (backend echoLevels echoSeed).
             ...(candidate.echo ? { echo: { event: candidate.echo.event } } : {}),
         },
     }

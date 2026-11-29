@@ -1603,6 +1603,49 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
 }
 .fv-q { color: var(--text-primary); }
 .fv-dim { color: var(--text-dim); font-size: 11.5px; }
+.fv-up { color: var(--color-long); }
+.fv-down { color: var(--color-short); }
+.fv-warn { color: var(--color-short); font-size: 12px; }
+.fv-sr {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+// The trader's weekly timing read on a Swing / Long term row (book.utils bookTiming): a buy now, or wait.
+.fv-timing { font-weight: 600; cursor: help; &--now { color: var(--color-long); } &--wait { color: var(--color-warning); } }
+.fv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+// A table in the view (Event driven, 2026-11-29 — from the Hotlist): rows, not cards; a tint on hover and on a flagged row.
+.fv-table-wrap { overflow-x: auto; }
+.fv-table {
+    width: 100%; border-collapse: collapse; font-size: 12.5px;
+    th { text-align: left; font-weight: 500; font-size: 11px; color: var(--text-dim); padding: 4px 6px; white-space: nowrap; }
+    td { padding: 5px 6px; vertical-align: middle; white-space: nowrap; }
+    th.fv-num, td.fv-num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    &__row { cursor: pointer; &:hover td { background: var(--bg-hover); } }
+    &__pick td { background: var(--bg-wash-surface); }
+}
+.fv-sym, .fv-toggle {
+    margin: 0; padding: 0; border: 0; background: none; cursor: pointer; min-height: 0; height: auto; line-height: 1.25;
+}
+.fv-sym { font-family: var(--font-mono); color: var(--text-primary); &:hover { color: var(--accent-light); text-decoration: underline; } }
+.fv-toggle { padding-right: 6px; color: var(--text-secondary); font-size: 12px; &:hover { color: var(--text-primary); } }
+// Echo: labelled before anything else (unproven); an opened event's detail wraps and stays the screen's width as the
+// events table scrolls sideways on a phone (CR 2026-11-19).
+.fv-echo {
+    &__label {
+        margin: 0 0 8px; padding: 8px 10px; font-size: 12px; line-height: 1.45; color: var(--text-dim);
+        background: var(--bg-wash-surface); border-radius: 6px;
+        strong { color: var(--text-primary); }
+    }
+    &__open > td { white-space: normal; }
+    &__detail {
+        display: flex; flex-direction: column; gap: 8px; padding: 6px 0 10px;
+        width: 0; min-width: min(100%, calc(100vw - 48px));
+        position: sticky; left: 0;
+        .toggle-chip { align-self: flex-start; }
+    }
+    &__evidence { font-size: 12px; color: var(--text-secondary); white-space: normal !important; }
+}
 // The note as storylines (2026-11-29): a headline, then each thread — its story, how it could go, watch, names, tags.
 .fv-story {
     &__headline { font-size: 14px !important; line-height: 1.55; font-weight: 500; margin-bottom: 14px !important; }
@@ -1674,12 +1717,12 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     border-top: 1px solid var(--border);
     border-left: 1px solid var(--border);
     &__note { padding: 12px; }
-    // An open list's explanation (HotlistInfo): it scrolls inside the column, the heading stays.
+    // An open list's explanation: it scrolls inside the column, the heading stays.
     &__body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 16px; }
 }
 
-// The Hotlist explained (HotlistInfo) — small type, the column is narrow.
-.hot-info {
+// A long explanation in Info (RiskBasedInfo) — small type, the column is narrow.
+.info-prose {
     font-size: 12px; line-height: 1.5; color: var(--text-secondary);
     section { padding: 8px 0; border-bottom: 1px solid var(--border); &:last-child { border-bottom: 0; } }
     p { margin: 4px 0 0; }

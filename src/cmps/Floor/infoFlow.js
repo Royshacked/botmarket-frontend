@@ -1,7 +1,7 @@
 // INFO AS A DIAGRAM (backend docs/design/one-axl.md §6, step 5, 2026-11-13; Roy: "instead of a lot of words — wherever we
-// are, show a schema: hotlist — pick horizon → pick a name → build trade"). Which flow the user is in, its steps, and the
-// one they are on — read off what the client already holds (the session's floor, each role's state, its rows, whether the
-// Hotlist is open), never guessed. Nothing placeable → null, and Info shows its plain line. Pure.
+// are, show a schema"). Which flow the user is in, its steps, and the one they are on — read off what the client already
+// holds (the session's floor, each role's state, its rows, the open list), never guessed. Nothing placeable → null, and
+// Info shows its plain line. Pure. (The Hotlist's own flow went with the Hotlist, 2026-11-29.)
 //
 // The doc had the server send `{ flow, step }` with each turn; the client already receives every role's state live, so
 // the step is computed here from the same data instead of a second copy and a new payload field.
@@ -9,7 +9,6 @@
 export const FLOWS = Object.freeze({
     // Talking with Axl, nothing open: one step (Roy, 2026-11-13: "maybe just — ask Axl").
     axl:        { title: 'Talking with Axl',   steps: ['Ask Axl'] },
-    hotlist:    { title: 'From the Hotlist',   steps: ['Pick a horizon', 'Pick a name', 'Build the trade', 'Arm it'] },
     trade:      { title: 'Building a trade',   steps: ['Direction', 'Horizon', 'Levels', 'Size', 'Confirm & arm'] },
     portfolio:  { title: 'Building a portfolio', steps: ['Mandate', 'Find names', 'Research', 'Allocate', 'Review'] },
     coverage:   { title: 'Researching a company', steps: ['Name', 'Research', 'Verdict & target'] },
@@ -17,7 +16,7 @@ export const FLOWS = Object.freeze({
     events:     { title: 'Who an event reaches', steps: ['Mapping the event', 'The map'] },
 })
 
-// A LIST's Info (drive:all, 2026-11-17: every list but the Hotlist showed its name over an empty column). Not a flow the
+// A LIST's Info (drive:all, 2026-11-17: a list showed its name over an empty column). Not a flow the
 // user is IN, so nothing is lit (`current: -1`) — the steps say what the list holds and how a row gets there and leaves.
 // Copy from the app's own vocabulary: entityStatus BUCKET_LABEL, the queue rule (CLAUDE.md), the map's own legend.
 export const LIST_FLOWS = Object.freeze({
@@ -26,7 +25,7 @@ export const LIST_FLOWS = Object.freeze({
     trade:     { title: 'Your trades',     steps: ['Built in the chat', 'Watching — the monitor reads it', 'Ready — the order is placed', 'In position', 'Closed'] },
     portfolio: { title: 'Your portfolios', steps: ['Built in the chat', 'Waiting — not activated yet', 'Activated — its holdings are watched', 'Holdings enter and close'] },
     calendar:  { title: 'Calendar',        steps: ['Each day: earnings, Fed, IPOs', 'Open a day for its names', 'A ticker opens its chart'] },
-    forecasts: { title: 'Forecast view',   steps: ['Heat map: the lean, Near or Far — W / L a call', "The view: what's on the table, and how to read it", 'Swing and Long term: the lists with the timing', 'Open an industry or a company'] },
+    forecasts: { title: 'Forecast view',   steps: ['Heat map: the lean, Near or Far — W / L a call', "The view: what's on the table, and how to read it", 'Swing and Long term: the lists with the timing', 'Covered: every company the analyst covers', 'Event driven: who an event reaches', 'Open an industry or a company'] },
     // The situation network (situation-network.md; allow-listed users only, 2026-11-23).
     situation: { title: 'Situation network', steps: ['The current state, dated', 'Questions about what is next, with probabilities', 'Links spread each change', 'Industries scored over every path', 'Graded forward'] },
 })
@@ -49,19 +48,17 @@ function tradeStep(mentor) {
 }
 
 /**
- * @param {{ floor?: string|null, agentState?: object, rows?: object[], hotlistOpen?: boolean }} p
+ * @param {{ floor?: string|null, agentState?: object, rows?: object[], list?: object|null }} p
  * @returns {{ key: string, title: string, steps: string[], current: number } | null}
  */
-export function infoFlow({ floor = null, agentState = {}, rows = [], hotlistOpen = false, list = null } = {}) {
+export function infoFlow({ floor = null, agentState = {}, rows = [], list = null } = {}) {
     const st = agentState ?? {}
     const mentorAt = st.mentor?.draft?.asset ? st.mentor : null
     const at = (key, current) => ({ key, ...FLOWS[key], current: Math.max(0, Math.min(current, FLOWS[key].steps.length - 1)) })
 
     // INFO DESCRIBES WHAT IS ON SCREEN (Roy, 2026-11-13). An open LIST covers the chat, so Info belongs to the list
-    // ("if the user opens one of the lists it covers the chat box — so Info now belongs to the list"): the Hotlist is
-    // its own flow from its first step, whatever the chat behind it is building; a list whose Info is not written yet
-    // shows its name — never the chat's diagram. The chat's flow comes back when the list closes.
-    if (hotlistOpen || list?.key === 'hotlist') return at('hotlist', 0)
+    // ("if the user opens one of the lists it covers the chat box — so Info now belongs to the list"): a list whose Info is
+    // not written yet shows its name — never the chat's diagram. The chat's flow comes back when the list closes.
     if (list?.label) {
         const f = LIST_FLOWS[list.key]
         return { key: `list:${list.key}`, title: f?.title ?? list.label, steps: f?.steps ?? [], current: -1 }

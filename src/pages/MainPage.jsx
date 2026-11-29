@@ -11,7 +11,6 @@ import { MentorSurface }     from '../cmps/MentorSurface/MentorSurface.jsx'
 import { PortfolioSurface }  from '../cmps/PortfolioSurface/PortfolioSurface.jsx'
 import { AnalystSurface }    from '../cmps/AnalystSurface/AnalystSurface.jsx'
 import { handoffTurn, mentorHolding } from '../cmps/MentorSurface/mentorSurface.utils.js'
-import { hotlistHandoff } from '../cmps/Floor/hotlist.utils.js'
 import { SidePane }          from '../cmps/SidePane/SidePane.jsx'
 import { openSurface, resetSidePane } from '../cmps/SidePane/sidePane.store.js'
 import { SessionContext }    from '../context/SessionContext.jsx'
@@ -59,9 +58,10 @@ import { ownedSymbols }      from '../services/ownedSymbols.js'
 // Axl's `<show>` kinds for the Floor's lists (the user's word) → FloorLists's desk keys (handleOpenView).
 // `watchlists` left on 2026-11-09 with the scan list (archive/README.md).
 const VIEW_DESKS = Object.freeze({
-    calendar: 'calendar', orders: 'queued', trades: 'trade', portfolios: 'portfolio', hotlist: 'hotlist',
+    calendar: 'calendar', orders: 'queued', trades: 'trade', portfolios: 'portfolio',
     positions: 'positions',
-    // `board` (Pythia's Forecast board) left on 2026-11-28 — she sleeps (forecast-view.md).
+    // `board` (Pythia's Forecast board) left on 2026-11-28 — she sleeps (forecast-view.md); `hotlist` on 2026-11-29 — the
+    // Hotlist was deleted (its Covered and Event driven tabs live in the Forecast view).
 })
 
 // Finnhub session codes → readable when-phrasing for the earnings print.
@@ -1254,29 +1254,19 @@ export function MainPage() {
     // Earnings ticker → MENTOR: a scheduled print is a date with a ticker attached and no bias,
     // which is a setup (zones + a window), not an idea's condition tree. Each row carries its own
     // report date (the list spans the trading week).
-    // A name off the HOTLIST → Mentor, ONE at a time (Roy, 2026-10-21) — the scan pick's path, with the
-    // board and column as a reference the server resolves into the board's facts (the horizon, the
-    // grade and free range, the catalyst, Argus's note). The read in the opening sentence is Argus's
-    // pick note, else the board's own reason the name is in play.
-    // A Swing / Long term row (the house's coverage, 2026-10-24) has no board: it rides as which list, and the server
-    // reads the name's coverage back for Mentor — the horizon (swing / long term), the target, the thesis (bookSeed).
-    function handleBuildFromHotlist(row, column, board) {
-        const turn = handoffTurn(hotlistHandoff(row, column, board))
+    // A name off the FORECAST VIEW's Swing / Long term / Covered lists → Mentor, ONE at a time: it rides as which list
+    // (book.utils bookHandoff), and the server reads the name's coverage back for Mentor — the horizon, the target, the
+    // thesis (bookSeed). The Hotlist's board hand-off went with it on 2026-11-29.
+    function handleBuildFromBook(candidate) {
+        const turn = handoffTurn(candidate)
         if (!turn) return
         talkTo('mentor', turn.text, { seed: turn.seed })
         openDesk('mentor')
     }
 
-    // A Hotlist row's "Chat about it" (Roy, 2026-11-21: bottom lines on the page, the full story in the chat): Axl, on the
-    // name — he draws the house's work on it (get_company_view) and the news, in one voice.
-    function handleChatFromHotlist(symbol, name = null) {
-        if (!symbol) return
-        talkTo('axl', `Tell me about ${symbol}${name ? ` (${name})` : ''} — the full picture: the analyst's view, how it trades, the timing, any events that reach it, and what's in the news.`)
-    }
-
-    // The Hotlist's Echo tab → the event analyst, on that event (backend echo-pipeline.md): its id rides the question, so he
-    // reads it with get_event_map rather than mapping it again.
-    function handleEchoFromHotlist(ev) {
+    // The Forecast view's Event driven tab → the event analyst, on that event (backend echo-pipeline.md): its id rides
+    // the question, so he reads it with get_event_map rather than mapping it again.
+    function handleAskEcho(ev) {
         if (!ev?.id) return
         const who = ev.tickers?.length ? ev.tickers.join(' / ') : (ev.origin || 'this')
         talkTo('echo', `Walk me through the ${who} event${ev.date ? ` of ${ev.date}` : ''} (${ev.id}) — who does it reach, which links score highest and why?`)
@@ -1364,10 +1354,9 @@ export function MainPage() {
                                 themes={themes}
                                 onEarningSelect={handleBuildFromEarning}
                                 onIpoSelect={handleBuildFromIpo}
-                                onHotlistBuild={handleBuildFromHotlist}
-                                onHotlistChat={handleChatFromHotlist}
-                                onHotlistEcho={handleEchoFromHotlist}
-                                onHotlistEchoBuild={handleBuildFromEcho}
+                                onBookBuild={handleBuildFromBook}
+                                onEchoAsk={handleAskEcho}
+                                onEchoBuild={handleBuildFromEcho}
                                 onEditSetup={handleEditSetup}
                                 onDeleteSetup={handleDeleteSetup}
                                 onEditPortfolio={handleEditPortfolio}

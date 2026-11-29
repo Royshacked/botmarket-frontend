@@ -20,13 +20,13 @@ import { describe, it, expect } from 'vitest'
 import { mentorService }     from './mentor/mentor.service.remote'
 import { analystService }    from './analyst/analyst.service.remote'
 import { tradeIdeasService } from './tradeIdeas/tradeIdeas.service.remote'
-import { hotlistService }    from './hotlist/hotlist.service.remote'
+import { forecastService }   from './forecast/forecast.service.remote'
 
 const SERVICES = {
     mentorService:     [mentorService,     ['listSetups', 'getSetup', 'armSetup', 'disarmSetup', 'deleteSetup']],
     analystService:    [analystService,    ['initiateCoverage', 'listCoverage', 'getCoverage', 'updateCoverage', 'retireCoverage']],
     tradeIdeasService: [tradeIdeasService, ['createIdea', 'getIdeas', 'getIdea', 'deleteIdea', 'updateIdea', 'placeOrders', 'triggerEntry']],
-    hotlistService:    [hotlistService,    ['getToday', 'getBoard', 'getOutcomes']],
+    forecastService:   [forecastService,   ['getForecast', 'getLists', 'getIndustry', 'getCompany', 'getBook', 'getEcho', 'getEchoEvent']],
 }
 
 describe('agent service exports', () => {

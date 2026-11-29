@@ -1,9 +1,6 @@
-// Echo's pure helpers (backend docs/design/echo-pipeline.md) — the Hotlist's Echo tab's words and numbers. Echo is built to
+// Echo's pure helpers (backend docs/design/echo-pipeline.md) — the Forecast view's Event driven tab's words and numbers. Echo is built to
 // the simulator design: every event mapped through the chain, every link scored on six factors (high at 8 of 12), checked
 // at the 5th session (the flags), watched, and graded against same-sector stand-ins.
-
-/** The Hotlist's view key for Echo's tab. */
-export const ECHO = 'echo'
 
 export const GRADE_HORIZONS = [5, 20, 60, 120]
 
@@ -43,7 +40,7 @@ export function pct(x) {
     const v = Math.round(x * 1000) / 10
     return `${v > 0 ? '+' : ''}${v.toFixed(1)}%`
 }
-export const tone = (x) => (!Number.isFinite(x) ? 'hot-dim' : x > 0 ? 'hot-up' : x < 0 ? 'hot-down' : '')
+export const tone = (x) => (!Number.isFinite(x) ? 'fv-dim' : x > 0 ? 'fv-up' : x < 0 ? 'fv-down' : '')
 
 /** A link's filing evidence in a few words: a stated share, named, or not. */
 export function evidenceWords(f) {
@@ -62,18 +59,6 @@ export function recordLine(report) {
         return `${h} sessions: flagged ${pct(v.mean)} vs same-sector stand-ins (${v.n} events)`
     })
     return `${parts.length ? `So far — ${parts.join(' · ')}.` : 'Graded at 5 sessions only so far.'} ${report.walkForward?.note ?? ''}`.trim()
-}
-
-/** A linked name's tiles for its page (HotlistRowPage `facts`): the link, the score, the day-5 move, the flag. */
-export function linkFacts(l) {
-    return [
-        ['Link', `${words(l.relation)} · layer ${l.layer}`],
-        ['Direction', l.direction],
-        ['Score', l.total == null ? '—' : `${l.total} / 12${l.high ? ' · high' : ''}`, l.high ? 'hot-up' : null, 'Six factors, 0–2 each; high at 8'],
-        ['Day 5', pct(l.check?.signedMove), tone(l.check?.signedMove), 'Its move vs SPY through the 5th session, signed by its direction'],
-        ['Volume', Number.isFinite(l.check?.volume?.day5) ? `${l.check.volume.day5.toFixed(1)}×` : '—', null, 'Day 0 to day 5 against its 20-day average'],
-        ['Flag', l.flag ? FLAG[l.flag]?.[0] ?? words(l.flag) : '—', isFlag(l.flag) ? 'hot-up' : null, l.flag ? FLAG[l.flag]?.[1] : undefined],
-    ]
 }
 
 /** Why Echo linked a name, in one sentence: the event, the link, the reason. */

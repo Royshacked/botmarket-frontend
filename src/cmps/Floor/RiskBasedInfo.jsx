@@ -4,9 +4,9 @@
 
 export function RiskBasedInfo() {
     return (
-        <div className="hot-info">
+        <div className="info-prose">
             <section>
-                <h3 className="hot-info__h">How the trader builds a trade</h3>
+                <h3 className="info-prose__h">How the trader builds a trade</h3>
                 <p>Say a name — &ldquo;let&apos;s trade TSLA&rdquo;. The analyst reads the company and the technical analyst how its price behaves, and
                     the trader tells you whether it&apos;s worth a long now, and on which horizon. Bring levels of your own and he talks them
                     through with you.</p>
@@ -16,8 +16,8 @@ export function RiskBasedInfo() {
                 <p>Described here for a long. A short is the mirror.</p>
             </section>
             <section>
-                <h3 className="hot-info__h">The levels</h3>
-                <dl className="hot-info__dl">
+                <h3 className="info-prose__h">The levels</h3>
+                <dl className="info-prose__dl">
                     <div><dt>Stop</dt><dd>under the sellers&apos; last swing down. If price gets back there, the thesis is broken.</dd></div>
                     <div><dt>Target</dt><dd>where sellers last took over above. At the highs, with nothing overhead, a measured move: the current range&apos;s height added to its high.</dd></div>
                     <div><dt>Your numbers</dt><dd>your risk over your position size is how far the stop can be from the entry; your R:R is the minimum reward to risk. Together they set the highest entry price worth paying. Over today&apos;s price, the setup waits for price to come down to it.</dd></div>
@@ -26,21 +26,21 @@ export function RiskBasedInfo() {
                 </dl>
             </section>
             <section>
-                <h3 className="hot-info__h">What the trader builds, and what he offers</h3>
-                <dl className="hot-info__dl">
+                <h3 className="info-prose__h">What the trader builds, and what he offers</h3>
+                <dl className="info-prose__dl">
                     <div><dt>A deeper stop</dt><dd>under the low of the whole fall. More room, fewer shares for the same risk, and it may never fill.</dd></div>
                     <div><dt>A second target</dt><dd>half out at the target, half at the next level, with the stop unchanged.</dd></div>
                     <div><dt>A break scenario (B)</dt><dd>a second way in, armed by a day close over the nearest high, with an assumed stop that stays where it is unless redrawn. The trader builds A and B together; the first to fill takes the full size and the other is cancelled. One word from you drops either.</dd></div>
                 </dl>
             </section>
             <section>
-                <h3 className="hot-info__h">If it does not go to plan</h3>
+                <h3 className="info-prose__h">If it does not go to plan</h3>
                 <p><b>Before a fill</b>, a day close under the stop sends you a card to redraw or close. If price runs away without
                     filling, you get a card to redraw it. That setup doesn&apos;t close by itself, unless its wait runs out first.</p>
                 <p><b>Once it has filled</b>, the stop and the targets do their job.</p>
             </section>
             <section>
-                <h3 className="hot-info__h">What the tests found</h3>
+                <h3 className="info-prose__h">What the tests found</h3>
                 <p>S&amp;P 500, 2019–2026, with fixed rules standing in for the judgment: about <b>+0.1R a trade</b> after cost, and only
                     on a <b>reversal</b>, a fast fall and then buyers taking control. A continuation or a breakout earned about nothing on
                     the chart alone, and the mirrored short lost.</p>

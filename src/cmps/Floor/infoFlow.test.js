@@ -6,12 +6,10 @@ import { infoFlow, FLOWS, LIST_FLOWS } from './infoFlow.js'
 
 const mentor = (settled = {}, asset = 'NVDA') => ({ draft: { asset, build: { active: asset, names: [{ asset, settled }] } } })
 
-test('the Hotlist open is ITS flow from the start — whatever the chat behind it is building (Roy, 2026-11-13)', () => {
-    assert.deepEqual(infoFlow({ hotlistOpen: true }), { key: 'hotlist', ...FLOWS.hotlist, current: 0 })
-    const mid = { mentor: mentor({ direction: 1, horizon: 1, entries: 1, size: 1 }) }
-    assert.equal(infoFlow({ hotlistOpen: true, floor: 'mentor', agentState: mid }).key, 'hotlist')
-    assert.equal(infoFlow({ hotlistOpen: true, floor: 'mentor', agentState: mid }).current, 0, 'not "build the trade" for a trade behind it')
-    assert.equal(infoFlow({ hotlistOpen: false, floor: 'mentor', agentState: mid }).key, 'trade', 'the Hotlist closed → the trade\'s own flow again')
+test('the Hotlist\'s flow went with it (2026-11-29); the Forecast view\'s list names its six tabs', () => {
+    assert.equal(FLOWS.hotlist, undefined)
+    assert.equal(LIST_FLOWS.forecasts.steps.length, 6)
+    assert.match(LIST_FLOWS.forecasts.steps.join(' | '), /Covered: every company the analyst covers \| Event driven: who an event reaches/)
 })
 
 test('a trade build: the first step the trader has not settled', () => {
@@ -52,7 +50,7 @@ test('an open LIST owns Info — it covers the chat (Roy, 2026-11-13); its name 
     const trading = { mentor: mentor({ direction: 'long' }) }
     assert.deepEqual(infoFlow({ floor: 'mentor', agentState: trading, list: { key: 'positions', label: 'Positions' } }),
         { key: 'list:positions', title: 'Positions', steps: LIST_FLOWS.positions.steps, current: -1 })
-    assert.equal(infoFlow({ floor: 'mentor', agentState: trading, list: { key: 'hotlist', label: 'Hotlist' } }).key, 'hotlist')
+    assert.equal(infoFlow({ floor: 'mentor', agentState: trading, list: { key: 'forecasts', label: 'Forecast view' } }).key, 'list:forecasts')
     assert.equal(infoFlow({ floor: 'mentor', agentState: trading, list: null }).key, 'trade', 'the list closed → the chat\'s flow')
 })
 

@@ -13,7 +13,7 @@ vi.mock('../../context/AuthContext.jsx', async (orig) => {
     return authModule(await orig())
 })
 vi.mock('../../services/forecast/forecast.service.remote.js', () => ({
-    forecastService: { getForecast: vi.fn(), getLists: vi.fn(), getIndustry: vi.fn(), getCompany: vi.fn(), writeNote: vi.fn() },
+    forecastService: { getForecast: vi.fn(), getLists: vi.fn(), getIndustry: vi.fn(), getCompany: vi.fn(), writeNote: vi.fn(), getBook: vi.fn(), getEcho: vi.fn(), getEchoEvent: vi.fn() },
 }))
 
 const w = (p_win, p_lose, call = null) => ({ p_win, p_lose, call, heat: p_win - p_lose, settled: 0 })
@@ -42,6 +42,12 @@ const COMPANY = {
     paths: { on: 'company', name: 'JPM', near: [{ question: 'Does the Fed hike in January?', label: 'Hikes', helps: true }], far: [] },
     measured: { swing: 'Leans up: over its averages.', long: null },
 }
+const BOOK = { asof: '2026-11-27', swing: [{ symbol: 'JPM', name: 'JPMorgan', rating: 'buy', target: 260, upside_pct: 18, origin: { source: 'desk' } }],
+    long_term: [{ symbol: 'GEV', name: 'GE Vernova', rating: 'strong_buy', target: 900, upside_pct: 32, origin: { source: 'network', kind: 'company', subject: 'GEV', verdict: 'long_term', p: 0.75 } }], picks: null, record: {} }
+const ECHO_LIST = { events: [{ id: 'ev1', date: '2026-11-20', tickers: ['NVDA'], effect: 'up', type: 'earnings', status: 'scored', top: [{ ticker: 'VRT', total: 9 }], flagged: [] }], report: null }
+const ECHO_EVENT = { id: 'ev1', date: '2026-11-20', tickers: ['NVDA'], status: 'scored', event: { whatChanged: 'NVDA raised its data-centre guide', date: '2026-11-20' },
+    links: [{ ticker: 'VRT', name: 'Vertiv', relation: 'supplier', layer: 1, direction: 'up', total: 9, high: true, flag: 'underreacted_winner', check: { signedMove: 2.1 } },
+        { ticker: 'ANET', name: 'Arista', relation: 'supplier', layer: 1, direction: 'up', total: 6, flag: null }] }
 const COVERAGE = [{ id: 'cv1', symbol: 'JPM', status: 'active', rating: 'buy', thesis: 'Net interest income holds up.' }]
 
 const flush = () => act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve() })
@@ -55,6 +61,9 @@ beforeEach(() => {
     forecastService.getIndustry.mockResolvedValue(INDUSTRY)
     forecastService.getCompany.mockResolvedValue(COMPANY)
     forecastService.writeNote.mockResolvedValue({ ok: true })
+    forecastService.getBook.mockResolvedValue(BOOK)
+    forecastService.getEcho.mockResolvedValue(ECHO_LIST)
+    forecastService.getEchoEvent.mockResolvedValue(ECHO_EVENT)
 })
 afterEach(() => { cleanup(); closePanel(); vi.clearAllMocks() })
 
@@ -73,7 +82,7 @@ describe('ForecastViewPanel — the four tabs', () => {
         act(() => openPanel(FORECAST_PANEL_ID))
         await flush()
         expect(title()).toBe('Forecast view')
-        expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', 'Swing', 'Long term'])
+        expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', 'Swing', 'Long term', 'Covered', 'Event driven'])
         expect(within(panel()).getByRole('tab', { name: 'Heat map' }).getAttribute('aria-selected')).toBe('true')
         expect(forecastService.getForecast).toHaveBeenCalledTimes(1)
         expect(forecastService.getLists).toHaveBeenCalledTimes(1)
@@ -133,6 +142,60 @@ describe('ForecastViewPanel — the four tabs', () => {
         fireEvent.click(within(panel()).getByRole('button', { name: 'Diversified Banks' }))
         await flush()
         expect(forecastService.getIndustry).toHaveBeenCalledWith('40101010')
+    })
+
+    it('Covered: every live coverage of both books, its rating and upside; a row opens the company, whose Build hands the book to Mentor', async () => {
+        const onBuild = vi.fn()
+        await open({ onBuild })
+        expect(forecastService.getBook).not.toHaveBeenCalled()
+        tab('Covered')
+        await flush()
+        await flush()
+        const list = within(panel()).getByRole('list', { name: 'Covered companies' })
+        expect(within(list).getByText('JPMorgan')).toBeTruthy()
+        expect(within(list).getByText('strong buy · Long term')).toBeTruthy()
+        expect(within(list).getByText('+32%')).toBeTruthy()
+        fireEvent.click(within(list).getByText('GE Vernova'))
+        await flush()
+        expect(forecastService.getCompany).toHaveBeenCalledWith('GEV')
+        expect(title()).toBe('GEV')
+        fireEvent.click(within(panel()).getByRole('button', { name: 'Build a long term setup' }))
+        expect(onBuild).toHaveBeenCalledTimes(1)
+        expect(onBuild.mock.calls[0][0]).toMatchObject({ ticker: 'GEV', direction: 'long', book: { column: 'long_term' } })
+        expect(screen.queryByRole('dialog')).toBeNull()   // the hand-off closed the panel for the chat
+    })
+
+    it('Event driven: Echo’s events, one opened shows who it reaches; a name opens the company, a flagged one builds, the event goes to its analyst', async () => {
+        const onAskEcho = vi.fn(), onBuildEcho = vi.fn()
+        await open({ onAskEcho, onBuildEcho })
+        tab('Event driven')
+        await flush()
+        expect(within(panel()).getByText(/^Unproven\./)).toBeTruthy()
+        fireEvent.click(within(panel()).getByRole('button', { name: 'NVDA event of 2026-11-20' }))
+        await flush()
+        expect(forecastService.getEchoEvent).toHaveBeenCalledWith('ev1')
+        const reach = within(panel()).getByRole('table', { name: 'Who it reaches' })
+        expect(within(reach).getAllByRole('button', { name: 'Build' })).toHaveLength(1)   // the flagged name only
+        fireEvent.click(within(reach).getByRole('button', { name: 'Build' }))
+        expect(onBuildEcho.mock.calls[0][0]).toEqual({ ticker: 'VRT', direction: 'long', thesis: null, echo: { event: 'ev1' } })
+        cleanup(); closePanel()
+        await open({ onAskEcho, onBuildEcho })
+        tab('Event driven')
+        await flush()
+        fireEvent.click(within(panel()).getByRole('button', { name: 'NVDA event of 2026-11-20' }))
+        await flush()
+        fireEvent.click(within(panel()).getByRole('button', { name: 'Ask about this event' }))
+        expect(onAskEcho.mock.calls[0][0]).toMatchObject({ id: 'ev1', tickers: ['NVDA'], date: '2026-11-20' })
+        cleanup(); closePanel()
+        await open()
+        tab('Event driven')
+        await flush()
+        fireEvent.click(within(panel()).getByRole('button', { name: 'NVDA event of 2026-11-20' }))
+        await flush()
+        fireEvent.click(within(panel()).getByRole('button', { name: 'ANET' }))
+        await flush()
+        expect(forecastService.getCompany).toHaveBeenCalledWith('ANET')
+        expect(title()).toBe('ANET')
     })
 
     it('Swing and Long term: the names with the upside and the timing; an empty list says so', async () => {

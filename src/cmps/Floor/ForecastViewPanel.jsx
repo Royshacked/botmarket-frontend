@@ -7,16 +7,19 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { CoverageActions } from '../Radar/CoverageActions.jsx'
 import { CoverageDetail, CoverageMeta } from './CoverageDetail.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
-import { bookTiming } from './hotlist.utils.js'
+import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
+import { ForecastEcho } from './ForecastEcho.jsx'
 import { WINDOWS, pct, heatClass, callBadge, callText, bySector, marketText, FLAG_WORDS, focusView, capText, leadText } from './forecastView.utils.js'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
 // READ-ONLY. It replaced the Forecasts heat map (Pythia's) under the same menu entry and panel id, so a card that opens a
 // company or an industry (`focus`) still lands here. Three levels in one panel, each replacing the last, with a back arrow:
-//   the view     four tabs (Roy, 2026-11-28): Heat map (industries and themes, Near / Far) · The view (what's on the
-//                table — the week's note, what is moving, the market, how to read it: the ONE place with explanations) ·
-//                Swing · Long term (the house's lists with the timing read). No questions: users do not see how it works.
+//   the view     six tabs (Roy, 2026-11-28; Covered and Event driven came from the deleted Hotlist, 2026-11-29): Heat map
+//                (industries and themes, Near / Far) · The view (what's on the table — the week's note, what is moving,
+//                the market, how to read it: the ONE place with explanations) · Swing · Long term (the house's lists
+//                with the timing read) · Covered (every live coverage) · Event driven (Echo's events). No questions:
+//                users do not see how it works.
 //   an industry  its calls (Near / Far) and its companies (the network's own calls first)
 //   a company    its call (its own, its industry's or a theme's), its place on the lists with the timing, how it moves,
 //                and the analyst's thesis with the coverage actions the old map carried
@@ -24,12 +27,13 @@ import '../Radar/IndustryView.scss'
 
 export const FORECAST_PANEL_ID = 'forecasts'
 const TOP = { level: 'view' }
-/** The view's four tabs (Roy, 2026-11-28), the map first. */
+/** The view's tabs (Roy, 2026-11-28; Covered and Event driven from the Hotlist, 2026-11-29), the map first. */
 export const TABS = Object.freeze([
     { key: 'map', label: 'Heat map' }, { key: 'view', label: 'The view' }, { key: 'swing', label: 'Swing' }, { key: 'long_term', label: 'Long term' },
+    { key: 'covered', label: 'Covered' }, { key: 'echo', label: 'Event driven' },
 ])
 
-export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage, onRetireCoverage, onDeleteCoverage }) {
+export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage, onRetireCoverage, onDeleteCoverage, onBuild = null, onAskEcho = null, onBuildEcho = null }) {
     const { isOpen } = useDetailPanel(FORECAST_PANEL_ID)
     const isAdmin = Boolean(useAuth()?.isAdmin)
     const [view, setView] = useState(TOP)
@@ -37,6 +41,8 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
     const [tab, setTab] = useState('map')
     const [data, setData] = useState({ status: 'idle', data: null })
     const [lists, setLists] = useState({ status: 'idle', data: null })
+    // The whole book (Covered, and a covered name's Build): read the first time it is wanted while the panel is open.
+    const [book, setBook] = useState({ status: 'idle', data: null })
     const [detail, setDetail] = useState({ key: null, status: 'idle', data: null })
     const [retry, setRetry] = useState(0)
     const [writing, setWriting] = useState(false)
@@ -85,6 +91,29 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
         )
         return () => { live = false }
     }, [isOpen, retry])
+
+    // The whole book — the Covered tab's, and the company page's Build for a covered name: read once it is wanted.
+    const wantsBook = tab === 'covered' || view.level === 'company'
+    // Asked once per open (and again on a retry): the ref, not the status, guards it — a status in the effect's own deps
+    // would cancel the read it just started.
+    const bookAsked = useRef(false)
+    useEffect(() => { if (!isOpen) { bookAsked.current = false; setBook({ status: 'idle', data: null }) } }, [isOpen])
+    useEffect(() => { bookAsked.current = false }, [retry])
+    useEffect(() => {
+        if (!isOpen || !wantsBook || bookAsked.current) return
+        bookAsked.current = true
+        let live = true, done = false
+        setBook(b => ({ status: 'loading', data: b.data }))
+        forecastService.getBook().then(
+            d => { done = true; if (live) setBook({ status: 'ok', data: d }) },
+            () => { done = true; if (live) setBook(b => ({ status: 'error', data: b.data })) },
+        )
+        // Left before it answered (another tab, the panel closed): ask again next time it is wanted.
+        return () => { live = false; if (!done) bookAsked.current = false }
+    }, [isOpen, wantsBook, retry])
+
+    // A hand-off opens a desk IN the chat column — the one this panel covers — so it closes the panel first.
+    const handOff = (fn) => fn && ((...args) => { closePanel(); fn(...args) })
 
     // Industries and companies already read while the panel is open — back and forth must not read them again (the drive
     // of 2026-11-28: back to an industry showed "Industry" while it was read again).
@@ -142,7 +171,11 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
         )
         // Its place on the lists is the lists' read (the client has it).
         const onList = ['swing', 'long_term'].map(b => ({ book: b, row: (lists.data?.[b] ?? []).find(r => r.symbol === view.symbol) })).find(x => x.row) ?? null
-        body = <CompanyStory story={here} coverage={cov} list={onList ? { book: onList.book, ...onList.row } : null} onRetry={() => setRetry(n => n + 1)} />
+        // Build a setup: a name in the house's book goes to Mentor as the list it sits in (bookHandoff).
+        const inBook = coveredRows(book.data).find(r => r.symbol === view.symbol) ?? (onList ? { ...onList.row, book: onList.book } : null)
+        const build = onBuild && inBook ? handOff(() => onBuild(bookHandoff(inBook, inBook.book))) : null
+        body = <CompanyStory story={here} coverage={cov} list={onList ? { book: onList.book, ...onList.row } : null} onRetry={() => setRetry(n => n + 1)}
+            onBuild={build} buildLabel={inBook ? `Build a ${BOOK_LABEL[inBook.book].toLowerCase()} setup` : null} />
     } else if (view.level === 'industry') {
         // The name while it loads: the tile it was opened from (the view's read has it), or the company's way back.
         const known = [...(d?.industries ?? []), ...(d?.themes ?? [])].find(r => r.code === view.code)?.name ?? null
@@ -175,6 +208,8 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
                 </div>
                 {tab === 'swing' || tab === 'long_term'
                     ? <BookList lists={lists} book={tab} onRetry={retryAll} onPick={toCompany} />
+                    : tab === 'covered' ? <CoveredList book={book} onRetry={retryAll} onPick={toCompany} />
+                    : tab === 'echo' ? <ForecastEcho coverage={coverage} onCompany={toCompany} onAsk={handOff(onAskEcho)} onBuild={handOff(onBuildEcho)} />
                     : (
                         <Loading data={data} onRetry={retryAll}>
                             {tab === 'map' ? <HeatMap d={d} win={win} onPick={code => setView({ level: 'industry', code })} />
@@ -198,6 +233,11 @@ ForecastViewPanel.propTypes = {
     onEditCoverage:   PropTypes.func,
     onRetireCoverage: PropTypes.func,
     onDeleteCoverage: PropTypes.func,
+    // The hand-offs to the chat (MainPage): a book name to Mentor (bookHandoff's candidate), an Echo event to the event
+    // analyst, a flagged Echo name to Mentor (echoHandoff's candidate).
+    onBuild:          PropTypes.func,
+    onAskEcho:        PropTypes.func,
+    onBuildEcho:      PropTypes.func,
 }
 
 // ─── the four tabs (Roy, 2026-11-28: "Hit map · The view · Swing list · Long term list — explanations and wordings only
@@ -336,6 +376,8 @@ function TheView({ d, onIndustry, onCompany }) {
                         call: 60% or more to win or to lose. Near is the next 6 months, Far 6 to 24 months. Open a tile for what drives it and its companies.</li>
                     <li><b>Swing</b> — the analyst’s Buys for the coming months; <b>Long term</b> — for the coming years. Beside each, the timing:
                         now, wait for a price, wait for the forecast to turn, or against.</li>
+                    <li><b>Covered</b> — every company the analyst covers, with his rating and the upside to his target. <b>Event driven</b> — events
+                        traced through the supply chain to the companies they reach; open an event for who it reaches, open a name for its page.</li>
                     <li>This is a forecast in test — untested, and not advice to buy or sell.</li>
                 </ul>
             </Section>
@@ -343,6 +385,35 @@ function TheView({ d, onIndustry, onCompany }) {
     )
 }
 TheView.propTypes = { d: PropTypes.object.isRequired, onIndustry: PropTypes.func.isRequired, onCompany: PropTypes.func.isRequired }
+
+/** E. Covered companies — every live coverage, both books: the rating, the upside, where it came from. */
+function CoveredList({ book, onRetry, onPick }) {
+    if (!book.data) {
+        return book.status === 'error'
+            ? <p className="fm-note">Couldn’t load the covered companies. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
+            : <p className="fm-note" role="status">Loading the covered companies…</p>
+    }
+    const rows = coveredRows(book.data)
+    if (!rows.length) return <p className="fm-note">No covered companies yet.</p>
+    return (
+        <ul className="fm-cos" aria-label="Covered companies">
+            {rows.map(r => {
+                const from = bookOrigin(r)
+                return (
+                    <li key={`${r.book}:${r.symbol}`}>
+                        <button type="button" className="fm-co fm-co--covered fv-row" onClick={() => onPick(r.symbol)} title={from.title}>
+                            <span className="fm-co__sym">{r.symbol}</span><OwnedBadge symbol={r.symbol} />
+                            <span className="fm-co__name">{r.name ?? r.industry ?? ''}</span>
+                            <span className="fm-co__cov">{[ratingText(r), BOOK_LABEL[r.book]].filter(Boolean).join(' · ')}</span>
+                            <span className="fm-co__cap">{upsideText(r) ?? ''}</span>
+                        </button>
+                    </li>
+                )
+            })}
+        </ul>
+    )
+}
+CoveredList.propTypes = { book: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
 /** C / D. A list — the names, the upside to the analyst's target, the timing. */
 function BookList({ lists, book, onRetry, onPick }) {
@@ -430,7 +501,7 @@ function IndustryStory({ story, win, onRetry, onPick }) {
 }
 IndustryStory.propTypes = { story: PropTypes.object.isRequired, win: PropTypes.string.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
-function CompanyStory({ story, coverage, list = null, onRetry }) {
+function CompanyStory({ story, coverage, list = null, onRetry, onBuild = null, buildLabel = null }) {
     const s = story.data
     // The analyst's thesis is the client's (already loaded): it shows at once, whatever the forecast's read is doing.
     const thesis = <Section head="The analyst">{coverage ? <CoverageDetail coverage={coverage} /> : <p className="fm-note">The analyst has no thesis on it.</p>}</Section>
@@ -455,7 +526,12 @@ function CompanyStory({ story, coverage, list = null, onRetry }) {
                 </Section>
             )}
             {thesis}
+            {onBuild && (
+                <div className="fv-actions">
+                    <button type="button" className="floor-queued__btn" onClick={onBuild} title="Build the trade with the trader, in the chat">{buildLabel ?? 'Build a setup'}</button>
+                </div>
+            )}
         </div>
     )
 }
-CompanyStory.propTypes = { story: PropTypes.object.isRequired, coverage: PropTypes.object, list: PropTypes.object, onRetry: PropTypes.func.isRequired }
+CompanyStory.propTypes = { story: PropTypes.object.isRequired, coverage: PropTypes.object, list: PropTypes.object, onRetry: PropTypes.func.isRequired, onBuild: PropTypes.func, buildLabel: PropTypes.string }

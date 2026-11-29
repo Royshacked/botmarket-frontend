@@ -6,7 +6,7 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/forecast'
 
-export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote }
+export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getEcho, getEchoEvent }
 
 /** The whole view → `{ run, note, flags, market, industries, sectors, themes, questions }`. */
 async function getForecast() {
@@ -31,4 +31,29 @@ async function getCompany(symbol) {
 /** The admin writes the latest run's note now → `{ ok, note }`. */
 async function writeNote() {
     return httpService.post(`${BASE}/note`, {})
+}
+
+/**
+ * THE HOUSE'S WHOLE BOOK (botmarket-backend houseBook.service) — the Covered tab: live coverage split by its target's
+ * horizon → `{ asof, swing: [row], long_term: [row], picks, record }`. Each row: price (the last close), rating, target,
+ * upside, horizon and target date, the move since the target was set and against SPY, `state` and `origin`.
+ */
+async function getBook() {
+    const data = await httpService.get(`${BASE}/book`)
+    return { asof: data?.asof ?? null, swing: data?.swing ?? [], long_term: data?.long_term ?? [], picks: data?.picks ?? null, record: data?.record ?? {} }
+}
+
+/**
+ * ECHO'S EVENTS — the Event driven tab (botmarket-backend echo.service, docs/design/echo-pipeline.md) → `{ events, report }`.
+ * A summary: id, kind, mine, date, type, origin, tickers, effect, durability, whatChanged, status, links and high (counts),
+ * `top` (the best-scored names), `flagged` (the day-5 flags). The report is the validation SO FAR — never a verdict.
+ */
+async function getEcho() {
+    const data = await httpService.get(`${BASE}/echo`)
+    return { events: data?.events ?? [], report: data?.report ?? null }
+}
+
+/** One Echo event in full: the record, the map's facts, and every link ranked — score, factors, filings, check, grades. */
+async function getEchoEvent(id) {
+    return httpService.get(`${BASE}/echo/${encodeURIComponent(id)}`)
 }
