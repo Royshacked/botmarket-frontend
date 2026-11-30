@@ -51,19 +51,22 @@ export function callText(w) {
 }
 
 /**
- * The industries by sector for the map → `[{ code, name, tiles }]`, sectors by their GICS code, tiles hottest first on
- * the window. `sectors` maps a sector code to its name. Pure.
+ * The industries by sector for the map → `[{ code, name, row, tiles }]`, sectors by their GICS code, tiles hottest first
+ * on the window. `sectors` maps a sector code to its name; `sectorRows` are the sectors scored AS A WHOLE (coverage §5,
+ * 2026-11-30), each `row` its group's (null when not scored) — a sector with a row and no industry still shows. Pure.
  */
-export function bySector(industries = [], sectors = {}, win = 'near') {
+export function bySector(industries = [], sectors = {}, win = 'near', sectorRows = []) {
     const groups = new Map()
     for (const i of industries) {
         const k = i.sector ?? '—'
         if (!groups.has(k)) groups.set(k, [])
         groups.get(k).push(i)
     }
+    for (const r of sectorRows) if (r.gics && !groups.has(r.gics)) groups.set(r.gics, [])
+    const rowOf = new Map(sectorRows.map(r => [r.gics, r]))
     const heat = (i) => i[win]?.heat ?? -2
     return [...groups.entries()].sort(([a], [b]) => String(a).localeCompare(String(b)))
-        .map(([code, tiles]) => ({ code, name: sectors[code] ?? code, tiles: [...tiles].sort((x, y) => heat(y) - heat(x)) }))
+        .map(([code, tiles]) => ({ code, name: sectors[code] ?? rowOf.get(code)?.name ?? code, row: rowOf.get(code) ?? null, tiles: [...tiles].sort((x, y) => heat(y) - heat(x)) }))
 }
 
 /** A market target's line: "pushed up 20% · down 60%". Pure. */
@@ -72,8 +75,32 @@ export function marketText(m, win = 'near') {
     return w ? `pushed up ${pct(w.up)} · down ${pct(w.down)}` : 'not scored'
 }
 
+/** The flags that say the most come first: crisis, upside, heating up; then the rest in their order. Pure. */
+export const BIG_FLAGS = Object.freeze(['crisis', 'upside', 'heat'])
+export function bigFirst(flags = []) {
+    const rank = (f) => { const i = BIG_FLAGS.indexOf(f.kind); return i === -1 ? BIG_FLAGS.length : i }
+    return flags.map((f, i) => [f, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([f]) => f)
+}
+
+/**
+ * An index's or a sector's window as a line: "up 1% · down 99% · large fall 69%" (the large rise too when it is there).
+ * `w`: `{ up, down }` (the market) or a windowView (`p_win`, `p_lose`); `t`: its tail. Pure.
+ */
+export function indexText(w, t) {
+    if (!w) return 'not scored'
+    const up = w.up ?? w.p_win, down = w.down ?? w.p_lose
+    const big = t ? [t.down > 0 ? `large fall ${pct(t.down)}` : null, t.up > 0 ? `large rise ${pct(t.up)}` : null].filter(Boolean) : []
+    return [`up ${pct(up)}`, `down ${pct(down)}`, ...big].join(' · ')
+}
+
+/** Sectors as a whole, the ones that say the most first: a crisis / upside flag, then the largest chance of a large move. Pure. */
+export function sectorsByNote(rows = []) {
+    const big = (r) => Math.max(r.tail?.near?.down ?? 0, r.tail?.near?.up ?? 0, r.tail?.far?.down ?? 0, r.tail?.far?.up ?? 0)
+    return [...rows].sort((a, b) => (b.flags?.length ? 1 : 0) - (a.flags?.length ? 1 : 0) || big(b) - big(a))
+}
+
 /** A flag's kind in words. */
-export const FLAG_WORDS = Object.freeze({ move: 'Moving', jump: 'Odds jumped', woken: 'Early warning', heat: 'Heating up', below: 'From the companies' })
+export const FLAG_WORDS = Object.freeze({ move: 'Moving', jump: 'Odds jumped', woken: 'Early warning', heat: 'Heating up', below: 'From the companies', crisis: 'Crisis possible', upside: 'Upside building' })
 
 /** "If …" options of a question on the table: "Hikes 40% · Holds 60%". Pure. */
 export function optionsText(q) {

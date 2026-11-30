@@ -1489,6 +1489,9 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     }
     &--stale { opacity: .55; }
     &--dim   { opacity: .18; }
+    // The sector AS A WHOLE (coverage §5): first in its sector, a heavier edge and a bold name.
+    &--whole { border-width: 2px; border-color: var(--border-mid); }
+    &--whole &__name { font-weight: 600; }
     // Two badges in the corner (the near term and the long term): the name keeps clear of both.
     &--two &__name { padding-right: 44px; }
 
@@ -1702,6 +1705,47 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     line-height: 1.45;
     &__kind { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .6px; }
     &__line { color: var(--text-secondary); }
+}
+    // The big signals (coverage §6): a crisis in the short colour, an upside or a theme heating up in the long one.
+.fv-flag--crisis .fv-flag__kind { color: var(--color-short); font-weight: 600; }
+.fv-flag--upside .fv-flag__kind, .fv-flag--heat .fv-flag__kind { color: var(--color-long); font-weight: 600; }
+
+// An index or a sector as a whole (coverage §7): its two windows, its chance of a large move, its flags with their line.
+.fv-indexes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+}
+.fv-index {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: left;
+    color: var(--text-primary);
+    background: none;
+    @at-root button#{&} { cursor: pointer; &:hover { border-color: var(--border-mid); } }
+    &__name { font-weight: 600; font-size: 12.5px; }
+    &__line { color: var(--text-secondary); b { font-weight: 500; color: var(--text-primary); } }
+    &__why { color: var(--text-secondary); font-size: 11.5px; border-top: 1px solid var(--border); padding-top: 4px; margin-top: 2px; }
+    &__badge {
+        align-self: flex-start;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        &--crisis { color: var(--color-short); border: 1px solid var(--color-short); }
+        &--upside { color: var(--color-long); border: 1px solid var(--color-long); }
+    }
 }
 
 // ── A list's window over the chat (FloorLists ListPanel, 2026-10-22) ──────────

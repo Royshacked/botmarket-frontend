@@ -1,7 +1,7 @@
 // The Forecast view's arithmetic and words (forecastView.utils.js; forecast-view.md §2, 2026-11-28).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pct, heatClass, callBadge, callText, bySector, marketText, optionsText, pathText, focusView, WINDOWS } from './forecastView.utils.js'
+import { pct, heatClass, callBadge, callText, bySector, marketText, optionsText, pathText, focusView, WINDOWS, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
 
 test('pct, the colour class and the call letter', () => {
     assert.deepEqual([pct(0.684), pct(0), pct(null)], ['68%', '0%', '—'])
@@ -27,6 +27,14 @@ test('bySector: sectors by code, their names, tiles hottest first on the window'
     assert.deepEqual(near.map(s => [s.code, s.name, s.tiles.map(t => t.code)]), [['10', 'Energy', ['10102020']], ['40', 'Financials', ['40203010', '40101010']]])
     assert.deepEqual(bySector(rows, {}, 'far')[1].tiles.map(t => t.code), ['40101010', '40203010'], 'unscored last')
     assert.equal(bySector(rows, {})[0].name, '10', 'a sector with no name: its code')
+})
+
+test('bySector: a sector scored as a whole carries its row; one with a row and no industry still shows, by the row\'s name', () => {
+    const rows = [{ code: '40101010', sector: '40', near: { heat: 0.2 } }]
+    const sr = [{ code: 'S_40', gics: '40', name: 'Financials' }, { code: 'S_55', gics: '55', name: 'Utilities' }]
+    const g = bySector(rows, { 40: 'Financials' }, 'near', sr)
+    assert.deepEqual(g.map(s => [s.code, s.name, s.row?.code ?? null, s.tiles.length]), [['40', 'Financials', 'S_40', 1], ['55', 'Utilities', 'S_55', 0]])
+    assert.equal(bySector(rows, {})[0].row, null, 'no sector rows: none')
 })
 
 test('the market, a question, a branch, and a card\'s focus in words', () => {
@@ -57,4 +65,22 @@ test('leadText: a call as before; with no call, its odds all the same and whose 
     assert.equal(leadText(null, { on: 'company', name: 'QUBT', call: null, p_win: 0, p_lose: 0.4 }), 'no call — win 0% · lose 40%, on the company itself')
     assert.equal(leadText(null, { on: 'industry', name: 'Systems Software', call: null, p_win: 0.43, p_lose: 0.33 }), 'no call — win 43% · lose 33%, on its industry Systems Software')
     assert.equal(leadText(null, null), 'no call')
+})
+
+test('bigFirst: crisis, upside, heating up first, the rest in their order', () => {
+    const f = [{ kind: 'move', n: 1 }, { kind: 'heat' }, { kind: 'jump' }, { kind: 'crisis' }, { kind: 'move', n: 2 }, { kind: 'upside' }]
+    assert.deepEqual(bigFirst(f).map(x => x.kind + (x.n ?? '')), ['crisis', 'upside', 'heat', 'move1', 'jump', 'move2'])
+    assert.deepEqual(bigFirst(), [])
+})
+
+test('indexText: up and down (of the market, or a window view), then a large fall or rise when there is one', () => {
+    assert.equal(indexText({ up: 0.01, down: 0.99 }, { up: 0, down: 0.69 }), 'up 1% · down 99% · large fall 69%')
+    assert.equal(indexText({ p_win: 0.3, p_lose: 0.2 }, { up: 0.1, down: 0.05 }), 'up 30% · down 20% · large fall 5% · large rise 10%')
+    assert.equal(indexText({ up: 0.2, down: 0.1 }, null), 'up 20% · down 10%')
+    assert.equal(indexText(null, null), 'not scored')
+})
+
+test('sectorsByNote: a flagged sector first, then the largest chance of a large move', () => {
+    const rows = [{ code: 'a', tail: { near: { up: 0.1, down: 0 } } }, { code: 'b', tail: { far: { up: 0, down: 0.5 } } }, { code: 'c', flags: [{ kind: 'crisis' }], tail: {} }]
+    assert.deepEqual(sectorsByNote(rows).map(r => r.code), ['c', 'b', 'a'])
 })

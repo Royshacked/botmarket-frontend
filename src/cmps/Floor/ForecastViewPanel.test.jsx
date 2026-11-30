@@ -104,6 +104,24 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(within(panel()).queryByText('How to read it')).toBeNull()
     })
 
+    it('Heat map: a sector scored as a whole leads its sector, marked; it opens like any tile; a crisis flag reads in words', async () => {
+        forecastService.getForecast.mockResolvedValue({ ...VIEW, sector_rows: [{ code: 'S_40', gics: '40', name: 'Financials', near: w(0.1, 0.65, 'lose'), far: null }],
+            flags: [{ kind: 'crisis', code: 'M_SPY', name: 'S&P 500', line: 'A 30% chance of a large fall.' }] })
+        await open()
+        const fin = within(panel()).getByLabelText('Financials')
+        const tiles = fin.querySelectorAll('.fm-tile')
+        expect(tiles[0].getAttribute('data-code')).toBe('S_40')
+        expect(tiles[0].className).toMatch(/fm-tile--whole/)
+        expect(within(tiles[0]).getByText('Financials as a whole')).toBeTruthy()
+        expect(within(tiles[0]).getByText('L')).toBeTruthy()
+        fireEvent.click(tiles[0])
+        await flush()
+        expect(forecastService.getIndustry).toHaveBeenCalledWith('S_40')
+        fireEvent.click(within(panel()).getByRole('button', { name: '‹ Forecast' }))
+        tab('The view')
+        expect(within(panel()).getByText('Crisis possible')).toBeTruthy()
+    })
+
     it('The view: what is on the table, what is moving, the market, how to read it — no questions, no window switch', async () => {
         await open()
         tab('The view')
@@ -111,12 +129,50 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(within(p).getByText('The events lean down.')).toBeTruthy()
         expect(within(p).getByText('If the Fed hikes: banks gain.')).toBeTruthy()
         expect(within(p).getByText('Banks: win 40% → 70%.')).toBeTruthy()
-        expect(within(p).getByText('pushed up 20% · down 60%')).toBeTruthy()
+        expect(p.querySelector('[data-code="M_SPY"]').textContent).toMatch(/Next 6 months: up 20% · down 60%/)
         expect(within(p).getByText(/not a price forecast/)).toBeTruthy()
         expect(within(p).getByText('How to read it')).toBeTruthy()
         expect(within(p).getByText(/not advice to buy or sell/)).toBeTruthy()
         expect(within(p).queryByText(/Does the Fed hike/)).toBeNull()
         expect(within(p).queryByRole('button', { name: 'Far' })).toBeNull()
+    })
+
+    it('The view: crisis, upside and heating up lead what is moving; each index shows both windows, its chance of a large move and its flag; the sectors as a whole, open one', async () => {
+        forecastService.getForecast.mockResolvedValue({ ...VIEW,
+            flags: [{ kind: 'move', code: '40101010', name: 'Banks', line: 'Banks: win 40% → 70%.' }, { kind: 'crisis', code: 'M_IWM', name: 'Russell 2000', window: 'near', line: 'A 69% chance of a large fall.' }],
+            market: [{ code: 'M_IWM', name: 'Russell 2000', symbol: 'IWM', near: { up: 0.01, down: 0.99 }, far: { up: 0.12, down: 0.64 }, tail: { near: { up: 0, down: 0.69 }, far: { up: 0.02, down: 0.32 } },
+                flags: [{ kind: 'crisis', window: 'near', p: 0.69, line: 'A 69% chance of a large fall.' }] }],
+            sector_rows: [{ code: 'S_40', gics: '40', name: 'Financials', symbol: 'XLF', near: w(0.48, 0.15), far: null, tail: { near: { up: 0, down: 0 }, far: null }, flags: [] },
+                { code: 'S_60', gics: '60', name: 'Real Estate', symbol: 'XLRE', near: w(0.27, 0.73), far: w(0.25, 0.7), tail: { near: { up: 0, down: 0.12 }, far: { up: 0.16, down: 0.53 } }, flags: [{ kind: 'crisis', window: 'far', line: 'Real Estate: 53%.' }] }] })
+        await open()
+        tab('The view')
+        const p = panel()
+        const kinds = [...p.querySelectorAll('.fv-flag__kind')].map(x => x.textContent)
+        expect(kinds).toEqual(['Crisis possible', 'Moving'])
+        const iwm = p.querySelector('[data-code="M_IWM"]')
+        expect(iwm.textContent).toMatch(/Next 6 months: up 1% · down 99% · large fall 69%/)
+        expect(iwm.textContent).toMatch(/6–24 months: up 12% · down 64% · large fall 32% · large rise 2%/)
+        expect(within(iwm).getByText('Crisis possible')).toBeTruthy()
+        expect(within(iwm).getByText('A 69% chance of a large fall.')).toBeTruthy()
+        const sectors = within(p).getByText('Sectors as a whole').closest('section') ?? p
+        const order = [...sectors.querySelectorAll('.fv-index')].map(x => x.getAttribute('data-code'))
+        expect(order.slice(0, 2)).toEqual(['S_60', 'S_40'])                                          // the flagged one first
+        expect(within(sectors.querySelector('[data-code="S_60"]')).getByText('Crisis possible · 6–24 months')).toBeTruthy()
+        fireEvent.click(sectors.querySelector('[data-code="S_60"]'))
+        await flush()
+        expect(forecastService.getIndustry).toHaveBeenCalledWith('S_60')
+    })
+
+    it('The view: a sector card shows the numbers and colour its heat-map tile shows (the lean of the open questions), never the all-paths odds', async () => {
+        const near = { p_win: 0.38, p_lose: 0, call: null, heat: -0.4, settled: 0.38, lean: { p_win: 0, p_lose: 0.4 } }
+        forecastService.getForecast.mockResolvedValue({ ...VIEW, sector_rows: [{ code: 'S_10', gics: '10', name: 'Energy', symbol: 'XLE', near, far: null, tail: { near: null, far: null }, flags: [] }] })
+        await open()
+        tab('The view')
+        const card = panel().querySelector('.fv-index[data-code="S_10"]')
+        expect(card.textContent).toMatch(/Next 6 months: up 0% · down 40%/)
+        tab('Heat map')
+        const tile = panel().querySelector('.fm-tile[data-code="S_10"]')
+        expect(card.className.split(' ').find(c => c.startsWith('fm-tile--'))).toBe(tile.className.split(' ').find(c => /^fm-tile--(up|down|none)/.test(c)))
     })
 
     it('The view as storylines: the headline, each thread (story, how it could go, watch), its names open the company, its tags the industry; companies in focus', async () => {

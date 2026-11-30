@@ -9,7 +9,7 @@ import { CoverageDetail, CoverageMeta } from './CoverageDetail.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { ForecastEcho } from './ForecastEcho.jsx'
-import { WINDOWS, pct, heatClass, callBadge, callText, bySector, marketText, FLAG_WORDS, focusView, capText, leadText, oddsText } from './forecastView.utils.js'
+import { WINDOWS, pct, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -178,7 +178,7 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
             onBuild={build} buildLabel={inBook ? `Build a ${BOOK_LABEL[inBook.book].toLowerCase()} setup` : null} />
     } else if (view.level === 'industry') {
         // The name while it loads: the tile it was opened from (the view's read has it), or the company's way back.
-        const known = [...(d?.industries ?? []), ...(d?.themes ?? [])].find(r => r.code === view.code)?.name ?? null
+        const known = [...(d?.industries ?? []), ...(d?.themes ?? []), ...(d?.sector_rows ?? []).map(r => ({ ...r, name: `${r.name} as a whole` }))].find(r => r.code === view.code)?.name ?? null
         title = here.data?.row?.name ?? known ?? 'Industry'
         actions = <div className="cal-nav">{windows}{back('Forecast', TOP)}</div>
         body = <IndustryStory story={here} win={win} onRetry={() => setRetry(n => n + 1)}
@@ -262,10 +262,14 @@ function HeatMap({ d, win, onPick }) {
                     <div className="fm-grid">{d.themes.map(t => <Tile key={t.code} row={t} win={win} onPick={onPick} />)}</div>
                 </div>
             )}
-            {bySector(d.industries, d.sectors, win).map(s => (
+            {bySector(d.industries, d.sectors, win, d.sector_rows).map(s => (
                 <div key={s.code} className="fm-sector" aria-label={s.name}>
                     <h3 className="fm-sector__head">{s.name}</h3>
-                    <div className="fm-grid">{s.tiles.map(t => <Tile key={t.code} row={t} win={win} onPick={onPick} />)}</div>
+                    <div className="fm-grid">
+                        {/* The sector AS A WHOLE (its ETF), first: what moves the whole sector, apart from its industries. */}
+                        {s.row && <Tile key={s.row.code} row={{ ...s.row, name: `${s.name} as a whole` }} win={win} onPick={onPick} whole />}
+                        {s.tiles.map(t => <Tile key={t.code} row={t} win={win} onPick={onPick} />)}
+                    </div>
                 </div>
             ))}
         </div>
@@ -347,7 +351,7 @@ function TheView({ d, onIndustry, onCompany }) {
             {d.flags?.length > 0 && (
                 <Section head="Moving this week">
                     <ul className="fv-flags" aria-label="Moving this week">
-                        {d.flags.map((f, i) => (
+                        {bigFirst(d.flags).map((f, i) => (
                             <li key={i} className={`fv-flag fv-flag--${f.kind}`}>
                                 <span className="fv-flag__kind">{FLAG_WORDS[f.kind] ?? f.kind}</span>
                                 <span className="fv-flag__line">{f.line ?? f.name}</span>
@@ -374,21 +378,21 @@ function TheView({ d, onIndustry, onCompany }) {
             {d.market?.length > 0 && (
                 <Section head="The market">
                     <p className="fv-call">How likely the events ahead push each index up or down on balance — not a price forecast. It weighs
-                        shocks, not the market’s usual drift, so it leans to down.</p>
-                    <div className="fm-grid">
-                        {d.market.map(m => (
-                            <div key={m.code} className={`fm-tile fm-tile--${heatClass(m.near ? { heat: m.near.up - m.near.down } : null)}`} title={m.name}>
-                                <span className="fm-tile__name">{m.symbol ?? m.code} · {m.name}</span>
-                                <span className="fm-tile__foot"><span className="fm-tile__move">{marketText(m, 'near')}</span></span>
-                            </div>
-                        ))}
-                    </div>
+                        shocks, not the market’s usual drift, so it leans to down. A large fall or rise is a move of the size a crisis or a rally makes.</p>
+                    <div className="fv-indexes">{d.market.map(m => <IndexCard key={m.code} row={m} label={`${m.symbol ?? m.code} · ${m.name}`} />)}</div>
+                </Section>
+            )}
+            {d.sector_rows?.length > 0 && (
+                // THE SECTORS AS A WHOLE (coverage §5, §7): each by its ETF, the ones that say the most first; one opens its page.
+                <Section head="Sectors as a whole">
+                    <div className="fv-indexes">{sectorsByNote(d.sector_rows).map(r => <IndexCard key={r.code} row={r} label={`${r.name}${r.symbol ? ` · ${r.symbol}` : ''}`} onOpen={() => onIndustry(r.code)} />)}</div>
                 </Section>
             )}
             <Section head="How to read it">
                 <ul className="fv-list">
                     <li><b>Heat map</b> — each industry and theme, coloured by how the events ahead lean for it: green for, red against. W or L marks a
-                        call: 60% or more to win or to lose. Near is the next 6 months, Far 6 to 24 months. Open a tile for what drives it and its companies.</li>
+                        call: 60% or more to win or to lose. Near is the next 6 months, Far 6 to 24 months. The first tile of each sector is the sector
+                        as a whole: what would move all of it. Open a tile for what drives it and its companies.</li>
                     <li><b>Swing</b> — the analyst’s Buys for the coming months; <b>Long term</b> — for the coming years. Beside each, the timing:
                         now, wait for a price, wait for the forecast to turn, or against.</li>
                     <li><b>Covered</b> — every company the analyst covers, with his rating and the upside to his target. <b>Event driven</b> — events
@@ -478,11 +482,36 @@ function Section({ head, line = null, children }) {
 }
 Section.propTypes = { head: PropTypes.string.isRequired, line: PropTypes.string, children: PropTypes.node }
 
-function Tile({ row, win, onPick }) {
+/**
+ * An index or a sector as a whole (coverage §7): the next 6 months and 6–24 months out — up, down and the chance of a LARGE
+ * move — and its crisis / upside flags with their line. No questions (Roy, 2026-11-28).
+ */
+function IndexCard({ row, label, onOpen = null }) {
+    // A SECTOR's window is a windowView, as its heat-map tile's: the same colour (`heat`) and numbers (`lean`), so the card and
+    // the tile never disagree. The market's is { up, down }: its own.
+    const show = (w) => (w ? w.lean ?? w : null)
+    const colour = row.near ? (typeof row.near.heat === 'number' ? row.near : { heat: (row.near.up ?? 0) - (row.near.down ?? 0) }) : null
+    const body = (
+        <>
+            <span className="fv-index__name">{label}</span>
+            {(row.flags ?? []).map((f, i) => <span key={i} className={`fv-index__badge fv-index__badge--${f.kind}`}>{FLAG_WORDS[f.kind]}{f.window === 'far' ? ' · 6–24 months' : ''}</span>)}
+            <span className="fv-index__line"><b>Next 6 months:</b> {indexText(show(row.near), row.tail?.near)}</span>
+            <span className="fv-index__line"><b>6–24 months:</b> {indexText(show(row.far), row.tail?.far)}</span>
+            {(row.flags ?? []).filter(f => f.line).map((f, i) => <span key={`l${i}`} className="fv-index__why">{f.line}</span>)}
+        </>
+    )
+    const cls = `fv-index fm-tile--${heatClass(colour)}`
+    return onOpen
+        ? <button type="button" className={cls} onClick={onOpen} data-code={row.code}>{body}</button>
+        : <div className={cls} data-code={row.code}>{body}</div>
+}
+IndexCard.propTypes = { row: PropTypes.object.isRequired, label: PropTypes.string.isRequired, onOpen: PropTypes.func }
+
+function Tile({ row, win, onPick, whole = false }) {
     const w = row[win]
     const badge = callBadge(w)
     return (
-        <button type="button" className={`fm-tile fm-tile--${heatClass(w)}`} onClick={() => onPick(row.code)} data-code={row.code}
+        <button type="button" className={`fm-tile fm-tile--${heatClass(w)}${whole ? ' fm-tile--whole' : ''}`} onClick={() => onPick(row.code)} data-code={row.code}
             title={`${row.name}\n${callText(w)}`}>
             <span className="fm-tile__name">{row.name}</span>
             <span className="fm-tile__foot"><span className="fm-tile__move">{w ? `${pct((w.lean ?? w).p_win)} / ${pct((w.lean ?? w).p_lose)}` : '—'}</span></span>
@@ -490,7 +519,7 @@ function Tile({ row, win, onPick }) {
         </button>
     )
 }
-Tile.propTypes = { row: PropTypes.object.isRequired, win: PropTypes.string.isRequired, onPick: PropTypes.func.isRequired }
+Tile.propTypes = { row: PropTypes.object.isRequired, win: PropTypes.string.isRequired, onPick: PropTypes.func.isRequired, whole: PropTypes.bool }
 
 // ─── an industry and a company: simple — the call and what it is made of, no questions (Roy, 2026-11-28) ───
 
