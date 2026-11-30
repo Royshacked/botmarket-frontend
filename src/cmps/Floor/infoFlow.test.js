@@ -6,10 +6,10 @@ import { infoFlow, FLOWS, LIST_FLOWS } from './infoFlow.js'
 
 const mentor = (settled = {}, asset = 'NVDA') => ({ draft: { asset, build: { active: asset, names: [{ asset, settled }] } } })
 
-test('the Hotlist\'s flow went with it (2026-11-29); the Forecast view\'s list names its six tabs', () => {
+test('the Hotlist\'s flow went with it (2026-11-29); the Forecast view\'s list names its five tabs (Event driven went with Echo, 2026-11-30)', () => {
     assert.equal(FLOWS.hotlist, undefined)
-    assert.equal(LIST_FLOWS.forecasts.steps.length, 6)
-    assert.match(LIST_FLOWS.forecasts.steps.join(' | '), /Covered: every company the analyst covers \| Event driven: who an event reaches/)
+    assert.equal(LIST_FLOWS.forecasts.steps.length, 5)
+    assert.match(LIST_FLOWS.forecasts.steps.join(' | '), /Covered: every company the analyst covers \| Open an industry or a company/)
 })
 
 test('a trade build: the first step the trader has not settled', () => {
@@ -30,14 +30,10 @@ test('a portfolio, a coverage — each from its own role\'s state; no technicals
     assert.deepEqual([a({}), a({ active_symbol: 'MSFT' }), a({ active_symbol: 'MSFT', standing: true })], [0, 1, 2])
     // Proteus is no desk since 2026-11-21 (backend proteus-v2.md): no flow of his own; an old floor on him reads as Axl's.
     assert.equal(FLOWS.technicals, undefined)
-    assert.equal(infoFlow({ floor: 'proteus', rows: [] }).key, 'axl')
-    // The event analyst (backend echo-desk.md, 2026-11-19): mapping the event, then the map.
-    assert.deepEqual(FLOWS.events.steps, ['Mapping the event', 'The map'])
-    const e = (rows) => infoFlow({ floor: 'echo', rows })
-    assert.equal(e([]).key, 'events')
-    assert.equal(e([{ agent: 'echo', role: 'user' }]).current, 0)
-    assert.equal(e([{ agent: 'echo', role: 'user' }, { agent: 'echo', role: 'assistant' }]).current, 1)
-    assert.equal(e([{ agent: 'echo', role: 'assistant' }, { agent: 'proteus', role: 'user' }]).current, 1, 'rows of another role do not move it')
+    assert.equal(infoFlow({ floor: 'proteus' }).key, 'axl')
+    // The event analyst (Echo) was deleted on 2026-11-30: no flow of his own; an old floor on him reads as Axl's too.
+    assert.equal(FLOWS.events, undefined)
+    assert.equal(infoFlow({ floor: 'echo' }).key, 'axl')
 })
 
 test('talking with Axl: one step, "Ask Axl" (Roy, 2026-11-13); a role with no flow → null', () => {

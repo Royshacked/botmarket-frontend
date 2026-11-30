@@ -17,7 +17,7 @@ import { useEscapeLayer } from '../../customHooks/useEscapeLayer.js'
 
 const AXL_ABOUT = 'I am Axl, your assistant: say what you want to do and I answer it, or put the right role to work on it.'
 
-export function ChatInfo({ floor = 'axl', agentState = {}, rows = [], onClose }) {
+export function ChatInfo({ floor = 'axl', agentState = {}, onClose }) {
     const { isAdmin } = useAuth()
     const closeRef = useRef(null)
     // The open LIST owns Info — it covers the chat (Roy, 2026-11-13).
@@ -25,7 +25,7 @@ export function ChatInfo({ floor = 'axl', agentState = {}, rows = [], onClose })
     const list = active ? menuDesks(true, true).find(d => d.panel === active) ?? null : null
     const agent = floor && floor !== 'axl' ? AGENTS[floor] ?? null : null
     const desks = DESKS.filter(d => !d.adminOnly || isAdmin)
-    const flow = infoFlow({ floor, agentState, rows, list })
+    const flow = infoFlow({ floor, agentState, list })
     useEffect(() => { closeRef.current?.focus() }, [])
     // On the shared Esc stack: one Esc closes the layer opened LAST — this, or Messages opened over it (CR 2026-11-18: a
     // capture listener of its own answered before every other layer, whatever was on top).
@@ -70,4 +70,4 @@ export function ChatInfo({ floor = 'axl', agentState = {}, rows = [], onClose })
         </div>
     )
 }
-ChatInfo.propTypes = { floor: PropTypes.string, agentState: PropTypes.object, rows: PropTypes.array, onClose: PropTypes.func.isRequired }
+ChatInfo.propTypes = { floor: PropTypes.string, agentState: PropTypes.object, onClose: PropTypes.func.isRequired }

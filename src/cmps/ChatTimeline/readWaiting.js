@@ -13,14 +13,14 @@ const _fresh = (now) => ([, w]) => !(Number.isFinite(w?.since) && now - w.since 
 const _oldest = ([, a], [, b]) => (a.since ?? 0) - (b.since ?? 0)
 
 /**
- * Background work that says ITSELF (the event analyst mapping an event — modes-and-builders.md step 2) → the line UNDER
- * the prompt box, with a build's (Roy, 2026-11-22: "the echo pulsing building was in chat box and not under user prompt
- * box"). `[{ key, text, title }]` — a short line by role; the backend's whole sentence as its title. Oldest first. Pure.
+ * Background work that says ITSELF (the event analyst's map was the one until Echo was deleted, 2026-11-30) → the line
+ * UNDER the prompt box, with a build's (Roy, 2026-11-22: "the echo pulsing building was in chat box and not under user
+ * prompt box"). `[{ key, text, title }]` — a short line by role; the backend's whole sentence as its title. Oldest first. Pure.
  */
 export function behindLines(waiting, now = Date.now()) {
     return Object.entries(waiting ?? {})
         .filter(([, w]) => w?.text && !w.symbol).filter(_fresh(now)).sort(_oldest)
-        .map(([key, w]) => ({ key, text: w.kind === 'echo_map' && w.label ? `Event analyst · mapping ${w.label}` : w.text, title: w.text }))
+        .map(([key, w]) => ({ key, text: w.text, title: w.text }))
 }
 
 /** `waiting` (the session's map) → the analyst's reads, said in the thread: `[{ key, text }]`, oldest first. Pure but for the clock's locale. */

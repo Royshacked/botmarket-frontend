@@ -11,11 +11,11 @@ import { RiskBasedInfo } from './RiskBasedInfo.jsx'
 import { FlowDiagram } from './FlowDiagram.jsx'
 import { infoFlow } from './infoFlow.js'
 
-export function FloorInfo({ floor = null, agentState = {}, rows = [] }) {
+export function FloorInfo({ floor = null, agentState = {} }) {
     // The open LIST owns Info — it covers the chat (Roy, 2026-11-13); nothing open → the chat's flow.
     const active = useActivePanel()
     const list = active ? menuDesks(true, true).find(d => d.panel === active) ?? null : null
-    const flow = infoFlow({ floor, agentState, rows, list })
+    const flow = infoFlow({ floor, agentState, list })
     const more = list ? null : floor === 'mentor' ? <RiskBasedInfo /> : null
     return (
         <aside className="floor-info" aria-label="Info">
@@ -36,4 +36,4 @@ export function FloorInfo({ floor = null, agentState = {}, rows = [] }) {
         </aside>
     )
 }
-FloorInfo.propTypes = { floor: PropTypes.string, agentState: PropTypes.object, rows: PropTypes.array }
+FloorInfo.propTypes = { floor: PropTypes.string, agentState: PropTypes.object }

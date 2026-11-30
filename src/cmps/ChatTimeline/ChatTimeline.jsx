@@ -77,7 +77,7 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
     const buildLine = behindAgent
         ? `${speakerOf(behindAgent).role ?? 'Desk'} · ${buildingAgent ? `${buildingAgent === 'forecast' ? 'checking' : 'building'} ${session.agentState[buildingAgent].build.title}` : 'working'}${behindTool ? ` — ${behindTool}` : ''}`
         : null
-    // The event analyst's map in the background says itself on the same line (Roy, 2026-11-22) — one line, both joined.
+    // Background work that says itself rides the same line (Roy, 2026-11-22) — one line, both joined.
     const selfLines = behindLines(session.waiting)
     const behindParts = [buildLine, ...selfLines.map(l => l.text)].filter(Boolean)
     const behind = behindParts.length ? behindParts.join('  ·  ') : null
@@ -247,7 +247,7 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
                 </div>
             )}
 
-            {infoOpen && <ChatInfo floor={floor ?? 'axl'} agentState={session.agentState} rows={rows} onClose={closeInfo} />}
+            {infoOpen && <ChatInfo floor={floor ?? 'axl'} agentState={session.agentState} onClose={closeInfo} />}
             {historyOpen && (
                 <SessionHistory
                     scope={scope}

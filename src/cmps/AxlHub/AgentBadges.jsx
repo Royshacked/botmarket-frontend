@@ -56,6 +56,7 @@ export function AtlasBadge(props) {
 }
 
 // ArgusBadge (the stock picker) went with him on 2026-11-28 (forecast-view.md §7): his old rows take the plain badge.
+// EchoBadge (the event analyst) went with Echo on 2026-11-30: his old rows take the plain badge too.
 
 // Mentor — the assist desk. In the Odyssey, Mentor is Athena in disguise, so the mark is her owl:
 // perched, patient, watching you trade rather than trading for you. Deliberately the only creature
@@ -102,19 +103,6 @@ export function ProteusBadge(props) {
             <path d="M40,120 C58,120 66,96 82,78 C98,60 124,58 138,72 C150,84 146,104 130,106 C118,107 112,96 120,88" />
             <path d="M30,140 C50,128 70,152 100,140 C130,128 150,152 170,140" />
             <path d="M44,164 C64,154 80,172 100,164 C120,156 136,172 156,164" />
-        </Badge>
-    )
-}
-
-// Echo — the event desk. Sound travelling out from a point: an echo, and news reaching further down the chain with
-// each ring. The 200-space twin of the desk's line sigil.
-export function EchoBadge(props) {
-    return (
-        <Badge {...props} title="Echo">
-            <circle cx="50" cy="100" r="13" />
-            <path d="M79,71 a42,42 0 0 1 0,58" />
-            <path d="M104,50 a71,71 0 0 1 0,100" />
-            <path d="M129,29 a100,100 0 0 1 0,142" />
         </Badge>
     )
 }
@@ -168,7 +156,7 @@ export function TalosBadge(props) {
     )
 }
 
-const AGENT_BADGES  = { idea: IdeaBadge, portfolio: AtlasBadge, mentor: MentorBadge, analyst: PrometheusBadge, strategy: PythiaBadge, proteus: ProteusBadge, echo: EchoBadge }
+const AGENT_BADGES  = { idea: IdeaBadge, portfolio: AtlasBadge, mentor: MentorBadge, analyst: PrometheusBadge, strategy: PythiaBadge, proteus: ProteusBadge }
 // Notification/list context: ideas show Minos, setups show Talos; the rest reuse
 // their agent figure.
 const NOTIFY_BADGES = { idea: MinosBadge, mentor: TalosBadge, portfolio: AtlasBadge, analyst: PrometheusBadge, strategy: PythiaBadge }

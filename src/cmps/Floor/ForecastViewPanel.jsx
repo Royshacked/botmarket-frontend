@@ -8,17 +8,16 @@ import { CoverageActions } from '../Radar/CoverageActions.jsx'
 import { CoverageDetail, CoverageMeta } from './CoverageDetail.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
-import { ForecastEcho } from './ForecastEcho.jsx'
 import { WINDOWS, pct, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
 // READ-ONLY. It replaced the Forecasts heat map (Pythia's) under the same menu entry and panel id, so a card that opens a
 // company or an industry (`focus`) still lands here. Three levels in one panel, each replacing the last, with a back arrow:
-//   the view     six tabs (Roy, 2026-11-28; Covered and Event driven came from the deleted Hotlist, 2026-11-29): Heat map
+//   the view     five tabs (Roy, 2026-11-28; Covered came from the deleted Hotlist, 2026-11-29): Heat map
 //                (industries and themes, Near / Far) · The view (what's on the table — the week's note, what is moving,
 //                the market, how to read it: the ONE place with explanations) · Swing · Long term (the house's lists
-//                with the timing read) · Covered (every live coverage) · Event driven (Echo's events). No questions:
+//                with the timing read) · Covered (every live coverage). No questions:
 //                users do not see how it works.
 //   an industry  its calls (Near / Far) and its companies (the network's own calls first)
 //   a company    its call (its own, its industry's or a theme's), its place on the lists with the timing, how it moves,
@@ -27,13 +26,13 @@ import '../Radar/IndustryView.scss'
 
 export const FORECAST_PANEL_ID = 'forecasts'
 const TOP = { level: 'view' }
-/** The view's tabs (Roy, 2026-11-28; Covered and Event driven from the Hotlist, 2026-11-29), the map first. */
+/** The view's tabs (Roy, 2026-11-28; Covered from the Hotlist, 2026-11-29; Event driven gone with Echo, 2026-11-30), the map first. */
 export const TABS = Object.freeze([
     { key: 'map', label: 'Heat map' }, { key: 'view', label: 'The view' }, { key: 'swing', label: 'Swing' }, { key: 'long_term', label: 'Long term' },
-    { key: 'covered', label: 'Covered' }, { key: 'echo', label: 'Event driven' },
+    { key: 'covered', label: 'Covered' },
 ])
 
-export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage, onRetireCoverage, onDeleteCoverage, onBuild = null, onAskEcho = null, onBuildEcho = null }) {
+export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage, onRetireCoverage, onDeleteCoverage, onBuild = null }) {
     const { isOpen } = useDetailPanel(FORECAST_PANEL_ID)
     const isAdmin = Boolean(useAuth()?.isAdmin)
     const [view, setView] = useState(TOP)
@@ -209,7 +208,6 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
                 {tab === 'swing' || tab === 'long_term'
                     ? <BookList lists={lists} book={tab} onRetry={retryAll} onPick={toCompany} />
                     : tab === 'covered' ? <CoveredList book={book} onRetry={retryAll} onPick={toCompany} />
-                    : tab === 'echo' ? <ForecastEcho coverage={coverage} onCompany={toCompany} onAsk={handOff(onAskEcho)} onBuild={handOff(onBuildEcho)} />
                     : (
                         <Loading data={data} onRetry={retryAll}>
                             {tab === 'map' ? <HeatMap d={d} win={win} onPick={code => setView({ level: 'industry', code })} />
@@ -233,11 +231,8 @@ ForecastViewPanel.propTypes = {
     onEditCoverage:   PropTypes.func,
     onRetireCoverage: PropTypes.func,
     onDeleteCoverage: PropTypes.func,
-    // The hand-offs to the chat (MainPage): a book name to Mentor (bookHandoff's candidate), an Echo event to the event
-    // analyst, a flagged Echo name to Mentor (echoHandoff's candidate).
+    // The hand-off to the chat (MainPage): a book name to Mentor (bookHandoff's candidate).
     onBuild:          PropTypes.func,
-    onAskEcho:        PropTypes.func,
-    onBuildEcho:      PropTypes.func,
 }
 
 // ─── the four tabs (Roy, 2026-11-28: "Hit map · The view · Swing list · Long term list — explanations and wordings only
@@ -395,8 +390,7 @@ function TheView({ d, onIndustry, onCompany }) {
                         as a whole: what would move all of it. Open a tile for what drives it and its companies.</li>
                     <li><b>Swing</b> — the analyst’s Buys for the coming months; <b>Long term</b> — for the coming years. Beside each, the timing:
                         now, wait for a price, wait for the forecast to turn, or against.</li>
-                    <li><b>Covered</b> — every company the analyst covers, with his rating and the upside to his target. <b>Event driven</b> — events
-                        traced through the supply chain to the companies they reach; open an event for who it reaches, open a name for its page.</li>
+                    <li><b>Covered</b> — every company the analyst covers, with his rating and the upside to his target.</li>
                     <li>This is a forecast in test — untested, and not advice to buy or sell.</li>
                 </ul>
             </Section>

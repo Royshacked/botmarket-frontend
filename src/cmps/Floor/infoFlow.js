@@ -12,8 +12,7 @@ export const FLOWS = Object.freeze({
     trade:      { title: 'Building a trade',   steps: ['Direction', 'Horizon', 'Levels', 'Size', 'Confirm & arm'] },
     portfolio:  { title: 'Building a portfolio', steps: ['Mandate', 'Find names', 'Research', 'Allocate', 'Review'] },
     coverage:   { title: 'Researching a company', steps: ['Name', 'Research', 'Verdict & target'] },
-    // Two steps (backend echo-desk.md, 2026-11-19): the event framed and mapped, then the map.
-    events:     { title: 'Who an event reaches', steps: ['Mapping the event', 'The map'] },
+    // `events` (Echo's map, 2026-11-19) went with Echo, 2026-11-30.
 })
 
 // A LIST's Info (drive:all, 2026-11-17: a list showed its name over an empty column). Not a flow the
@@ -25,7 +24,7 @@ export const LIST_FLOWS = Object.freeze({
     trade:     { title: 'Your trades',     steps: ['Built in the chat', 'Watching — the monitor reads it', 'Ready — the order is placed', 'In position', 'Closed'] },
     portfolio: { title: 'Your portfolios', steps: ['Built in the chat', 'Waiting — not activated yet', 'Activated — its holdings are watched', 'Holdings enter and close'] },
     calendar:  { title: 'Calendar',        steps: ['Each day: earnings, Fed, IPOs', 'Open a day for its names', 'A ticker opens its chart'] },
-    forecasts: { title: 'Forecast view',   steps: ['Heat map: the lean, Near or Far — W / L a call', "The view: what's on the table, and how to read it", 'Swing and Long term: the lists with the timing', 'Covered: every company the analyst covers', 'Event driven: who an event reaches', 'Open an industry or a company'] },
+    forecasts: { title: 'Forecast view',   steps: ['Heat map: the lean, Near or Far — W / L a call', "The view: what's on the table, and how to read it", 'Swing and Long term: the lists with the timing', 'Covered: every company the analyst covers', 'Open an industry or a company'] },
     // The situation network (situation-network.md; allow-listed users only, 2026-11-23).
     situation: { title: 'Situation network', steps: ['The current state, dated', 'Questions about what is next, with probabilities', 'Links spread each change', 'Industries scored over every path', 'Graded forward'] },
 })
@@ -48,10 +47,10 @@ function tradeStep(mentor) {
 }
 
 /**
- * @param {{ floor?: string|null, agentState?: object, rows?: object[], list?: object|null }} p
+ * @param {{ floor?: string|null, agentState?: object, list?: object|null }} p
  * @returns {{ key: string, title: string, steps: string[], current: number } | null}
  */
-export function infoFlow({ floor = null, agentState = {}, rows = [], list = null } = {}) {
+export function infoFlow({ floor = null, agentState = {}, list = null } = {}) {
     const st = agentState ?? {}
     const mentorAt = st.mentor?.draft?.asset ? st.mentor : null
     const at = (key, current) => ({ key, ...FLOWS[key], current: Math.max(0, Math.min(current, FLOWS[key].steps.length - 1)) })
@@ -75,11 +74,8 @@ export function infoFlow({ floor = null, agentState = {}, rows = [], list = null
         const a = st.analyst ?? {}
         return at('coverage', a.standing ? 2 : a.active_symbol ? 1 : 0)
     }
-    if (floor === 'echo') {
-        const last = (rows ?? []).filter(r => r?.agent === 'echo').at(-1)
-        return at('events', last?.role === 'assistant' ? 1 : 0)
-    }
-    // An old floor on Proteus (no desk since 2026-11-21) is Axl's — the backend gives that session's next turn to him.
-    if (!floor || floor === 'axl' || floor === 'proteus') return at('axl', 0)
+    // An old floor on Proteus (no desk since 2026-11-21) or Echo (deleted 2026-11-30) is Axl's — the backend gives that
+    // session's next turn to him.
+    if (!floor || floor === 'axl' || floor === 'proteus' || floor === 'echo') return at('axl', 0)
     return null
 }

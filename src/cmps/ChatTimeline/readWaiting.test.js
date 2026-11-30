@@ -6,14 +6,14 @@ import { sessionReducer, emptySession } from '../../services/session/sessionRedu
 const NOW = Date.parse('2026-11-14T10:00:00Z')
 
 describe('the reads the chat is waiting on (Roy, 2026-11-14)', () => {
-    it('background work that says itself — the event analyst mapping (modes-and-builders.md step 2) — in its own words, stale ones dropped', () => {
+    it('background work that says itself — in its own words, stale ones dropped (the event analyst\'s map was one until Echo was deleted, 2026-11-30)', () => {
         // Said UNDER the prompt box since 2026-11-22 (Roy: "the echo pulsing building was in chat box") — never in the thread.
         const waiting = {
-            'echo|ev_1': { kind: 'echo_map', text: 'The event analyst is mapping "Anthropic IPO" through the supply chain.', label: '"Anthropic IPO"', since: NOW - 30_000 },
-            'echo|ev_0': { kind: 'echo_map', text: 'old', since: NOW - STALE_MS - 1 },
+            'job|1': { text: 'Checking the week against the forecast.', since: NOW - 30_000 },
+            'job|0': { text: 'old', since: NOW - STALE_MS - 1 },
             'NVDA|coverage': { symbol: 'NVDA', kind: 'coverage', since: NOW },
         }
-        assert.deepEqual(behindLines(waiting, NOW), [{ key: 'echo|ev_1', text: 'Event analyst · mapping "Anthropic IPO"', title: 'The event analyst is mapping "Anthropic IPO" through the supply chain.' }])
+        assert.deepEqual(behindLines(waiting, NOW), [{ key: 'job|1', text: 'Checking the week against the forecast.', title: 'Checking the week against the forecast.' }])
         assert.deepEqual(readWaitingLines(waiting, NOW).map(l => l.key), ['NVDA|coverage'], 'the thread keeps only the reads')
         assert.equal(behindLines({ x: { text: 'Working on it.', since: NOW } }, NOW)[0].text, 'Working on it.', 'no label: its own words')
     })

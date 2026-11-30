@@ -61,7 +61,7 @@ const VIEW_DESKS = Object.freeze({
     calendar: 'calendar', orders: 'queued', trades: 'trade', portfolios: 'portfolio',
     positions: 'positions',
     // `board` (Pythia's Forecast board) left on 2026-11-28 — she sleeps (forecast-view.md); `hotlist` on 2026-11-29 — the
-    // Hotlist was deleted (its Covered and Event driven tabs live in the Forecast view).
+    // Hotlist was deleted (its Covered tab lives in the Forecast view; Event driven went with Echo, 2026-11-30).
 })
 
 // Finnhub session codes → readable when-phrasing for the earnings print.
@@ -1236,7 +1236,6 @@ export function MainPage() {
         const opening = typeof offer.opening === 'string' && offer.opening.trim() ? offer.opening.trim()
             : symbol && agent === 'analyst' ? `Research ${symbol} for coverage.`
             : symbol && agent === 'mentor' ? `I want to work on my own ${symbol} trade.`
-            : symbol && agent === 'echo' ? `Which companies does news on ${symbol} reach through the supply chain?`
             : null
         if (agent === 'strategy') {
             if (!isAdmin) return
@@ -1258,24 +1257,6 @@ export function MainPage() {
     // (book.utils bookHandoff), and the server reads the name's coverage back for Mentor — the horizon, the target, the
     // thesis (bookSeed). The Hotlist's board hand-off went with it on 2026-11-29.
     function handleBuildFromBook(candidate) {
-        const turn = handoffTurn(candidate)
-        if (!turn) return
-        talkTo('mentor', turn.text, { seed: turn.seed })
-        openDesk('mentor')
-    }
-
-    // The Forecast view's Event driven tab → the event analyst, on that event (backend echo-pipeline.md): its id rides
-    // the question, so he reads it with get_event_map rather than mapping it again.
-    function handleAskEcho(ev) {
-        if (!ev?.id) return
-        const who = ev.tickers?.length ? ev.tickers.join(' / ') : (ev.origin || 'this')
-        talkTo('echo', `Walk me through the ${who} event${ev.date ? ` of ${ev.date}` : ''} (${ev.id}) — who does it reach, which links score highest and why?`)
-    }
-
-    // An Echo name → the trader (backend echo-pipeline.md Step 6; Roy 2026-11-19: "Mentor considers its levels but trades
-    // his regular setup"). The seed is a reference — the event — and the server reads the link, its score, its flag and
-    // the simulator rules' levels back itself.
-    function handleBuildFromEcho(candidate) {
         const turn = handoffTurn(candidate)
         if (!turn) return
         talkTo('mentor', turn.text, { seed: turn.seed })
@@ -1355,8 +1336,6 @@ export function MainPage() {
                                 onEarningSelect={handleBuildFromEarning}
                                 onIpoSelect={handleBuildFromIpo}
                                 onBookBuild={handleBuildFromBook}
-                                onEchoAsk={handleAskEcho}
-                                onEchoBuild={handleBuildFromEcho}
                                 onEditSetup={handleEditSetup}
                                 onDeleteSetup={handleDeleteSetup}
                                 onEditPortfolio={handleEditPortfolio}
@@ -1403,7 +1382,7 @@ export function MainPage() {
                     {floorMode ? (
                         <div className="workspace__right">
                             {/* INFO (Roy, 2026-10-23): what is going on in the app, the chat and the lists — to come. */}
-                            <FloorInfo floor={mainSession.floor} agentState={mainSession.agentState} rows={mainSession.rows} />
+                            <FloorInfo floor={mainSession.floor} agentState={mainSession.agentState} />
                         </div>
                     ) : (
                     <div className="workspace__ideas">

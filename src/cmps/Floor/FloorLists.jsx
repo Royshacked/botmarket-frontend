@@ -589,8 +589,6 @@ export function FloorLists({
     industries = [], industriesLoading = false, industriesError = false, week = null, assessments = null, themes = [],
     onEarningSelect, onIpoSelect,
     onBookBuild = null,
-    onEchoAsk = null,
-    onEchoBuild = null,
     isAdmin = false,
     initialDesk = null, deskRequest = null,
     book = null,
@@ -753,7 +751,7 @@ export function FloorLists({
                 column when it does. */}
             <CalendarPanel onEarningSelect={onEarningSelect} onIpoSelect={onIpoSelect} onSymbolClick={onSymbolClick} />
             {situation && <SituationPanel />}
-            <ForecastViewPanel coverage={coverage} focus={forecastFocus} onBuild={onBookBuild} onAskEcho={onEchoAsk} onBuildEcho={onEchoBuild}
+            <ForecastViewPanel coverage={coverage} focus={forecastFocus} onBuild={onBookBuild}
                 onEditCoverage={onEditCoverage} onRetireCoverage={onRetireCoverage} onDeleteCoverage={onDeleteCoverage} />
             {shown.filter(d => d.panel?.startsWith('floor:')).map(desk => (
                 <ListPanel key={desk.key} desk={desk} actions={sortBar(desk, true)}>{deskBody(desk, { inPanel: true })}</ListPanel>
@@ -803,10 +801,8 @@ FloorLists.propTypes = {
     // Earnings / IPO rows on the Calendar's date page hand the event to Mentor (build a setup).
     onEarningSelect:     PropTypes.func,
     onIpoSelect:         PropTypes.func,
-    // The Forecast view's hand-offs (Covered / Swing / Long term → Mentor; Event driven → the event analyst, Mentor).
+    // The Forecast view's hand-off (Covered / Swing / Long term → Mentor).
     onBookBuild:         PropTypes.func,
-    onEchoAsk:           PropTypes.func,
-    onEchoBuild:         PropTypes.func,
     onEditSetup:         PropTypes.func,
     onDeleteSetup:       PropTypes.func,
     onEditPortfolio:     PropTypes.func,

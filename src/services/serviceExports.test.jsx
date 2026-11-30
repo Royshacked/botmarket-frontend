@@ -26,7 +26,7 @@ const SERVICES = {
     mentorService:     [mentorService,     ['listSetups', 'getSetup', 'armSetup', 'disarmSetup', 'deleteSetup']],
     analystService:    [analystService,    ['initiateCoverage', 'listCoverage', 'getCoverage', 'updateCoverage', 'retireCoverage']],
     tradeIdeasService: [tradeIdeasService, ['createIdea', 'getIdeas', 'getIdea', 'deleteIdea', 'updateIdea', 'placeOrders', 'triggerEntry']],
-    forecastService:   [forecastService,   ['getForecast', 'getLists', 'getIndustry', 'getCompany', 'getBook', 'getEcho', 'getEchoEvent']],
+    forecastService:   [forecastService,   ['getForecast', 'getLists', 'getIndustry', 'getCompany', 'getBook']],
 }
 
 describe('agent service exports', () => {
