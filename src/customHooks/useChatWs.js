@@ -13,6 +13,7 @@ import { readChatLanding } from './chatLanding.js'
 const TYPE_LABELS = {
     invalidation_alert: 'Trade alert',
     portfolio_review:   'Portfolio review',
+    portfolio_tranche:  'Tranche due',
     manual_entry:       'Fill confirmation',
     manual_exit:        'Close confirmation',
     entry_confirm:      'Confirm entry',

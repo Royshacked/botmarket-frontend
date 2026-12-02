@@ -2,7 +2,7 @@ import { httpService } from '../http.service'
 
 const BASE = 'api/portfolio'
 
-export const portfolioService = { deleteChatState, completeReview, applyRebalance, getPendingReviews, getItems, listPortfolios }
+export const portfolioService = { deleteChatState, completeReview, applyRebalance, answerTranche, getPendingReviews, getItems, listPortfolios }
 
 // The user's books. [] on failure, the same posture every other list getter takes — a list surface
 // degrades to empty and never throws into a render.
@@ -42,6 +42,11 @@ async function applyRebalance(portfolioId, update) {
 // lived on the record went in phase 9 (2026-10-20), the route kept its path.
 async function deleteChatState(portfolioId) {
     return httpService.delete(`${BASE}/chat-state/${encodeURIComponent(portfolioId)}`)
+}
+
+// A due tranche's card answered (atlas-on-network.md 6d): 'confirm' places its entries, 'wait' puts it off a week.
+async function answerTranche(portfolioId, n, action) {
+    return httpService.post(`${BASE}/${encodeURIComponent(portfolioId)}/tranche`, { n, action })
 }
 
 async function completeReview(portfolioId, reviewCadence, outcome) {

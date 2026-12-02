@@ -6,6 +6,8 @@ import { eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, ENTRY_CONFIRM_OPEN, ENTRY_CO
 import { manualService } from '../../services/manual/manual.service.remote'
 import { mentorService } from '../../services/mentor/mentor.service.remote'
 import { marketService } from '../../services/market/market.service.remote'
+import { portfolioService } from '../../services/portfolio/portfolio.service.remote'
+import { apiError } from '../../services/http.service'
 import { fmtLevel, fmtEntry } from '../TradeIdeas/setupPlan.utils.js'
 import { formatPrice, formatCreatedAt } from '../TradeIdeas/tradeIdea.utils.js'
 import { ChatInputRow } from '../ChatInputRow.jsx'
@@ -131,6 +133,7 @@ export function CardBubble({ msg, mine = false, onClose = () => {}, onResolve, f
     switch (msg.type) {
         case 'invalidation_alert': return msg.payload ? <InvalidationAlertBubble msg={msg} onResolve={onResolve} /> : fallback
         case 'portfolio_review':   return msg.payload ? <PortfolioReviewBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
+        case 'portfolio_tranche':  return msg.payload ? <PortfolioTrancheBubble msg={msg} onResolve={onResolve} /> : fallback
         case 'manual_entry':
         case 'manual_exit':        return msg.payload ? <ManualFillCard msg={msg} onResolve={onResolve} /> : fallback
         case 'entry_confirm':      return msg.payload ? <EntryConfirmBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
@@ -360,6 +363,45 @@ export function InvalidationAlertBubble({ msg, onResolve }) {
             resolvedLabels={{ editing: '✓ Opened in chat', closing: '✓ Closing' }}
         />
     )
+}
+
+// A book's next TRANCHE is due (atlas-on-network.md 6d, M5; Roy 2026-12-02: a code card, no model turn). Confirm places
+// its entries through the review's add step on the server; Wait puts it off a week. A crisis flag PAUSES it: the card
+// says so in its heading and words, and the user still decides. The card stays when the server refuses, with its reason.
+export function PortfolioTrancheBubble({ msg, onResolve }) {
+    const { portfolioId, portfolioName, n, of, paused } = msg.payload
+    const [busy, setBusy] = useState(false)
+    const [error, setError] = useState(null)
+    async function answer(action) {
+        if (busy) return
+        setBusy(true); setError(null)
+        try {
+            await portfolioService.answerTranche(portfolioId, n, action)
+            onResolve?.(msg.id, { status: 'done', outcome: action === 'confirm' ? 'confirmed' : 'waiting' })
+        } catch (err) {
+            setError(apiError(err, 'Could not answer the tranche'))
+        } finally { setBusy(false) }
+    }
+    const heading = (
+        <>Tranche {n} of {of} &middot; {portfolioName}
+            {paused && <span className="social-chat__invalidation-alert-tag"> &middot; paused — crisis flag</span>}
+        </>
+    )
+    return (
+        <NotificationCard
+            agent={AGENTS.portfolio} kind="confirm" heading={heading} asset={portfolioName}
+            body={error ? `${msg.content} — ${error}` : msg.content}
+            primaryLabel={msg.actions?.primary?.label ?? 'Confirm entries'} onPrimary={() => answer('confirm')} primaryDisabled={busy}
+            secondary={{ label: 'Wait a week', onClick: () => answer('wait') }}
+            onResolve={onResolve} msg={msg}
+            resolvedLabels={{ confirmed: '✓ Entries placed', waiting: 'Put off a week' }}
+        />
+    )
+}
+
+PortfolioTrancheBubble.propTypes = {
+    msg:       PropTypes.object.isRequired,
+    onResolve: PropTypes.func,
 }
 
 // "Entry triggered — confirm" card. An idea routes to the workspace's OrderConfirmDialog, a setup to
