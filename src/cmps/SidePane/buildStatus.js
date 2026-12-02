@@ -58,6 +58,8 @@ export function buildWords(agent, build) {
         case 'declined': return agent === 'analyst'
             ? `${who} passed on ${build.title}: ${build.reason}`
             : agent === 'forecast' ? `${build.title} was not built: ${build.reason}`
+            // A book that could not be fitted to its hard limits (Roy 2026-12-03): Change or Dismiss — never a Confirm.
+            : agent === 'portfolio' ? `${build.title} needs a change: ${build.reason}`
             : `${who} found no trade on ${build.title.replace(/ trade$/, '')}: ${build.reason}`
         default:         return null
     }
