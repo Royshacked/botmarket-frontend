@@ -493,6 +493,32 @@ describe('builds and the saved line (Roy, 2026-11-20)', () => {
         expect(screen.getByText(/waiting for the trader's build step — sends right after/)).toBeTruthy()
     })
 
+    it('New session with a build OPEN (M20): not started — said plainly, and the builder\'s pane shown on it', async () => {
+        const { sidePaneState, _resetSidePane } = await import('../SidePane/sidePane.store.js')
+        const { eventBus, SHOW_MSG } = await import('../../services/event-bus.service.js')
+        const heard = []
+        const off = eventBus.on(SHOW_MSG, (m) => heard.push(m))
+        try {
+            _resetSidePane()
+            session = base({ rows: [row(1)], agentState: { portfolio: { build: { id: 'b1', status: 'building', title: 'Growth book' } } } })
+            render(<ChatTimeline />)
+            fireEvent.click(screen.getByRole('button', { name: 'New session' }))
+            expect(startNew).not.toHaveBeenCalled()
+            expect(heard.at(-1)?.txt).toBe('Finish the open portfolio build first — Generate or Dismiss it')
+            expect(sidePaneState().active).toBe('portfolio')
+        } finally { off(); _resetSidePane() }
+    })
+
+    it('a route opening refused onto an open build (build_open) shows its line and brings the builder\'s pane up', async () => {
+        const { sidePaneState, _resetSidePane } = await import('../SidePane/sidePane.store.js')
+        _resetSidePane()
+        session = base({ rows: [row(1)], lastTurn: { turnId: 't9', agent: 'mentor', status: 'refused', reason: 'build_open', message: 'Finish the open setup build first — Generate or Dismiss it' } })
+        render(<ChatTimeline />)
+        expect(screen.getByText('Finish the open setup build first — Generate or Dismiss it')).toBeTruthy()
+        expect(sidePaneState().active).toBe('mentor')
+        _resetSidePane()
+    })
+
     it('New session is on while the saved line shows — it is how the line is cleared', () => {
         session = base({ rows: [row(1, { kind: 'sealed', content: '✓ Built NVDA setup — saved to your Setups.', ref: { kind: 'setup', ids: ['s9'], ended: true }, at: Date.now() })] })
         render(<ChatTimeline />)

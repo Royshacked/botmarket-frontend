@@ -9,6 +9,7 @@ import { useSurfacePress } from '../../customHooks/useSurfacePress.js'
 import { SurfaceNote } from '../SidePane/SurfaceNote.jsx'
 import { ChatActions } from '../SidePane/ChatActions.jsx'
 import { DiscardButton } from '../SidePane/DiscardButton.jsx'
+import { openBuildOf } from '../SidePane/buildStatus.js'
 import {
     bookIdeas, buildSummary, planStatus, accountsMoved, bookPending,
     sleeveLine, pressReport, refusalText, describeChange,
@@ -32,6 +33,9 @@ export function PortfolioSurface({ session, deskProps = {} }) {
     // The press mechanics every surface shares: the marked accounts, the note, one press at a time, the stale refusal.
     const { accounts, mainAccountId, rev, pressing, note, setNote, press } = useSurfacePress(session, 'portfolio', deskProps, { brand: 'The portfolio manager' })
     const state = session?.agentState?.portfolio ?? null
+    // An OPEN BUILD's buttons are the build's own (M20, Roy 2026-12-02 — SidePane BuildActions, or the chat's bar on this
+    // builder's floor): this surface's bar steps aside while one is open, so no button shows twice.
+    const buildOpen = !!openBuildOf(session?.agentState, 'portfolio')
     const turning = !!session?.live
 
     const portfolioId  = state?.portfolioId ?? null
@@ -253,7 +257,7 @@ export function PortfolioSurface({ session, deskProps = {} }) {
 
             <SurfaceNote note={note} />
 
-            {(barAlways || !turning) && !adopting && (
+            {(barAlways || !turning) && !adopting && !buildOpen && (
                 <ChatActions><div className="portfolio-panel__action-bubble desk-surface__bar">
                     {confirmDismiss ? (
                         <div className="portfolio-panel__dismiss-confirm">

@@ -4,6 +4,43 @@
 
 export const BUILDERS = Object.freeze(['mentor', 'portfolio', 'analyst', 'forecast'])
 
+// ── AN OPEN BUILD STAYS OPEN UNTIL THE USER PRESSES ONE OF ITS BUTTONS (Roy, 2026-12-02 — modes-and-builders.md M20) ──
+// The twin of the backend's services/desks/openBuild.js. For the three builders a `build` on the state, whatever its
+// status, is OPEN: its pane cannot be closed or hidden, no new build of that builder starts over it, New session waits.
+
+/** The builders the rule holds for — the Forecast mode is out of it. */
+export const GUARDED = Object.freeze(['mentor', 'portfolio', 'analyst'])
+const WHAT = { mentor: 'setup', portfolio: 'portfolio', analyst: 'coverage' }
+
+/** This builder's open build, or null. Pure. */
+export function openBuildOf(agentState, agent) {
+    return GUARDED.includes(agent) ? (agentState?.[agent]?.build ?? null) : null
+}
+
+/** The guarded builders with an open build, in GUARDED order. Pure. */
+export function openBuilds(agentState) {
+    return GUARDED.filter(a => openBuildOf(agentState, a))
+}
+
+/** The plain one-liner — the server's own words for `build_open`. Pure. */
+export function buildOpenNotice(agent) {
+    return `Finish the open ${WHAT[agent] ?? 'build'} build first — Generate or Dismiss it`
+}
+
+/** The desk action a build's Dismiss presses: a saved item being edited (a revision, a review) is left with Later; new work is discarded. Pure. */
+export const dismissAction = (state) => (state?.editing ? 'later' : 'discard')
+
+/**
+ * Where a build's buttons show, so they show ONCE (M20): the chat's bar and summary carry a ready / declined / failed build
+ * while the user is on ITS builder's floor; everywhere else — and a build still at work (queued, building, awaiting) —
+ * its buttons are in its pane. Pure.
+ */
+export const CHAT_BAR_STATUSES = Object.freeze(['ready', 'declined', 'failed'])
+export function buttonsInPane(agent, build, floor) {
+    if (!build || !GUARDED.includes(agent)) return false
+    return !(floor === agent && CHAT_BAR_STATUSES.includes(build.status))
+}
+
 const ROLE = { mentor: 'trader', portfolio: 'portfolio manager', analyst: 'analyst', forecast: 'forecast' }
 
 /** The status in words. */
@@ -15,7 +52,7 @@ export function buildWords(agent, build) {
         case 'building': return agent === 'forecast' ? `Checking ${build.title} against the forecast — and building it when the house does not track it. The chat is free meanwhile.` : `${who} is building ${build.title} in the background. The chat is free meanwhile.`
         case 'awaiting': return `${who} has a question on ${build.title} — answer it on the card above the chat.`
         case 'ready':    return agent === 'forecast' ? `${build.title} is ready. Review it — Confirm puts a built question into the forecast.` : `${build.title} is ready. Review it here, then Generate.`
-        case 'failed':   return `${build.title} did not finish — Retry it from the bar above the chat.`
+        case 'failed':   return `${build.title} did not finish — Retry or Dismiss it.`
         // The analyst's "nothing to build" is a PASS — no price target it can defend (the TSLA prod build, 2026-11-21: it
         // read "found no trade on coverage").
         case 'declined': return agent === 'analyst'

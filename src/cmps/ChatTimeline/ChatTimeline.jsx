@@ -32,6 +32,9 @@ import { QuestionCard } from './QuestionCard.jsx'
 import { openCard, openMidCard } from './questionCard.utils.js'
 import { BuildBar, BuildSummary } from './BuildSummary.jsx'
 import { barBuild } from './buildSummary.utils.js'
+import { openBuilds, openBuildOf } from '../SidePane/buildStatus.js'
+import { noticeOpenBuild } from '../SidePane/openBuildNotice.js'
+import { openSurface } from '../SidePane/sidePane.store.js'
 import { modeOf, modeOption } from './mode.utils.js'
 import { showErrorMsg } from '../../services/event-bus.service.js'
 import './ChatTimeline.scss'
@@ -130,7 +133,8 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
     }, [send, extras, queuedTurn])
 
     // A build that is ready (or failed): its bar above the prompt box, and its summary when asked (step 6).
-    const bar = scope === 'main' ? barBuild(session.agentState) : null
+    // The three builders' builds only on their own floor — elsewhere their buttons are in their pane (M20).
+    const bar = scope === 'main' ? barBuild(session.agentState, floor ?? 'axl') : null
     const [summaryOpen, setSummaryOpen] = useState(false)
     useEffect(() => { if (!bar || bar.build.status !== 'ready') setSummaryOpen(false) }, [bar?.build?.id, bar?.build?.status]) // eslint-disable-line react-hooks/exhaustive-deps
     const reworkBar = useCallback(async (action, text = null) => {
@@ -151,7 +155,27 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
         setPendingMode(m)
         const r = await session.setMode(m)
         if (!r.ok) { setPendingMode(null); showErrorMsg(r.message ?? 'Could not switch the mode') }
+        // Its build is open (M20): the user may talk to the builder about it — no new build, so no card; said, and its pane shown.
+        else if (openBuildOf(session.agentState, m)) noticeOpenBuild(m)
     }, [session])
+
+    // NEW SESSION would throw every build away (M20, Roy 2026-12-02): not while a builder's build is open — said, and its
+    // pane shown. The server refuses it too (`build_open`), for a state this screen has not caught up with.
+    const newSession = useCallback(async () => {
+        const open = scope === 'main' ? openBuilds(session.agentState) : []
+        if (open.length) return noticeOpenBuild(open[0])
+        const r = await startNew()
+        if (r && !r.ok && r.reason === 'build_open') noticeOpenBuild(r.extra?.agent, r.message)
+    }, [scope, session.agentState, startNew])
+
+    // A route's opening refused onto an open build (`build_open`): the reason is the failed line under the thread; the
+    // builder's pane comes up on the build. Once per turn.
+    const shownRefusal = useRef(null)
+    useEffect(() => {
+        if (lastTurn?.status !== 'refused' || lastTurn.reason !== 'build_open' || shownRefusal.current === lastTurn.turnId) return
+        shownRefusal.current = lastTurn.turnId
+        openSurface(lastTurn.agent)
+    }, [lastTurn])
 
     // What the user TYPED is theirs: a send that did not go through puts it back in the box.
     const sendDraft = useCallback(async () => {
@@ -233,7 +257,7 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
                     {paneSurfaces && <PaneToggle floor={floor} surfaces={paneSurfaces} agentState={session.agentState} />}
                     <button type="button" className={`chat-timeline__action chat-timeline__info-btn${infoOpen ? ' is-open' : ''}`} aria-expanded={infoOpen} onClick={() => setInfoOpen(true)}>Info</button>
                     <button type="button" className={`chat-timeline__action${historyOpen ? ' is-open' : ''}`} aria-expanded={historyOpen} onClick={() => setHistoryOpen(true)}>History</button>
-                    <button type="button" className="chat-timeline__action" onClick={() => startNew()} disabled={busy || (empty && !endedLines.length)}>New session</button>
+                    <button type="button" className="chat-timeline__action" onClick={newSession} disabled={busy || (empty && !endedLines.length)}>New session</button>
                 </span>
             </div>
             {/* Desks the chat does not route to yet — Pythia's, for an admin — opened beside it in the side pane

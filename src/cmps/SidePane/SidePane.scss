@@ -218,7 +218,8 @@
     padding: 0 16px 6px;
 
     &:empty,
-    &:not(:has(.portfolio-panel__review-btn--update:not(:disabled), .portfolio-panel__generate:not(:disabled), .portfolio-panel__dismiss-confirm button)) { display: none; }
+    // An OPEN BUILD's bar (BuildActions, M20 — Roy 2026-12-02) always shows: the build stays open until one is pressed.
+    &:not(:has(.portfolio-panel__review-btn--update:not(:disabled), .portfolio-panel__generate:not(:disabled), .portfolio-panel__dismiss-confirm button, .side-pane__build-actions)) { display: none; }
 
     button:disabled { display: none; }
 
@@ -267,4 +268,29 @@
     }
     &--ready  { border-left-color: var(--accent-bright); }
     &--failed { border-left-color: var(--loss, #e5484d); }
+}
+
+// The build's buttons (M20, 2026-12-02): an open build is finished by a press — here while the user is with Axl, and under
+// the chat on a phone with the sheet down (ChatActions portals the bar).
+.side-pane__build-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+
+    .build-bar__change { display: inline-flex; gap: 6px; align-items: center; flex: 1 1 100%; }
+    .build-bar__change input { flex: 1; min-width: 0; font-size: 12.5px; }
+}
+.side-pane__build-btn {
+    margin: 0;
+    padding: 4px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: none;
+    color: var(--accent-bright);
+    font-size: 12.5px;
+    cursor: pointer;
+    &.build-bar__btn--primary { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; }
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
 }

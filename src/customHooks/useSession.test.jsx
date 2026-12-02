@@ -140,6 +140,19 @@ describe('useSession', () => {
         expect(closeChart).toHaveBeenCalledTimes(1)   // no chart from the last conversation over the empty one (2026-11-17)
     })
 
+    it('New session refused while a build is open (build_open, M20): the chat stays, the outcome names the builder', async () => {
+        const refusal = Object.assign(new Error('409'), { response: { status: 409, data: { error: 'Finish the open setup build first — Generate or Dismiss it', reason: 'build_open', agent: 'mentor' } } })
+        api.startNew.mockRejectedValueOnce(refusal)
+        const { result } = mount()
+        await waitFor(() => expect(result.current.sessionId).toBe('s1'))
+        let out
+        await act(async () => { out = await result.current.startNew() })
+        expect(out).toMatchObject({ ok: false, reason: 'build_open', extra: { agent: 'mentor' } })
+        expect(result.current.sessionId).toBe('s1')
+        expect(result.current.loadError ?? null).toBe(null)
+        expect(closeChart).not.toHaveBeenCalled()
+    })
+
     it('a live chart the user asked for docks on the shared chart surface', async () => {
         const { result } = mount()
         await waitFor(() => expect(result.current.sessionId).toBe('s1'))

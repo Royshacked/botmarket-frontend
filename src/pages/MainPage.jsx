@@ -13,6 +13,8 @@ import { AnalystSurface }    from '../cmps/AnalystSurface/AnalystSurface.jsx'
 import { handoffTurn, mentorHolding } from '../cmps/MentorSurface/mentorSurface.utils.js'
 import { SidePane }          from '../cmps/SidePane/SidePane.jsx'
 import { openSurface, resetSidePane } from '../cmps/SidePane/sidePane.store.js'
+import { openBuildOf } from '../cmps/SidePane/buildStatus.js'
+import { noticeOpenBuild } from '../cmps/SidePane/openBuildNotice.js'
 import { SessionContext }    from '../context/SessionContext.jsx'
 import { useSession }        from '../customHooks/useSession.js'
 import { agentMeta }         from '../cmps/ChatTimeline/timelineRows.js'
@@ -288,6 +290,9 @@ export function MainPage() {
 
     /** A turn to a desk, with the marked accounts — what a doorway that opens a desk ON a sentence sends. */
     function talkTo(agent, text, extra = {}) {
+        // A doorway onto a builder whose build is OPEN would start a new build over it (M20, Roy 2026-12-02): not sent — said,
+        // and the builder's pane shown on the build. (The server refuses a seeded one too: `build_open`.)
+        if (openBuildOf(mainSessionRef.current.agentState, agent)) { noticeOpenBuild(agent); return Promise.resolve(false) }
         const { accounts, mainAccountId: mainId } = deskAccountsRef.current
         return mainSessionRef.current.send(text, { agent, accounts, mainAccountId: mainId, ...extra })
     }
@@ -315,6 +320,8 @@ export function MainPage() {
             if (!window.confirm(`There is other ${work} open and unsaved. Set it aside and open this?`)) return false
             out = await session.reopen(kind, id, { name, reviewMode, redraw, force: true })
         }
+        // Its builder has a build open (M20): said plainly, and the pane shown on it.
+        if (!out.ok && out.reason === 'build_open') { noticeOpenBuild(out.extra?.agent ?? null, out.message); return false }
         if (!out.ok) { showErrorMsg(out.message); return false }
         onOpened?.()
         const agent = out.result?.agent
@@ -598,6 +605,8 @@ export function MainPage() {
             // editing (the server clears Mentor's markers for it). Work Mentor is holding is not thrown away unasked.
             // ANY work counts (phase 8b CR) — a generated setup waiting on Arm has no draft, and a fresh plan clears it.
             const session = mainSessionRef.current
+            // A trade build open on the trader's table is not put aside for a shared plan (M20): finished first.
+            if (openBuildOf(session.agentState, 'mentor')) { noticeOpenBuild('mentor'); return }
             const held = mentorHolding(session.agentState?.mentor)
             if (held && !window.confirm(`I'm working on ${held} with you. Put it aside and open the shared ${setup.asset ?? ''} plan?`)) return
             const fresh = { draft: setup, fresh: true, accounts: deskAccountsRef.current.accounts }

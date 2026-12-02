@@ -6,6 +6,7 @@ import { useSurfacePress } from '../../customHooks/useSurfacePress.js'
 import { SurfaceNote } from '../SidePane/SurfaceNote.jsx'
 import { ChatActions } from '../SidePane/ChatActions.jsx'
 import { DiscardButton } from '../SidePane/DiscardButton.jsx'
+import { openBuildOf } from '../SidePane/buildStatus.js'
 import { liveReadiness, batchNames } from './mentorSurface.utils.js'
 import '../PortfolioPanel/PortfolioPanel.scss'
 import '../MentorPanel/MentorPanel.scss'
@@ -124,6 +125,9 @@ export function MentorSurface({ session, deskProps = {} }) {
     // The press mechanics every surface shares: the marked accounts, the note, one press at a time, the stale refusal.
     const { accounts, rev, pressing, note, setNote, press: commitPress } = useSurfacePress(session, 'mentor', deskProps, { brand: 'The trader' })
     const state = session?.agentState?.mentor ?? null
+    // An OPEN BUILD's buttons are the build's own (M20, Roy 2026-12-02 — SidePane BuildActions, or the chat's bar on this
+    // builder's floor): this surface's bar steps aside while one is open, so no button shows twice.
+    const buildOpen = !!openBuildOf(session?.agentState, 'mentor')
 
     const serverDraft = state?.draft ?? null
     const drafts      = state?.drafts ?? {}
@@ -221,7 +225,7 @@ export function MentorSurface({ session, deskProps = {} }) {
             <SurfaceNote note={note} />
 
             {/* Generate: shown as soon as there is a setup, so what is still missing is said, not hidden. */}
-            {!turning && hasPreview && !generated && !editingId && (
+            {!turning && hasPreview && !generated && !editingId && !buildOpen && (
                 <ChatActions><div className="portfolio-panel__action-bubble mentor-panel__generate desk-surface__bar">
                     <button
                         className="portfolio-panel__review-btn portfolio-panel__review-btn--update mentor-panel__btn"
@@ -279,7 +283,7 @@ export function MentorSurface({ session, deskProps = {} }) {
 
             {/* EDITING: the bar is always there, pinned to the pane's bottom (Roy, 2026-10-18) — Update lit only once the
                 plan has moved and is whole, both dark while Mentor is answering; the line under them says why. */}
-            {editingId && (
+            {editingId && !buildOpen && (
                 <ChatActions><div className="portfolio-panel__action-bubble desk-surface__bar">
                     <button
                         className="portfolio-panel__review-btn portfolio-panel__review-btn--update mentor-panel__btn"

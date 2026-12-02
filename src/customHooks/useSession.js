@@ -142,9 +142,6 @@ export function useSession(scope = 'main', { ws = chatWsService, api = sessionSe
         catch (err) { return apiError(err, 'That choice is not open any more') }
     }, [api])
 
-    // A fresh session starts with an empty chat — and no chart docked over it from the last conversation (the drive,
-    // 2026-11-17: the dock carried over into an empty session).
-    const startNew = useCallback(() => { closeChart(); return load(() => api.startNew(scope)) }, [api, scope, load])
 
     // ── A desk's surface: commits, hand edits, reopening (plan phase 8b; the contract is backend plan §10.2) ──
     //
@@ -166,6 +163,23 @@ export function useSession(scope = 'main', { ws = chatWsService, api = sessionSe
         const { error: _e, reason, ...extra } = data
         return { ok: false, reason: reason ?? null, message: apiError(err, fallback), extra, status: err?.response?.status ?? null }
     }, [sync])
+
+    // A fresh session starts with an empty chat — and no chart docked over it from the last conversation (the drive,
+    // 2026-11-17: the dock carried over into an empty session).
+    // REFUSED while a builder's build is open (M20, Roy 2026-12-02 — `build_open`, the builder in `extra.agent`): the chat
+    // stays as it is and the outcome says why; any other failure is the load's, as before. @returns {Promise<object>} an outcome
+    const startNew = useCallback(async () => {
+        let session
+        try { session = await api.startNew(scope) }
+        catch (err) {
+            if (err?.response?.data?.reason === 'build_open') return _outcome(null, err, 'Finish the open build first')
+            dispatch({ type: 'loadFailed', message: apiError(err, 'Could not open the chat') })
+            return { ok: false, reason: null, message: apiError(err, 'Could not open the chat'), extra: {} }
+        }
+        closeChart()
+        dispatch({ type: 'load', session })
+        return { ok: true, result: session }
+    }, [api, scope, _outcome])
 
     /** A desk's commit — `generate`, `update`, `later`, Mentor's `arm`… @returns {Promise<object>} an outcome */
     const commit = useCallback(async (agent, action, args = {}) => {

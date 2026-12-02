@@ -1,3 +1,5 @@
+import { buttonsInPane } from '../SidePane/buildStatus.js'
+
 // The build's summary, the pure half (BuildSummary.jsx; modes-and-builders.md step 6).
 
 export const STALE_MIN = 30
@@ -27,12 +29,16 @@ export const canChange = (agent) => agent !== 'forecast'
 /** A Forecast build that ended as an ANSWER (the house tracks it already): nothing to confirm — Done only. Pure. */
 export const isAnswer = (agent, state) => agent === 'forecast' && state?.draft?.kind === 'answer'
 
-/** The build the bar is about: a ready one first, then a declined one (no trade), then a failed one. Pure. */
-export function barBuild(agentState) {
+/**
+ * The build the bar is about: a ready one first, then a declined one (no trade), then a failed one. The three builders'
+ * builds only while the user is on THAT builder's floor (M20, 2026-12-02): anywhere else their buttons are in the
+ * builder's pane (buildStatus.buttonsInPane) — never twice in one view. The Forecast's, wherever the user is. Pure.
+ */
+export function barBuild(agentState, floor = null) {
     for (const status of ['ready', 'declined', 'failed']) {
         for (const agent of ['mentor', 'portfolio', 'analyst', 'forecast']) {
             const b = agentState?.[agent]?.build
-            if (b?.status === status) return { agent, build: b }
+            if (b?.status === status && !buttonsInPane(agent, b, floor)) return { agent, build: b }
         }
     }
     return null

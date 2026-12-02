@@ -5,6 +5,7 @@ import { useSurfacePress } from '../../customHooks/useSurfacePress.js'
 import { SurfaceNote } from '../SidePane/SurfaceNote.jsx'
 import { ChatActions } from '../SidePane/ChatActions.jsx'
 import { DiscardButton } from '../SidePane/DiscardButton.jsx'
+import { openBuildOf } from '../SidePane/buildStatus.js'
 import '../PortfolioPanel/PortfolioPanel.scss'
 import '../AnalystPanel/AnalystPanel.scss'
 
@@ -51,6 +52,9 @@ export function AnalystSurface({ session, deskProps = {} }) {
     const { coverage = [], onSaved } = deskProps
     const { pressing, note, press } = useSurfacePress(session, 'analyst', deskProps, { brand: 'The analyst' })
     const state   = session?.agentState?.analyst ?? null
+    // An OPEN BUILD's buttons are the build's own (M20, Roy 2026-12-02 — SidePane BuildActions, or the chat's bar on this
+    // builder's floor): this surface's bar steps aside while one is open, so no button shows twice.
+    const buildOpen = !!openBuildOf(session?.agentState, 'analyst')
     const turning = !!session?.live
 
     const draft     = state?.draft ?? null
@@ -84,7 +88,7 @@ export function AnalystSurface({ session, deskProps = {} }) {
                             // a question) — said, rather than "working" over a desk that has stopped.
                             : `The analyst's last answer on ${symbol ?? 'this name'} put up no draft to save — ask it for one when you are ready.`}
                 </p>
-                {draft && !turning && <DiscardButton what={`the ${symbol ?? ''} draft`} onDiscard={() => press('discard', { done: () => 'Discarded — the table is clear.' })} disabled={pressing} />}
+                {draft && !turning && !buildOpen && <DiscardButton what={`the ${symbol ?? ''} draft`} onDiscard={() => press('discard', { done: () => 'Discarded — the table is clear.' })} disabled={pressing} />}
             </div>
         )
     }
@@ -106,7 +110,7 @@ export function AnalystSurface({ session, deskProps = {} }) {
             <SurfaceNote note={note} />
             {/* EDITING, the bar is always there (Roy, 2026-10-18): Update dark until Prometheus has a draft standing and
                 while it answers. */}
-            {(editingId || !turning) && (
+            {(editingId || !turning) && !buildOpen && (
                 <ChatActions><div className="portfolio-panel__action-bubble desk-surface__bar">
                     {(proposal || editingId) && (
                         <button

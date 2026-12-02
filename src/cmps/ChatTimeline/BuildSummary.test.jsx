@@ -21,9 +21,9 @@ afterEach(cleanup)
 
 describe('the bar', () => {
     it('is about a ready build first, else a failed one; the age is minutes since ready', () => {
-        expect(barBuild({ mentor: { build: build() } }).agent).toBe('mentor')
-        expect(barBuild({ mentor: { build: build({ status: 'building' }) } })).toBe(null)
-        expect(barBuild({ portfolio: { build: build({ status: 'failed' }) }, mentor: { build: build() } }).agent).toBe('mentor')
+        expect(barBuild({ mentor: { build: build() } }, 'mentor').agent).toBe('mentor')
+        expect(barBuild({ mentor: { build: build({ status: 'building' }) } }, 'mentor')).toBe(null)
+        expect(barBuild({ portfolio: { build: build({ status: 'failed' }) }, mentor: { build: build() } }, 'mentor').agent).toBe('mentor')
         expect(ageMinutes({ readyAt: 1_000_000 }, 1_000_000 + 45 * 60_000)).toBe(45)
     })
     it('a declined build (no trade) says why, with Change and Dismiss (step 10)', () => {
@@ -36,7 +36,7 @@ describe('the bar', () => {
         expect(onChange).toHaveBeenCalledWith('build the long anyway')
         fireEvent.click(screen.getByText('Dismiss'))
         expect(onDrop).toHaveBeenCalled()
-        expect(barBuild({ mentor: { build: build({ status: 'declined' }) } }).agent).toBe('mentor')
+        expect(barBuild({ mentor: { build: build({ status: 'declined' }) } }, 'mentor').agent).toBe('mentor')
     })
 
     // The TSLA prod build (2026-11-21): the analyst's PASS read "no trade on coverage".
