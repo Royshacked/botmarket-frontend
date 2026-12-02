@@ -22,7 +22,7 @@ const READY_MS = 10000
  *
  * @param {'main'|'strategy'} [scope]
  * @param {{ ws?: object, api?: object }} [deps]  test seams
- */
+ */
 // The builders — a chart frame from one working behind the user is never docked in the chat (step 10).
 const BUILDERS = new Set(['mentor', 'portfolio', 'analyst', 'forecast'])
 
@@ -151,7 +151,7 @@ export function useSession(scope = 'main', { ws = chatWsService, api = sessionSe
     // Every press names the agent's REVISION the user was looking at, read here at press time. The answer's revision
     // (or a stale_state's current one) is folded straight in, so the next press does not wait on the socket frame.
     // Outcomes are VALUES, never throws: `{ ok: true, result }` or `{ ok: false, reason, message, extra, status }` —
-    // the surface says the refusal in its own words, and the AVOID / busy asks read `reason` and `extra`.
+    // the surface says the refusal in its own words, and the busy ask reads `reason` and `extra`.
     //
     // A STALE refusal also asks the socket for a replay (phase 8b bug hunt #1): the refusal means the state on screen
     // is not the server's — a frame was late or lost — and the press after it must be made on what the user can SEE,

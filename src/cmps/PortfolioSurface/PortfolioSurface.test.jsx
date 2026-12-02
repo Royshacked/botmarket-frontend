@@ -90,35 +90,6 @@ describe('PortfolioSurface — Discard (8e)', () => {
     })
 })
 
-describe('PortfolioSurface — the AVOID ask', () => {
-    it('a yes presses again with the OK on the names asked about', async () => {
-        vi.spyOn(window, 'confirm').mockReturnValue(true)
-        mount({ pendingPlan: PLAN }, { commit: vi.fn()
-            .mockResolvedValueOnce({ ok: false, reason: 'avoid_needs_ok', message: 'x', extra: { avoid: [{ asset: 'KO', industry: 'Beverages' }] } })
-            .mockResolvedValueOnce({ ok: true, result: { portfolio: { portfolioId: 'p9', ideas: [{}] } } }) })
-        fireEvent.click(screen.getByText('Generate plan'))
-        await waitFor(() => expect(session.commit).toHaveBeenCalledTimes(2))
-        expect(window.confirm.mock.calls[0][0]).toMatch(/KO \(Beverages\)/)
-        expect(session.commit.mock.calls[1][2]).toEqual({ accounts: ACCOUNTS, mainAccountId: 'a1', avoidOk: ['KO'] })
-    })
-
-    it('a no on a book saves nothing; a no on a proposal applies the rest without those changes', async () => {
-        vi.spyOn(window, 'confirm').mockReturnValue(false)
-        const refused = { ok: false, reason: 'avoid_needs_ok', message: 'x', extra: { avoid: [{ asset: 'XOM' }] } }
-        mount({ pendingPlan: PLAN }, { commit: vi.fn().mockResolvedValueOnce(refused) })
-        fireEvent.click(screen.getByText('Generate plan'))
-        await screen.findByText(/Nothing was saved — the AVOID names were declined/)
-        expect(session.commit).toHaveBeenCalledTimes(1)
-        cleanup()
-
-        mount({ ...EDITING, portfolioId: 'p1', reviewMode: true, reviewed: true, editing: EDITING, reviewUpdate: { changes: [TRIM] } },
-            { commit: vi.fn().mockResolvedValueOnce(refused).mockResolvedValueOnce({ ok: true, result: { rebalance: { applied: 1, deferredItems: [] } } }) })
-        fireEvent.click(screen.getByText('Accept changes (1)'))
-        await waitFor(() => expect(session.commit).toHaveBeenCalledTimes(2))
-        expect(session.commit.mock.calls[1][2]).toEqual({ accounts: ACCOUNTS, mainAccountId: 'a1', dropAvoid: true })
-    })
-})
-
 describe('PortfolioSurface — a review', () => {
     const review = { portfolioId: 'p1', reviewMode: true, editing: EDITING, thesis: { strategy: 'Compounders at fair prices', version: 3, targetExposures: [{ label: 'Staples', target: 0.3 }] } }
 

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 // Every desk surface presses the same way: the marked accounts ride every turn and commit, one press at a time, a
 // note says what happened, a STALE refusal says the desk moved on (the replay redraws), and a refusal says the
 // server's words. That mechanism lives here — share the pipe; what each press MEANS (which action, what its result
-// says, the AVOID ask) stays in the surface.
+// says) stays in the surface.
 //
 // NOTES: `{ kind: 'error'|'done', text, sticky? }`. A refusal's note is sticky — it stays until the next press or
 // turn, through the frames that follow it (a stale press's replay, a refusal that narrowed the table). Any other error
@@ -45,7 +45,7 @@ export function useSurfacePress(session, agent, deskProps = {}, { brand }) {
      * @param {{ args?: object, before?: () => Promise<boolean>, again?: (out) => Promise<object|false|null>|object|false|null,
      *           done?: (result) => string|null, refused?: (out) => string|null }} [o]
      *   before   runs first (Mentor: let a settling hand edit land); false stops the press, its own note said why
-     *   again    a refusal that asks the user something (the AVOID ask): extra args to press once more, false to stop
+     *   again    a refusal that asks the user something: extra args to press once more, false to stop
      *   done     the success note; refused  the refusal note (default: the server's words)
      */
     const press = useCallback(async (action, { args = {}, before, again, done, refused } = {}) => {

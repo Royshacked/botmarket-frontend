@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-    bookIdeas, buildSummary, planStatus, accountsMoved, bookPending, avoidQuestion, sleeveLine, pressReport,
+    bookIdeas, buildSummary, planStatus, accountsMoved, bookPending, sleeveLine, pressReport,
     refusalText, describeChange,
 } from './portfolioSurface.utils.js'
 
@@ -49,15 +49,6 @@ test('a book with nothing placed is pending', () => {
     assert.equal(bookPending(bookIdeas(BOOK, 'p1')), false)
 })
 
-test('the AVOID ask names each name and industry; a proposal says Cancel applies the rest', () => {
-    const one = avoidQuestion([{ asset: 'XOM', industry: 'Oil & Gas' }])
-    assert.match(one, /XOM \(Oil & Gas\) AVOID/)
-    assert.match(one, /Save the book with it anyway\?/)
-    const two = avoidQuestion([{ asset: 'XOM', industry: 'Oil & Gas' }, { asset: 'CVX' }], { proposal: true })
-    assert.match(two, /XOM \(Oil & Gas\), CVX AVOID/)
-    assert.match(two, /Cancel applies the other changes without them/)
-})
-
 test('the sleeves line names each sleeve and its lens, or nothing', () => {
     assert.equal(sleeveLine(null), null)
     assert.equal(sleeveLine([{ lens: 'growth' }]), null, 'a request with no sector is not a sleeve')
@@ -87,7 +78,7 @@ test('a refused Accept says the server\'s words and each per-change reason once'
 test('a proposed change reads as what Accept will do', () => {
     const assetOf = (id) => ({ i1: 'MSFT' })[id] ?? id
     assert.equal(describeChange({ action: 'trim_item', itemId: 'i1', reduceFraction: 0.25, targetAllocationRatio: 0.1 }, assetOf), 'Trim MSFT by 25% → target 10%')
-    assert.equal(describeChange({ action: 'add_item', item: { asset: 'XOM', allocationRatio: 0.05 }, avoid: { industry: 'Oil & Gas' } }), 'Add XOM (long, target 5%) — the industry strategist rates Oil & Gas AVOID')
+    assert.equal(describeChange({ action: 'add_item', item: { asset: 'XOM', allocationRatio: 0.05 } }), 'Add XOM (long, target 5%)')
     assert.equal(describeChange({ action: 'exit_item', itemId: 'i1', reason: 'thesis broke' }, assetOf), 'Exit MSFT — thesis broke')
     assert.equal(describeChange({ action: 'mystery' }), 'mystery')
 })

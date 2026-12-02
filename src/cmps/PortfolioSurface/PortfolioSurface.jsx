@@ -11,7 +11,7 @@ import { ChatActions } from '../SidePane/ChatActions.jsx'
 import { DiscardButton } from '../SidePane/DiscardButton.jsx'
 import {
     bookIdeas, buildSummary, planStatus, accountsMoved, bookPending,
-    avoidQuestion, sleeveLine, pressReport, refusalText, describeChange,
+    sleeveLine, pressReport, refusalText, describeChange,
 } from './portfolioSurface.utils.js'
 import '../PortfolioPanel/PortfolioPanel.scss'
 import './PortfolioSurface.scss'
@@ -25,8 +25,7 @@ import './PortfolioSurface.scss'
 //
 // THE PRESSES (backend plan §10.2): the Review button and the opening chips are TURNS; Generate / Update / Accept /
 // Dismiss / Later are COMMITS — the server saves the plan and the proposal it holds, never a copy from here; adopt
-// mode is a HAND EDIT (the server stages the draft). The AVOID ask is one round trip: refused with the names → asked
-// → pressed again with the OK (or, on a proposal, without those changes).
+// mode is a HAND EDIT (the server stages the draft).
 
 export function PortfolioSurface({ session, deskProps = {} }) {
     const { availableAccounts = [], selectedAccounts = [], setSelectedAccounts, setMainAccountId, ideas = [], onSaved, onAdopted } = deskProps
@@ -98,20 +97,11 @@ export function PortfolioSurface({ session, deskProps = {} }) {
     }
 
     // ── the commits ──
-    function commit(action, { proposalPress = false } = {}) {
+    function commit(action) {
         const name = summary.name
         const wasReview = reviewMode
         const pending = bookPending(book)
         return press(action, {
-            // The AVOID ask: refused with the names → asked → pressed once more with the OK (or, on a proposal,
-            // without those changes). On a book a no saves nothing.
-            again: (out) => {
-                if (out.reason !== 'avoid_needs_ok' || !out.extra?.avoid?.length) return null
-                if (window.confirm(avoidQuestion(out.extra.avoid, { proposal: proposalPress }))) return { avoidOk: out.extra.avoid.map(a => a.asset) }
-                if (proposalPress) return { dropAvoid: true }
-                setNote({ kind: 'error', sticky: true, text: 'Nothing was saved — the AVOID names were declined.' })
-                return false
-            },
             refused: (out) => refusalText(out),
             done:    (result) => pressReport(action, result, { name, pending }),
         }).then(out => {
@@ -276,7 +266,7 @@ export function PortfolioSurface({ session, deskProps = {} }) {
                     ) : reviewMode ? (
                         state.reviewed ? (
                             <>
-                                <button className="portfolio-panel__review-btn portfolio-panel__review-btn--update" onClick={() => commit('accept', { proposalPress: true })} disabled={pressing || turning}>
+                                <button className="portfolio-panel__review-btn portfolio-panel__review-btn--update" onClick={() => commit('accept')} disabled={pressing || turning}>
                                     {pressing ? 'Applying…' : proposal ? `Accept changes (${proposal.changes.length})` : 'Accept — hold as is'}
                                 </button>
                                 <button className="portfolio-panel__review-btn portfolio-panel__review-btn--dismiss" onClick={() => setConfirmDismiss(true)} disabled={pressing || turning}>Dismiss</button>
@@ -292,7 +282,7 @@ export function PortfolioSurface({ session, deskProps = {} }) {
                     ) : editing ? (
                         <>
                             {proposal && (
-                                <button className="portfolio-panel__review-btn portfolio-panel__review-btn--update" onClick={() => commit('accept', { proposalPress: true })} disabled={pressing || turning}>
+                                <button className="portfolio-panel__review-btn portfolio-panel__review-btn--update" onClick={() => commit('accept')} disabled={pressing || turning}>
                                     {pressing ? 'Applying…' : `Accept changes (${proposal.changes.length})`}
                                 </button>
                             )}
