@@ -5,7 +5,7 @@ const answer = vi.fn()
 vi.mock('../../services/manual/manual.service.remote', () => ({ manualService: {} }))
 vi.mock('../../services/portfolio/portfolio.service.remote', () => ({ portfolioService: { answerTranche: (...a) => answer(...a) } }))
 
-import { PortfolioTrancheBubble } from './ChatWindow.jsx'
+import { PortfolioTrancheBubble, trancheOutcome } from './ChatWindow.jsx'
 
 // A book's next tranche is due (atlas-on-network.md 6d, M5): Confirm places its entries, Wait puts it off a week —
 // a code card, no model turn (Roy 2026-12-02). A crisis flag pauses it: said in the heading, the user still decides.
@@ -20,7 +20,7 @@ describe('PortfolioTrancheBubble', () => {
     afterEach(() => { cleanup(); answer.mockReset() })
 
     it('Confirm places the tranche and closes the card as placed', async () => {
-        answer.mockResolvedValue({ ok: true })
+        answer.mockResolvedValue({ ok: true, placed: ['VOO', 'IEF'], queued: [], failed: [] })
         const onResolve = vi.fn()
         render(<PortfolioTrancheBubble msg={msg()} onResolve={onResolve} />)
         expect(screen.getAllByText(/Tranche 2 of 3/).length).toBeGreaterThan(0)
@@ -46,5 +46,12 @@ describe('PortfolioTrancheBubble', () => {
         fireEvent.click(screen.getByText('Confirm entries'))
         await waitFor(() => expect(screen.getByText(/This tranche is not waiting on you/)).toBeTruthy())
         expect(onResolve).not.toHaveBeenCalledWith('m1', expect.objectContaining({ status: 'done' }))
+    })
+
+    it('the chip says what the Confirm did — placed, queued for the open, partly refused, or nothing left to buy', () => {
+        expect(trancheOutcome({ placed: ['VOO'], queued: [], failed: [] })).toBe('confirmed')
+        expect(trancheOutcome({ placed: [], queued: ['VOO'], failed: [] })).toBe('queued')
+        expect(trancheOutcome({ placed: ['VOO'], queued: [], failed: [{ asset: 'IEF' }] })).toBe('partial')
+        expect(trancheOutcome({ placed: [], queued: [], failed: [], skipped: ['VOO'] })).toBe('nothing')
     })
 })

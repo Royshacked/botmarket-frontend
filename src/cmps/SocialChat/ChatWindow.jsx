@@ -368,6 +368,22 @@ export function InvalidationAlertBubble({ msg, onResolve }) {
 // A book's next TRANCHE is due (atlas-on-network.md 6d, M5; Roy 2026-12-02: a code card, no model turn). Confirm places
 // its entries through the review's add step on the server; Wait puts it off a week. A crisis flag PAUSES it: the card
 // says so in its heading and words, and the user still decides. The card stays when the server refuses, with its reason.
+// What a confirmed tranche did, from the server's answer: placed now, queued for the open, some refused, or nothing left
+// to buy (every holding it named has closed). The chip says that, not a blanket "placed".
+export function trancheOutcome(out) {
+    const placed = out?.placed?.length ?? 0, queued = out?.queued?.length ?? 0, failed = out?.failed?.length ?? 0
+    if (!placed && !queued) return 'nothing'
+    if (failed) return 'partial'
+    return placed ? 'confirmed' : 'queued'
+}
+const TRANCHE_LABELS = {
+    confirmed: '✓ Entries placed',
+    queued:    '✓ Entries queued for the open',
+    partial:   '✓ Some entries placed — some could not be',
+    nothing:   'Nothing to place — its holdings have closed',
+    waiting:   'Put off a week',
+}
+
 export function PortfolioTrancheBubble({ msg, onResolve }) {
     const { portfolioId, portfolioName, n, of, paused } = msg.payload
     const [busy, setBusy] = useState(false)
@@ -376,8 +392,8 @@ export function PortfolioTrancheBubble({ msg, onResolve }) {
         if (busy) return
         setBusy(true); setError(null)
         try {
-            await portfolioService.answerTranche(portfolioId, n, action)
-            onResolve?.(msg.id, { status: 'done', outcome: action === 'confirm' ? 'confirmed' : 'waiting' })
+            const out = await portfolioService.answerTranche(portfolioId, n, action)
+            onResolve?.(msg.id, { status: 'done', outcome: action === 'confirm' ? trancheOutcome(out) : 'waiting' })
         } catch (err) {
             setError(apiError(err, 'Could not answer the tranche'))
         } finally { setBusy(false) }
@@ -394,7 +410,7 @@ export function PortfolioTrancheBubble({ msg, onResolve }) {
             primaryLabel={msg.actions?.primary?.label ?? 'Confirm entries'} onPrimary={() => answer('confirm')} primaryDisabled={busy}
             secondary={{ label: 'Wait a week', onClick: () => answer('wait') }}
             onResolve={onResolve} msg={msg}
-            resolvedLabels={{ confirmed: '✓ Entries placed', waiting: 'Put off a week' }}
+            resolvedLabels={TRANCHE_LABELS}
         />
     )
 }
