@@ -31,6 +31,9 @@ import { ModePicker } from './ModePicker.jsx'
 import { QuestionCard } from './QuestionCard.jsx'
 import { openCard, openMidCard } from './questionCard.utils.js'
 import { BuildBar, BuildSummary } from './BuildSummary.jsx'
+import { backdropClass } from './axlBackdrop.js'
+import { useAxlBackdrop } from '../../customHooks/useAxlBackdrop.js'
+import './axlBackdrop.scss'
 import { barBuild } from './buildSummary.utils.js'
 import { openBuilds, openBuildOf } from '../SidePane/buildStatus.js'
 import { noticeOpenBuild } from '../SidePane/openBuildNotice.js'
@@ -68,6 +71,8 @@ function OwnSessionTimeline(props) {
 
 function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPickAccounts = null, mainAccountId = null, briefRequest = 0, onBriefStart, onOpenTicket, onOpenView, desks = [], onOpenDesk, paneSurfaces = null, session }) {
     const { user } = useAuth()
+    // The user's chat backdrop (Profile → Appearance; axlBackdrop.js).
+    const { backdrop } = useAxlBackdrop()
     const { rows, live, queuedTurn, lastTurn, chain, floor, send, stop, cancelQueued, choose, startNew, loadError } = session
     // The analyst's reads in line for this chat — said until they land (readWaiting.js, Roy 2026-11-14).
     const readLines = readWaitingLines(session.waiting)
@@ -250,7 +255,7 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
     }
 
     return (
-        <div className="chat-timeline">
+        <div className={`chat-timeline ${backdropClass({ scope, empty, choice: backdrop })}`.trim()}>
             <div className="panel-header chat-timeline__header">
                 <span className="chat-timeline__title">{empty ? 'Chat' : <><span className="chat-timeline__title-lead">Talking with </span>{floorName}</>}</span>
                 <span className="chat-timeline__actions">

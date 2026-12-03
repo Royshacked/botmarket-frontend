@@ -30,6 +30,8 @@ const PREF_KEYS = [
     ...CANDLE_PREF_KEYS,
     // chat text streaming speed
     'chatTextPaceCps',
+    // the chat backdrop (customHooks/useAxlBackdrop.js — BACKDROP_KEY)
+    'axlBackdrop',
     // the one shared AI setting every conversational desk reads (services/aiPrefKeys.js)
     ...AI_PREF_KEYS,
     // The monitors' own knob, read SERVER-SIDE (assess.shared.js) for Talos. Deliberately not part
@@ -74,7 +76,12 @@ export function applyPreferences(prefs) {
     initDesign()
     initAccent()
     initCandleColors()
+    // The preferences components read live (the chat backdrop, useAxlBackdrop) re-read on this.
+    window.dispatchEvent(new Event(PREFS_APPLIED_EVENT))
 }
+
+/** Fired once the account's preferences have been written locally — live readers re-read their key. */
+export const PREFS_APPLIED_EVENT = 'prefs-applied'
 
 // Pull the account's saved preferences and apply them. Best-effort: on any failure
 // (offline, 404) the local copy is kept as-is.

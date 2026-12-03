@@ -1,0 +1,69 @@
+// AXL'S BACKDROP — the whole of its styling (Roy, 2026-12-03; the switch and how to remove it: axlBackdrop.js).
+//
+// ONE PHOTO across the workspace below the columns' header row: at full strength over the chat column, fading out across the Menu and
+// Info columns, the fade starting at their borders with the chat (Roy: "the fade should start at the border of the
+// columns"). Each column paints its own SLICE of the same photo, sized to the whole workspace (container units) and offset
+// by where the column starts, so the three read as one picture — and every column keeps its own background and content
+// above it (isolation + z-index -1). Stronger on the empty chat (the welcome), fainter once the conversation starts.
+// Colour on the dark themes, grey on white. Active only while the chat carries `.chat-timeline--backdrop`.
+
+%axl-bd-slice {
+    content: '';
+    position: absolute;
+    // Below the columns' header row (Roy: "it shouldn't start in the chat header") — the Chat / MENU / INFO line, one height
+    // across the three (--header-h), so the slices stay aligned.
+    inset: var(--header-h) 0 0 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('/backdrops/axl-desk.webp') no-repeat;
+    background-size: var(--axl-bd-size) auto;
+    opacity: var(--axl-bd-o);
+    transition: opacity .6s ease;
+}
+
+// An eased fade, so no line shows where it starts.
+$axl-bd-fade-in:  linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .12) 20%, rgba(0, 0, 0, .35) 40%, rgba(0, 0, 0, .65) 60%, rgba(0, 0, 0, .88) 80%, #000 100%);
+$axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgba(0, 0, 0, .65) 40%, rgba(0, 0, 0, .35) 60%, rgba(0, 0, 0, .12) 80%, transparent 100%);
+
+.workspace:has(.chat-timeline--backdrop) {
+    container-type: inline-size;
+    // Where the chat column starts and how wide the Info column is — the slices' offsets (the layouts in RootCmp.scss).
+    --axl-bd-left: 0px;
+    --axl-bd-right: 0px;
+    // The photo across the whole workspace, never shorter than it (the header is ~108 px; the photo is 3:2).
+    --axl-bd-size: max(100cqw, calc((100vh - 108px - var(--header-h)) * 1.5));
+    --axl-bd-o: .07;
+    &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .14; }
+}
+[data-theme="white"] .workspace:has(.chat-timeline--backdrop) {
+    --axl-bd-o: .08;
+    &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .16; }
+}
+// The Floor: Menu 15% · chat 70% · Info 15%; under 1440 px the Menu is 280 px and Info is gone; under 768 px the chat alone.
+[data-design="floor"] .workspace:has(.chat-timeline--backdrop) { --axl-bd-left: 15cqw; --axl-bd-right: 15cqw; }
+@media (max-width: 1439px) { [data-design="floor"] .workspace:has(.chat-timeline--backdrop) { --axl-bd-left: 280px; --axl-bd-right: 0px; } }
+@media (max-width: 767px) { [data-design="floor"] .workspace:has(.chat-timeline--backdrop) { --axl-bd-left: 0px; } }
+
+// The chat: the photo at full strength, its slice offset by where the chat starts.
+.chat-timeline--backdrop {
+    isolation: isolate;
+    &::before { @extend %axl-bd-slice; background-position: calc(-1 * var(--axl-bd-left)) center; }
+}
+// The Menu: the photo's left edge, fading in toward the chat.
+.workspace:has(.chat-timeline--backdrop) .floor-lists {
+    position: relative;
+    isolation: isolate;
+    &::before { @extend %axl-bd-slice; background-position: 0 center; -webkit-mask-image: $axl-bd-fade-in; mask-image: $axl-bd-fade-in; }
+}
+// Info: the photo's right edge, fading out from the chat.
+.workspace:has(.chat-timeline--backdrop) .floor-info {
+    position: relative;
+    isolation: isolate;
+    &::before { @extend %axl-bd-slice; background-position: calc(-1 * (100cqw - var(--axl-bd-right))) center; -webkit-mask-image: $axl-bd-fade-out; mask-image: $axl-bd-fade-out; }
+}
+[data-theme="white"] .workspace:has(.chat-timeline--backdrop) {
+    .chat-timeline--backdrop::before, .floor-lists::before, .floor-info::before { filter: grayscale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .chat-timeline--backdrop::before, .workspace .floor-lists::before, .workspace .floor-info::before { transition: none; }
+}

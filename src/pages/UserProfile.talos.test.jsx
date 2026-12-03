@@ -40,7 +40,7 @@ vi.mock('../services/user/user.service.remote.js', () => ({
 vi.mock('../services/paper/paper.service.remote.js',   () => ({ paperService:  { listAccounts: vi.fn().mockResolvedValue([]) } }))
 vi.mock('../services/manual/manual.service.remote.js', () => ({ manualService: { listAccounts: vi.fn().mockResolvedValue([]) } }))
 const queuePrefSync = vi.fn()
-vi.mock('../services/preferences.service.js', () => ({ queuePrefSync: (...a) => queuePrefSync(...a) }))
+vi.mock('../services/preferences.service.js', () => ({ queuePrefSync: (...a) => queuePrefSync(...a), PREFS_APPLIED_EVENT: 'prefs-applied' }))
 vi.mock('../cmps/AccentSwitcher/AccentSwitcher',       () => ({ AccentSwitcher:    () => null }))
 vi.mock('../cmps/CandleColorPicker/CandleColorPicker', () => ({ CandleColorPicker: () => null }))
 vi.mock('../cmps/ModeSwitcher/ModeSwitcher',           () => ({ ModeSwitcher:      () => null }))

@@ -47,7 +47,7 @@ vi.mock('../services/paper/paper.service.remote.js', () => ({
 vi.mock('../services/manual/manual.service.remote.js', () => ({
     manualService: { listAccounts: vi.fn().mockResolvedValue([]) },
 }))
-vi.mock('../services/preferences.service.js', () => ({ queuePrefSync: vi.fn() }))
+vi.mock('../services/preferences.service.js', () => ({ queuePrefSync: vi.fn(), PREFS_APPLIED_EVENT: 'prefs-applied' }))
 
 // Appearance widgets paint from the live palette / localStorage — not what this file tests.
 vi.mock('../cmps/AccentSwitcher/AccentSwitcher',       () => ({ AccentSwitcher:    () => null }))
