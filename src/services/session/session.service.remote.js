@@ -9,6 +9,8 @@ import { IDEAS_CHANGED } from '../tradeIdeas/tradeIdeas.service.remote'
 // Stopping a turn stays the shared POST /api/turns/:turnId/stop (services/turn.service.js).
 
 const BASE = 'api/sessions'
+/** How long a desk's commit (Generate, Confirm, Arm…) is waited for — a write, not the 30 s read cut-off (act). */
+export const COMMIT_MS = 180000
 
 // A commit writes the desk's kind, so the lists of it reload — the same window broadcast the kind's own CRUD sends
 // (entityApi). Phase 8b CR: Generate/Arm/Update from the session left the Floor stale until its poll. Prometheus's
@@ -90,7 +92,9 @@ export const sessionService = {
      * @returns {Promise<object>}  the desk's result `{ <kind>: doc, ... }` and the new `rev`
      */
     async act(sessionId, { agent, action, args = {}, rev }) {
-        const res = await httpService.post(`${BASE}/${encodeURIComponent(sessionId)}/act`, { agent, action, args, rev })
+        // A commit is a WRITE: the default 30 s cut-off reported saves that landed as failed (Roy, 2026-12-03 — the
+        // Forecast mode's QUBT Confirm saved on the server while the screen said "timeout exceeded").
+        const res = await httpService.post(`${BASE}/${encodeURIComponent(sessionId)}/act`, { agent, action, args, rev }, { timeout: COMMIT_MS })
         announceCommitted(agent)
         return res
     },

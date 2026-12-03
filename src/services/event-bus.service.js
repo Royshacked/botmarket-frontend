@@ -76,9 +76,11 @@ export function showUserMsg(msg) {
     eventBus.emit(SHOW_MSG, typeof msg === 'string' ? { txt: msg, type: 'info' } : msg)
 }
 
-export function showSuccessMsg(txt) {
-    showUserMsg({txt, type: 'success'})
+// `opts.title` names the toast's "who" line (the card's bold line); without it the type's own ("Done", "Something went
+// wrong") stands.
+export function showSuccessMsg(txt, { title } = {}) {
+    showUserMsg({ txt, type: 'success', ...(title ? { title } : {}) })
 }
-export function showErrorMsg(txt) {
-    showUserMsg({txt, type: 'error'})
+export function showErrorMsg(txt, { title } = {}) {
+    showUserMsg({ txt, type: 'error', ...(title ? { title } : {}) })
 }
