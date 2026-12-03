@@ -385,7 +385,7 @@ function TradeRows({ setups, onEditSetup, onDeleteSetup, onSymbolClick }) {
                         <span className={`floor-row__dir floor-row__dir--${it.direction}`} aria-hidden="true">
                             {it.direction === 'short' ? '▾' : '▴'}
                         </span>
-                        <SymbolCell className="floor-row__sym" symbol={it.ticker} onSymbolClick={onSymbolClick} />
+                        <SymbolCell className="floor-row__sym" symbol={it.ticker} onSymbolClick={onSymbolClick} logo />
                         {/* The kind, then what tells two rows on one name apart — its type and the day it was built
                             (three ARMK rows read identically before: drive:all, 2026-11-17). */}
                         <span className="floor-row__kind">{it.kind}{it.detail && <span className="floor-row__detail"> · {it.detail}</span>}</span>
@@ -533,7 +533,7 @@ function PortfolioRows({ ideas, positions, sort, onEditPortfolio, onDeletePortfo
                                     <span className={`floor-row__dir floor-row__dir--${h.direction}`} aria-hidden="true">
                                         {h.direction === 'short' ? '▾' : '▴'}
                                     </span>
-                                    <SymbolCell className="floor-row__sym" symbol={h.asset} onSymbolClick={onSymbolClick} />
+                                    <SymbolCell className="floor-row__sym" symbol={h.asset} onSymbolClick={onSymbolClick} logo />
                                     {/* allocationRatio is a 0–1 ratio, not a percentage */}
                                     <span className="floor-row__kind floor-row__kind--dim">{pctOf(h.allocationRatio)}</span>
                                     <span className={`floor-row__status floor-row__status--${h.status}`}>{statusText(h.status)}</span>

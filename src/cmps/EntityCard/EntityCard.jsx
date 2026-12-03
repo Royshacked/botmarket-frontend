@@ -4,6 +4,7 @@ import { StatusIcon } from '../StatusIcon.jsx'
 import { EditIcon, BinIcon, BuildingIcon, ActivateIcon } from './entityIcons.jsx'
 import { IconButton } from './IconButton.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
+import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 
 // ONE card shell for every entity list — ideas, setups.
 //
@@ -104,7 +105,7 @@ EntityCard.propTypes = {
  * `onSymbolClick` survives as an OVERRIDE for the callers that already pass one and mean
  * something other than "dock this chart".
  */
-export function SymbolCell({ symbol, onSymbolClick, className = 'idea-card__sym', owned = false, ownedExcept = [] }) {
+export function SymbolCell({ symbol, onSymbolClick, className = 'idea-card__sym', owned = false, ownedExcept = [], logo = false }) {
     const clickable = !!symbol
     const press = e => {
         e.stopPropagation()
@@ -113,10 +114,10 @@ export function SymbolCell({ symbol, onSymbolClick, className = 'idea-card__sym'
     }
     const cell = (
         <span
-            className={clickable ? `${className} sym--chartable` : className}
+            className={[className, clickable && 'sym--chartable', logo && symbol && 'sym--logo'].filter(Boolean).join(' ')}
             onClick={clickable ? press : undefined}
             title={clickable ? `View ${symbol} chart` : undefined}
-        >{symbol || '—'}</span>
+        >{logo && symbol && <CompanyLogo symbol={symbol} size={40} />}{symbol || '—'}</span>
     )
     // `owned`: mark a name that is already the user's — a position, a setup, a holding (2026-10-28). Beside the
     // symbol, not inside it: the badge is not part of the chart click.
@@ -128,6 +129,8 @@ SymbolCell.propTypes = {
     className: PropTypes.string,
     owned: PropTypes.bool,
     ownedExcept: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
+    // The company's logo inside the cell (Roy, 2026-12-03: the Menu's lists).
+    logo: PropTypes.bool,
 }
 
 /** A titleline pill. `variant` picks the modifier (dir / type / lens …). */

@@ -10,6 +10,7 @@ import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
+import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -159,7 +160,7 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
     if (view.level === 'company') {
         // The client's coverage list, else the read's own (the list may not have loaded yet — the drive of 2026-11-28).
         const cov = coverage.find(c => String(c?.symbol ?? '').toUpperCase() === view.symbol) ?? here.data?.coverage ?? null
-        title = view.symbol
+        title = <span className="fv-title-co"><CompanyLogo symbol={view.symbol} size={60} />{view.symbol}</span>
         meta = cov ? <CoverageMeta coverage={cov} /> : null
         // Edit opens the analyst IN the chat column — the one this panel covers — so it closes the panel first.
         const edit = onEditCoverage && (c => { closePanel(); onEditCoverage(c) })
@@ -416,7 +417,7 @@ function CoveredList({ book, onRetry, onPick }) {
                 return (
                     <li key={`${r.book}:${r.symbol}`}>
                         <button type="button" className="fm-co fm-co--covered fv-row fv-row--odds" onClick={() => onPick(r.symbol)} title={from.title}>
-                            <span className="fm-co__sym">{r.symbol}</span><OwnedBadge symbol={r.symbol} />
+                            <span className="fm-co__sym"><CompanyLogo symbol={r.symbol} size={44} />{r.symbol}</span><OwnedBadge symbol={r.symbol} />
                             <span className="fm-co__name">{r.name ?? r.industry ?? ''}</span>
                             <span className="fm-co__cov">{[ratingText(r), BOOK_LABEL[r.book]].filter(Boolean).join(' · ')}</span>
                             <Odds f={r.forecast} />
@@ -453,7 +454,7 @@ function BookList({ lists, book, onRetry, onPick }) {
                 return (
                     <li key={r.symbol}>
                         <button type="button" className="fm-co fm-co--covered fv-row fv-row--odds" onClick={() => onPick(r.symbol)} title={t?.title ?? 'Open'}>
-                            <span className="fm-co__sym">{r.symbol}</span>
+                            <span className="fm-co__sym"><CompanyLogo symbol={r.symbol} size={44} />{r.symbol}</span>
                             <span className="fm-co__name">{r.name ?? r.industry ?? ''}</span>
                             <Odds f={r.forecast} />
                             <span className="fm-co__cap" title="The analyst's price target against the last close">{upsideText(r) ? `${upsideText(r)} to target` : ''}</span>
@@ -537,7 +538,7 @@ function IndustryStory({ story, win, onRetry, onPick }) {
                         {s.companies.map(c => (
                             <li key={c.symbol}>
                                 <button type="button" className="fm-co fm-co--covered" onClick={() => onPick(c.symbol)} title="Open">
-                                    <span className="fm-co__sym">{c.symbol}</span><OwnedBadge symbol={c.symbol} />
+                                    <span className="fm-co__sym"><CompanyLogo symbol={c.symbol} size={44} />{c.symbol}</span><OwnedBadge symbol={c.symbol} />
                                     <span className="fm-co__name">{c.name ?? ''}</span>
                                     <span className="fm-co__cap">{capText(c.market_cap)}</span>
                                     <span className="fm-co__cov">{/* Its own odds, called or not (Roy, 2026-11-29: "I don't see the odds when below 60%"). */}{c.call?.[win] ? callText(c.call[win]) : ''}</span>

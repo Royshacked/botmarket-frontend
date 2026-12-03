@@ -1,0 +1,43 @@
+// A company's logo (CompanyLogo.jsx): a small rounded square beside the ticker.
+.company-logo {
+    --logo-size: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--logo-size);
+    height: var(--logo-size);
+    border-radius: calc(var(--logo-size) * .24);
+    overflow: hidden;
+    vertical-align: middle;
+    box-sizing: border-box;
+
+    img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    // Until it is read: nothing drawn, the space kept (no jump when it lands).
+    &--loading img { opacity: 0; }
+    // A mark on transparency gets a tile it reads on, whatever the theme.
+    &--dark  { background: #1c1c1e; padding: calc(var(--logo-size) * .12); }
+    &--light { background: #f4f4f2; padding: calc(var(--logo-size) * .12); }
+    // No logo: the ticker's first letter.
+    &--letter {
+        background: var(--tint-soft, rgba(255, 255, 255, .06));
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+        font-size: calc(var(--logo-size) * .55);
+        font-weight: 700;
+        line-height: 1;
+    }
+}
+
+// ── Where it sits ──
+// A ticker cell with its logo (SymbolCell `logo`): the logo, then the ticker; the Menu's fixed ticker column widens by the
+// logo and its gap (Floor.scss $sym-w is 58 px).
+.sym--logo { display: inline-flex; align-items: center; gap: 8px; }
+.floor-row__sym.sym--logo { width: 104px; }
+// The company page's title.
+.fv-title-co { display: inline-flex; align-items: center; gap: 8px; }
+// Axl's chat: the buttons and chips that name a company.
+.portfolio-panel__review-btn:has(.company-logo) { display: inline-flex; align-items: center; gap: 10px; }
+.portfolio-panel__ticker-chip .company-logo { margin-right: 8px; }

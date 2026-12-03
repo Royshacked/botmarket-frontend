@@ -1596,8 +1596,8 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 
 .fm-co {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr) 64px auto;
-    align-items: baseline;
+    grid-template-columns: 116px minmax(0, 1fr) 64px auto;   // 64 → 116 with the logo (2026-12-03)
+    align-items: center;   // baseline until the logo: it sat high
     gap: 10px;
     width: 100%;
     margin: 0;
@@ -1613,7 +1613,7 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
     &--covered { cursor: pointer; color: var(--text-primary); }
     &--covered:hover { background: var(--bg-hover); }
 
-    &__sym  { font-family: var(--font-mono); font-weight: 400; }   // regular: see .floor-row__sym
+    &__sym  { font-family: var(--font-mono); font-weight: 400; display: inline-flex; align-items: center; gap: 9px; }   // regular: see .floor-row__sym; the logo first
     &__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &__cap  { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); text-align: right; }
     &__cov  { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
@@ -1622,7 +1622,7 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 
 // ── THE FORECAST VIEW (ForecastViewPanel; forecast-view.md §2, 2026-11-28) — the map's tiles and lists, plus prose ──
 // A list row with the network's odds (2026-11-29): symbol · name · (rating) · odds · upside to target · (timing).
-.fm-co.fv-row--odds { grid-template-columns: 64px minmax(0, 1fr) auto auto auto; }
+.fm-co.fv-row--odds { grid-template-columns: 116px minmax(0, 1fr) auto auto auto; }
 .fv-odds {
     font-family: var(--font-mono); font-size: 11px; white-space: nowrap; color: var(--text-secondary);
     &--win  { color: var(--color-long); }

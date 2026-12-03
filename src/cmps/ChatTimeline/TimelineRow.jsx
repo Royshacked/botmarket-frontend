@@ -8,6 +8,7 @@ import { ShowOffer } from './ShowOffer.jsx'
 import { speakerOf } from '../AxlHub/agentMeta.jsx'
 import { openEntityPopup } from '../EntityCard/entityPopup.js'
 import { answeredLines } from './questionCard.utils.js'
+import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 
 // One row of the unified chat's timeline, by kind (plan phase 7, 7c). Every agent speaks in it; the speaker
 // tag marks where the voice changes. What a row's buttons do is the app's existing doorways — the session's
@@ -39,7 +40,7 @@ function ChartOffer({ chart, agent }) {
     return (
         <div className="portfolio-panel__action-bubble">
             <button type="button" className="portfolio-panel__review-btn" onClick={() => openChart({ ticker: chart.ticker, timeframe: chart.timeframe, source: agent })}>
-                Chart {chart.ticker}{chart.timeframe ? ` · ${chart.timeframe}` : ''}
+                <CompanyLogo symbol={chart.ticker} size={40} />Chart {chart.ticker}{chart.timeframe ? ` · ${chart.timeframe}` : ''}
             </button>
         </div>
     )

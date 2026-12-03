@@ -7,6 +7,7 @@ import { ChatChart } from './ChatChart.jsx'
 // namespace (every agent panel already renders into it). Imported here so this
 // component's styling is explicit rather than relying on whichever panel loaded first.
 import './PortfolioPanel/PortfolioPanel.scss'
+import { CompanyLogo } from './CompanyLogo/CompanyLogo.jsx'
 
 /**
  * One assistant/user/phase message row, shared by every agent panel (Atlas, Argus,
@@ -91,13 +92,13 @@ function TickerChip({ symbol, hint = null, onSelect = null }) {
     if (!onSelect) {
         return (
             <span className="portfolio-panel__ticker-chip portfolio-panel__ticker-chip--static">
-                {symbol}
+                <CompanyLogo symbol={symbol} size={36} />{symbol}
             </span>
         )
     }
     return (
         <button className="portfolio-panel__ticker-chip" onClick={() => onSelect(symbol)}>
-            {symbol}
+            <CompanyLogo symbol={symbol} size={36} />{symbol}
             {hint && <span className="portfolio-panel__ticker-chip-hint">{hint}</span>}
         </button>
     )

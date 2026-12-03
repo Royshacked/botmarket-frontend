@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
 import { resolveForEdit } from '../../services/entityResolve.js'
 import { openEntityPopup } from '../EntityCard/entityPopup.js'
+import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 
 // What each kind is called in a sentence. A `setup` is a setup to the user too.
 const SHOW_NOUN = { setup: 'setup' }
@@ -50,7 +51,7 @@ export function ShowOffer({ show, onOpenTicket, onOpenView }) {
         return (
             <div className="portfolio-panel__action-bubble">
                 <button type="button" className="portfolio-panel__review-btn portfolio-panel__review-btn--update" onClick={() => onOpenTicket?.(ref ?? null)}>
-                    Open the order ticket{ref ? ` for ${ref}` : ''}
+                    {ref && <CompanyLogo symbol={ref} size={40} />}Open the order ticket{ref ? ` for ${ref}` : ''}
                 </button>
             </div>
         )
@@ -59,7 +60,7 @@ export function ShowOffer({ show, onOpenTicket, onOpenView }) {
         return (
             <div className="portfolio-panel__action-bubble">
                 <button type="button" className="portfolio-panel__review-btn portfolio-panel__review-btn--update" onClick={() => onOpenView?.(kind, ref ?? null)}>
-                    {VIEW_LABELS[kind]}{kind === 'heatmap' && ref ? ` on ${ref}` : ''}
+                    {kind === 'heatmap' && ref && <CompanyLogo symbol={ref} size={40} />}{VIEW_LABELS[kind]}{kind === 'heatmap' && ref ? ` on ${ref}` : ''}
                 </button>
             </div>
         )
@@ -69,7 +70,7 @@ export function ShowOffer({ show, onOpenTicket, onOpenView }) {
     return (
         <div className="portfolio-panel__action-bubble">
             <button type="button" className="portfolio-panel__review-btn portfolio-panel__review-btn--update" onClick={() => openEntityPopup(kind, entity)}>
-                Open the {name ? `${name} ` : ''}{SHOW_NOUN[kind] ?? 'item'}
+                {name && <CompanyLogo symbol={name} size={40} />}Open the {name ? `${name} ` : ''}{SHOW_NOUN[kind] ?? 'item'}
             </button>
         </div>
     )
