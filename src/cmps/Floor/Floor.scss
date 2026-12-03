@@ -62,7 +62,9 @@ $desk-h: rem(36px);
     gap: rem(8px);
     height: $header-h;
     padding: 0 rem(12px);
-    background: var(--bg-wash-surface);
+    // The chat header's own colour (Roy, 2026-12-03: "the right and left column headers are brighter than the middle
+    // column — make them the same"): the three column headings read as one bar.
+    background: var(--bg-wash);
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
 
@@ -718,9 +720,9 @@ $desk-h: rem(36px);
                 opacity     .16s ease,
                 border-color .2s ease;
 
-    // No header fill. The --bg-wash-surface belongs to real column headings (.floor-sec, the chat
-    // panel); wearing it here made four buttons impersonate four headers, and stacked them into a
-    // block of chrome above the one list you actually opened. Plain column background, hover only.
+    // No header fill. Wearing a heading's fill here made four buttons impersonate four headers, and
+    // stacked them into a block of chrome above the one list you actually opened. Plain column
+    // background, hover only.
     &__head {
         width: 100%;
         display: flex;
