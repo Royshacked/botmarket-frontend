@@ -15,7 +15,7 @@
     inset: var(--header-h) 0 0 0;
     z-index: -1;
     pointer-events: none;
-    background: url('/backdrops/axl-desk.webp') no-repeat;
+    background: var(--axl-bd-img) no-repeat;
     background-size: var(--axl-bd-size) auto;
     opacity: var(--axl-bd-o);
     transition: opacity .6s ease;
@@ -31,9 +31,19 @@ $axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgb
     --axl-bd-left: 0px;
     --axl-bd-right: 0px;
     // The photo across the whole workspace, never shorter than it (the header is ~108 px; the photo is 3:2).
-    --axl-bd-size: max(100cqw, calc((100vh - 108px - var(--header-h)) * 1.5));
+    // The picture, its width : height, and where a phone's crop centres (the desk 3:2, its middle).
+    --axl-bd-img: url('/backdrops/axl-desk.webp');
+    --axl-bd-ratio: 1.5;
+    --axl-bd-phone-x: 50%;
+    --axl-bd-size: max(100cqw, calc((100vh - 108px - var(--header-h)) * var(--axl-bd-ratio)));
     --axl-bd-o: .07;
     &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .14; }
+}
+// CALM IN THE STORM (Roy's picture, 2026-12-03): 16:9; on a phone the crop keeps the man and his laptop (left of centre).
+.workspace:has(.chat-timeline--bd-storm) {
+    --axl-bd-img: url('/backdrops/axl-storm.webp');
+    --axl-bd-ratio: 1.778;
+    --axl-bd-phone-x: 30%;
 }
 [data-theme="white"] .workspace:has(.chat-timeline--backdrop) {
     --axl-bd-o: .08;
@@ -48,6 +58,11 @@ $axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgb
 .chat-timeline--backdrop {
     isolation: isolate;
     &::before { @extend %axl-bd-slice; background-position: calc(-1 * var(--axl-bd-left)) center; }
+}
+// A phone (the chat alone): the photo COVERS the chat, centred — the desktop's slice showed only its left third (the laptop's
+// corner) and left a black strip under it (Roy, 2026-12-03: "in mobile the img is cut").
+@media (max-width: 767px) {
+    .chat-timeline--backdrop::before { background-size: cover; background-position: var(--axl-bd-phone-x) 50%; }
 }
 // The Menu: the photo's left edge, fading in toward the chat.
 .workspace:has(.chat-timeline--backdrop) .floor-lists {

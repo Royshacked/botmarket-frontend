@@ -18,5 +18,7 @@ export const AXL_BACKDROP = true
  */
 export function backdropClass({ scope = 'main', empty = false, choice = 'desk' } = {}, on = AXL_BACKDROP) {
     if (!on || choice === 'none' || scope !== 'main') return ''
-    return `chat-timeline--backdrop${empty ? ' is-empty' : ''}`
+    // The picture by its own class (axlBackdrop.scss picks the file): the desk unless the user chose another.
+    const pic = choice === 'storm' ? ' chat-timeline--bd-storm' : ''
+    return `chat-timeline--backdrop${pic}${empty ? ' is-empty' : ''}`
 }

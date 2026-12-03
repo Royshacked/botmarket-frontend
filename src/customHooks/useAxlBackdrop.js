@@ -14,6 +14,9 @@ const EVT = 'axl-backdrop-change'
 /** The choices, in the order the select shows them. `none` shows the plain chat. */
 export const BACKDROPS = Object.freeze([
     { id: 'desk', label: 'Desk photo' },
+    // Roy's own picture (2026-12-03: "Axl is the father of peace … trading stable and relaxed, not a roller coaster"):
+    // a man at his laptop on a rock, calm, the storm breaking around him.
+    { id: 'storm', label: 'Calm in the storm' },
     { id: 'none', label: 'None' },
 ])
 export const BACKDROP_DEFAULT = 'desk'

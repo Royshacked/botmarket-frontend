@@ -13,10 +13,14 @@ test('backdropClass: the main chat, empty or not; another scope never; switched 
     assert.equal(backdropClass({ scope: 'main', empty: true }, false), '')
     assert.equal(backdropClass({ scope: 'main', empty: true, choice: 'none' }, true), '', "the user chose None")
     assert.equal(backdropClass({ scope: 'main', empty: true, choice: 'desk' }, true), 'chat-timeline--backdrop is-empty')
+    assert.equal(backdropClass({ scope: 'main', empty: false, choice: 'storm' }, true), 'chat-timeline--backdrop chat-timeline--bd-storm', 'calm in the storm')
 })
 
 test('the backdrop photo and its credit are there', () => {
     const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../public/backdrops')
     assert.ok(fs.statSync(path.join(dir, 'axl-desk.webp')).size > 10_000)
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'credits.json'), 'utf8'))['axl-desk'].source, 'pixabay')
+    assert.ok(fs.statSync(path.join(dir, 'axl-storm.webp')).size > 10_000)
+    const credits = JSON.parse(fs.readFileSync(path.join(dir, 'credits.json'), 'utf8'))
+    assert.equal(credits['axl-desk'].source, 'pixabay')
+    assert.equal(credits['axl-storm'].source, 'roy')
 })
