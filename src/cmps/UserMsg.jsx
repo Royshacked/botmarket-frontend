@@ -14,7 +14,7 @@ const PLAIN = {
 }
 
 /** What a toast shows → `{ avatar, avatarCls, who, body }`. Pure. */
-export function toastParts(msg) {
+function toastParts(msg) {
 	if (msg?.preview) {
 		const { who, body, agentKey, hue } = msg.preview
 		return {

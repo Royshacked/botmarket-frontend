@@ -84,3 +84,10 @@ test('sectorsByNote: a flagged sector first, then the largest chance of a large 
     const rows = [{ code: 'a', tail: { near: { up: 0.1, down: 0 } } }, { code: 'b', tail: { far: { up: 0, down: 0.5 } } }, { code: 'c', flags: [{ kind: 'crisis' }], tail: {} }]
     assert.deepEqual(sectorsByNote(rows).map(r => r.code), ['c', 'b', 'a'])
 })
+
+test("pathMeta: a story's path in one line — its chance, size, timing and date; what is missing left out", async () => {
+    const { pathMeta } = await import('./forecastView.utils.js')
+    assert.equal(pathMeta({ p: 0.553, size: 'large', window: 'far', decided_by: '2027-06-30' }), '55% likely · a large move · 6–24 months out · decided by 2027-06-30')
+    assert.equal(pathMeta({ p: 0.3, size: 'small', window: 'near' }), '30% likely · a small move · within 6 months')
+    assert.equal(pathMeta({}), '— likely')
+})

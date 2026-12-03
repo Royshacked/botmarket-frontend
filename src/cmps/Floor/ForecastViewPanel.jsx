@@ -8,7 +8,7 @@ import { CoverageActions } from '../Radar/CoverageActions.jsx'
 import { CoverageDetail, CoverageMeta } from './CoverageDetail.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
-import { WINDOWS, pct, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
+import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -548,6 +548,54 @@ function IndustryStory({ story, win, onRetry, onPick }) {
 }
 IndustryStory.propTypes = { story: PropTypes.object.isRequired, win: PropTypes.string.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
+/**
+ * THE STORY of a company as the network tells it (backend forecast.companyStory `story`; forecast-view.md §2b — Roy,
+ * 2026-12-03: "what can develop for the good and what can develop for the bad"): the week's written paragraph, then what
+ * could lift it and what could sink it — each answer with its chance, size, timing, date and why — and the open questions.
+ * Shown only on the company's own page (a row's click).
+ */
+function StoryOf({ story, symbol }) {
+    const line = (l) => (
+        <li key={`${l.node_id}|${l.answer}`}>
+            <span className="fv-q">{l.answer}</span> — {l.question}
+            {l.under && <span className="fv-dim"> ({l.under})</span>}
+            <br /><span className="fv-dim">{pathMeta(l)}</span>
+            {l.why && <><br />{l.why}</>}
+            {l.watch && <><br /><span className="fv-dim">Watch: {l.watch}</span></>}
+        </li>
+    )
+    const side = (head, lines, cls, none) => (
+        <Section head={head}>
+            {lines?.length ? <ul className={`fv-list ${cls}`}>{lines.map(line)}</ul> : <p className="fm-note">{none}</p>}
+        </Section>
+    )
+    return (
+        <>
+            <Section head="The story">
+                {story.text
+                    ? <><p className="fv-call">{story.text}</p>{story.written_on && <p className="fv-dim">Written {story.written_on} from the network’s questions.</p>}</>
+                    : <p className="fm-note">The written story comes with the network’s next weekly read of {symbol}.</p>}
+                {story.about?.[0]?.exposure && <p className="fv-dim">How the network reads it: {story.about[0].exposure}</p>}
+            </Section>
+            {side('What could lift it', story.up, 'fv-story-up', `Nothing the network asks would lift ${symbol} yet.`)}
+            {side('What could sink it', story.down, 'fv-story-down', `Nothing the network asks would sink ${symbol} yet.`)}
+            {story.questions?.length > 0 && (
+                <Section head="The open questions">
+                    <ul className="fv-list">
+                        {story.questions.map(q => (
+                            <li key={q.node_id}>
+                                <span className="fv-q">{q.question}</span>
+                                <br /><span className="fv-dim">{q.options.map(o => `${o.label} ${pct(o.p)}`).join(' · ')}{q.decided_by ? ` · decided by ${q.decided_by}` : ''}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </Section>
+            )}
+        </>
+    )
+}
+StoryOf.propTypes = { story: PropTypes.object.isRequired, symbol: PropTypes.string.isRequired }
+
 function CompanyStory({ story, coverage, list = null, onRetry, onBuild = null, buildLabel = null }) {
     const s = story.data
     // The analyst's thesis is the client's (already loaded): it shows at once, whatever the forecast's read is doing.
@@ -561,6 +609,7 @@ function CompanyStory({ story, coverage, list = null, onRetry, onBuild = null, b
     return (
         <div className="fm-industry">
             <Section head="The forecast">{forecast}</Section>
+            {s?.story && <StoryOf story={s.story} symbol={s.symbol} />}
             {list && (
                 <Section head={list.book === 'swing' ? 'On the Swing list' : 'On the Long term list'}>
                     <p className="fv-call">{t ? t.line : 'No timing read yet.'}</p>

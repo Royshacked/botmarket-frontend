@@ -1632,6 +1632,9 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     &__label { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .6px; margin-right: 6px; }
     p.fv-story__label { margin: 0 0 4px; }
 }
+// A company's story (forecast-view.md §2b): what could lift it / sink it — each answer's name in the side's colour.
+.fv-story-up .fv-q { color: var(--color-long); }
+.fv-story-down .fv-q { color: var(--color-short); }
 .fv-names {
     list-style: none;
     margin: 4px 0 8px;

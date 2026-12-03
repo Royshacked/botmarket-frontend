@@ -14,6 +14,18 @@ export function pct(p) {
     return typeof p === 'number' && Number.isFinite(p) ? `${Math.round(p * 100)}%` : '—'
 }
 
+const SIZE_WORD = Object.freeze({ small: 'a small move', medium: 'a medium move', large: 'a large move' })
+const WHEN_WORD = Object.freeze({ near: 'within 6 months', far: '6–24 months out', later: 'later' })
+
+/**
+ * A company story's path in one line of facts (backend companyStory.companyPaths; forecast-view.md §2b):
+ * "55% · a small move · within 6 months · decided by 2027-03-05". Pure.
+ */
+export function pathMeta(l) {
+    return [`${pct(l?.p)} likely`, SIZE_WORD[l?.size] ?? null, WHEN_WORD[l?.window] ?? null, l?.decided_by ? `decided by ${l.decided_by}` : null]
+        .filter(Boolean).join(' · ')
+}
+
 /**
  * A tile's colour class from its window's heat (win − lose over the open questions, −1…1): `up-1…4`, `down-1…4`,
  * `flat`, or `none` without a score. Pure.

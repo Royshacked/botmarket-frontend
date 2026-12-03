@@ -320,6 +320,37 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(forecastService.getIndustry).toHaveBeenCalledTimes(1)
     })
 
+    it("a company's STORY (Roy, 2026-12-03): the week's paragraph, what could lift it and sink it with chance, size, timing, why — and its open questions", async () => {
+        const up = { node_id: 'm1', question: 'Does the US fund a quantum program above $2B?', answer: 'Yes', p: 0.4, size: 'large', window: 'far', why: 'federal money flows to small quantum firms', watch: null, decided_by: '2027-06-30', under: null, source: 'network' }
+        const down = { node_id: 'c2', question: 'Does QUBT raise equity above $100M?', answer: 'Yes', p: 0.3, size: 'medium', window: 'near', why: 'dilution', watch: 'an S-3 filing', decided_by: '2027-06-30', under: 'if "Does the US fund a quantum program above $2B?" → No', source: 'company' }
+        const story = { text: 'QUBT is a small quantum firm.', written_on: '2026-12-01', about: [{ part: 'co:QUBT', exposure: 'its own story' }], up: [up], down: [down],
+            questions: [{ node_id: 'c2', question: 'Does QUBT raise equity above $100M?', decided_by: '2027-06-30', options: [{ label: 'Yes', p: 0.3 }, { label: 'No', p: 0.7 }] }] }
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story })
+        await open({ focus: { symbol: 'qubt' } })
+        const p = panel()
+        expect(within(p).getByText('The story')).toBeTruthy()
+        expect(within(p).getByText('QUBT is a small quantum firm.')).toBeTruthy()
+        expect(within(p).getByText('How the network reads it: its own story')).toBeTruthy()
+        expect(within(p).getByText('What could lift it')).toBeTruthy()
+        expect(within(p).getByText('40% likely · a large move · 6–24 months out · decided by 2027-06-30')).toBeTruthy()
+        expect(within(p).getByText(/federal money flows to small quantum firms/)).toBeTruthy()
+        expect(within(p).getByText('What could sink it')).toBeTruthy()
+        expect(within(p).getByText(/\(if "Does the US fund a quantum program above \$2B\?" → No\)/)).toBeTruthy()
+        expect(within(p).getByText('Watch: an S-3 filing')).toBeTruthy()
+        expect(within(p).getByText('The open questions')).toBeTruthy()
+        expect(within(p).getByText('Yes 30% · No 70% · decided by 2027-06-30')).toBeTruthy()
+    })
+
+    it("a company's story with no written text yet (a new part): said, the lists still show, an empty side said plainly", async () => {
+        const story = { text: null, written_on: null, about: [], up: [], questions: [],
+            down: [{ node_id: 'c2', question: 'Does QUBT raise equity above $100M?', answer: 'Yes', p: 0.3, size: 'medium', window: 'near', why: 'dilution', decided_by: '2027-06-30' }] }
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story })
+        await open({ focus: { symbol: 'qubt' } })
+        expect(within(panel()).getByText(/The written story comes with the network’s next weekly read of QUBT/)).toBeTruthy()
+        expect(within(panel()).getByText('Nothing the network asks would lift QUBT yet.')).toBeTruthy()
+        expect(within(panel()).getByText('30% likely · a medium move · within 6 months · decided by 2027-06-30')).toBeTruthy()
+    })
+
     it('a card\'s focus opens straight on a company; with no forecast on it the analyst\'s thesis still shows', async () => {
         forecastService.getCompany.mockRejectedValueOnce(new Error('404'))
         await open({ focus: { symbol: 'jpm' } })
