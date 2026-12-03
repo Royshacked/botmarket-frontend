@@ -9,10 +9,12 @@ const { collectPreferences, applyPreferences } = await import('../services/prefe
 beforeEach(() => { localStorage.clear() })
 
 describe('useAxlBackdrop', () => {
-    it('defaults to the desk photo; an unknown stored value is the default', () => {
+    it('defaults to Calm in the storm; an unknown stored value — the removed desk too — is the default', () => {
         expect(readBackdrop()).toBe(BACKDROP_DEFAULT)
         localStorage.setItem(BACKDROP_KEY, 'beach')
-        expect(readBackdrop()).toBe('desk')
+        expect(readBackdrop()).toBe('storm')
+        localStorage.setItem(BACKDROP_KEY, 'desk')
+        expect(readBackdrop()).toBe('storm')
     })
 
     it('a choice is stored, reaches every open chat at once, and syncs with the account preferences', () => {
@@ -26,7 +28,7 @@ describe('useAxlBackdrop', () => {
 
     it("the account's choice, applied at login, reaches an open chat without a reload", () => {
         const a = renderHook(() => useAxlBackdrop())
-        expect(a.result.current.backdrop).toBe('desk')
+        expect(a.result.current.backdrop).toBe('storm')
         act(() => applyPreferences({ axlBackdrop: 'none' }))
         expect(a.result.current.backdrop).toBe('none')
     })

@@ -1,6 +1,6 @@
 // AXL'S BACKDROP — the whole of its styling (Roy, 2026-12-03; the switch and how to remove it: axlBackdrop.js).
 //
-// ONE PHOTO across the workspace below the columns' header row: at full strength over the chat column, fading out across the Menu and
+// ONE PICTURE across the workspace below the columns' header row: at full strength over the chat column, fading out across the Menu and
 // Info columns, the fade starting at their borders with the chat (Roy: "the fade should start at the border of the
 // columns"). Each column paints its own SLICE of the same photo, sized to the whole workspace (container units) and offset
 // by where the column starts, so the three read as one picture — and every column keeps its own background and content
@@ -30,20 +30,14 @@ $axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgb
     // Where the chat column starts and how wide the Info column is — the slices' offsets (the layouts in RootCmp.scss).
     --axl-bd-left: 0px;
     --axl-bd-right: 0px;
-    // The photo across the whole workspace, never shorter than it (the header is ~108 px; the photo is 3:2).
-    // The picture, its width : height, and where a phone's crop centres (the desk 3:2, its middle).
-    --axl-bd-img: url('/backdrops/axl-desk.webp');
-    --axl-bd-ratio: 1.5;
-    --axl-bd-phone-x: 50%;
-    --axl-bd-size: max(100cqw, calc((100vh - 108px - var(--header-h)) * var(--axl-bd-ratio)));
-    --axl-bd-o: .07;
-    &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .14; }
-}
-// CALM IN THE STORM (Roy's picture, 2026-12-03): 16:9; on a phone the crop keeps the man and his laptop (left of centre).
-.workspace:has(.chat-timeline--bd-storm) {
+    // The picture across the whole workspace, never shorter than it (the header is ~108 px): "Calm in the storm", 16:9; on a
+    // phone the crop keeps the man and his laptop (left of centre).
     --axl-bd-img: url('/backdrops/axl-storm.webp');
     --axl-bd-ratio: 1.778;
     --axl-bd-phone-x: 30%;
+    --axl-bd-size: max(100cqw, calc((100vh - 108px - var(--header-h)) * var(--axl-bd-ratio)));
+    --axl-bd-o: .07;
+    &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .14; }
 }
 [data-theme="white"] .workspace:has(.chat-timeline--backdrop) {
     --axl-bd-o: .08;
