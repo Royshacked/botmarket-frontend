@@ -90,6 +90,11 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(banks.className).toMatch(/fm-tile--up-3/)
         expect(within(banks).getByText('W')).toBeTruthy()
         expect(panel().querySelector('[data-code="60101010"]').className).toMatch(/fm-tile--down-4/)
+        // THE PHOTOS (Roy, 2026-12-03): a tile whose code has one carries it under its heat colour; one without stays plain.
+        const reits = panel().querySelector('[data-code="60101010"]')
+        expect(reits.className).toMatch(/fm-tile--photo/)
+        expect(reits.style.getPropertyValue('--fm-photo')).toBe('url(/heatmap/60101010.webp)')
+        expect(panel().querySelector('[data-code="40101010"]').className).not.toMatch(/fm-tile--photo/)
         expect(within(panel().querySelector('[data-code="T_q"]')).queryByText('W')).toBeNull()
         fireEvent.click(within(panel()).getByRole('button', { name: 'Far' }))
         expect(within(panel().querySelector('[data-code="T_q"]')).getByText('W')).toBeTruthy()

@@ -9,6 +9,7 @@ import { CoverageDetail, CoverageMeta } from './CoverageDetail.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
+import { heatmapPhoto } from './heatmapPhotos.js'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -504,8 +505,11 @@ IndexCard.propTypes = { row: PropTypes.object.isRequired, label: PropTypes.strin
 function Tile({ row, win, onPick, whole = false }) {
     const w = row[win]
     const badge = callBadge(w)
+    // Its industry's photo under the heat colour (forecast-view.md §8e; the colour stays as it is).
+    const photo = heatmapPhoto(row.code)
     return (
-        <button type="button" className={`fm-tile fm-tile--${heatClass(w)}${whole ? ' fm-tile--whole' : ''}`} onClick={() => onPick(row.code)} data-code={row.code}
+        <button type="button" className={`fm-tile fm-tile--${heatClass(w)}${whole ? ' fm-tile--whole' : ''}${photo ? ' fm-tile--photo' : ''}`} onClick={() => onPick(row.code)} data-code={row.code}
+            style={photo ? { '--fm-photo': `url(${photo})` } : undefined}
             title={`${row.name}\n${callText(w)}`}>
             <span className="fm-tile__name">{row.name}</span>
             <span className="fm-tile__foot"><span className="fm-tile__move">{w ? `${pct((w.lean ?? w).p_win)} / ${pct((w.lean ?? w).p_lose)}` : '—'}</span></span>

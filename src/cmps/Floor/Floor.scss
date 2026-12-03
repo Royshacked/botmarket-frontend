@@ -1461,7 +1461,7 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     justify-content: space-between;
     gap: 4px;
     min-width: 0;
-    min-height: 58px;
+    min-height: 64px;   // 58 → 64 with the photos (Roy, 2026-12-03): room for the picture between the name and the numbers
     margin: 0;
     padding: 5px 7px;
     border: 1px solid var(--border);
@@ -1480,6 +1480,26 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
         &--down-#{$n} { background: color-mix(in srgb, var(--color-short) #{$p}, transparent); }
     }
     &--none { color: var(--text-dim); border-style: dashed; }
+
+    // THE INDUSTRY'S PHOTO (Roy, 2026-12-03; forecast-view.md §8e): greyscale at 45% between the tile's heat colour and its
+    // text, so the green / red stay exactly as they are; the name and the numbers brighter, with a shadow to read on it.
+    &--photo {
+        isolation: isolate;
+        overflow: hidden;
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background: var(--fm-photo) center / cover no-repeat;
+            filter: grayscale(1) contrast(1.05);
+            opacity: .45;
+            pointer-events: none;
+        }
+    }
+    &--photo &__name, &--photo &__move { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 2px rgba(0, 0, 0, .95); }
+    &--photo &__name { font-weight: 500; }
+    &--photo.fm-tile--none { color: #fff; }
 
     // The hype flag: a striped edge, read without a legend once it has been seen.
     &--hype {
@@ -1797,3 +1817,12 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     > summary::before { content: '▸ '; }
     &[open] > summary::before { content: '▾ '; }
 }
+
+// The heat map's photo tiles on the WHITE theme (forecast-view.md §8e): the text dark with a light halo — white text on a
+// light tile would vanish.
+[data-theme="white"] .fm-tile--photo .fm-tile__name,
+[data-theme="white"] .fm-tile--photo .fm-tile__move {
+    color: #000;
+    text-shadow: 0 1px 3px rgba(255, 255, 255, .95), 0 0 2px rgba(255, 255, 255, .95);
+}
+[data-theme="white"] .fm-tile--photo.fm-tile--none { color: #000; }
