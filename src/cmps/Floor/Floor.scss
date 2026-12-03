@@ -1452,9 +1452,19 @@ $desk-h: rem(36px);
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
     gap: 4px;
 }
+// The Forecast view's heat map: bigger cards (Roy, 2026-12-03: "make the cards bigger"), the themes row with it; .fm-grid
+// elsewhere keeps its size.
+.fv-view .fm-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 6px;
+    .fm-tile { min-height: 86px; padding: 7px 9px; }
+    .fm-tile__name { font-size: 13px; }
+    .fm-tile__move { font-size: 12px; }
+}
 
-// Shades of the long/short colours over the panel's own background, so both themes work.
-$fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
+// Shades of the long/short colours over the panel's own background, so both themes work. Stronger since 2026-12-03 (Roy:
+// "make the industry imgs fainter and the color stronger"; was 14 / 26 / 40 / 56).
+$fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 
 .fm-tile {
     position: relative;
@@ -1483,8 +1493,9 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
     }
     &--none { color: var(--text-dim); border-style: dashed; }
 
-    // THE INDUSTRY'S PHOTO (Roy, 2026-12-03; forecast-view.md §8e): greyscale at 45% between the tile's heat colour and its
-    // text, so the green / red stay exactly as they are; the name and the numbers brighter, with a shadow to read on it.
+    // THE INDUSTRY'S PHOTO (Roy, 2026-12-03; forecast-view.md §8e): greyscale at 25% between the tile's heat colour and its
+    // text (45% until Roy, the same day: "make the industry imgs fainter and the color stronger"), so the green / red read
+    // first; the name and the numbers brighter, with a shadow to read on it.
     &--photo {
         isolation: isolate;
         overflow: hidden;
@@ -1495,7 +1506,7 @@ $fm-steps: (1: 14%, 2: 26%, 3: 40%, 4: 56%);
             z-index: -1;
             background: var(--fm-photo) center / cover no-repeat;
             filter: grayscale(1) contrast(1.05);
-            opacity: .45;
+            opacity: .25;
             pointer-events: none;
         }
     }
