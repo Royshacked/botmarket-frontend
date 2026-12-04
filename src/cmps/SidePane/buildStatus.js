@@ -22,6 +22,21 @@ export function openBuilds(agentState) {
     return GUARDED.filter(a => openBuildOf(agentState, a))
 }
 
+/**
+ * The trader's unsaved setup built in words (no `build`) on ANOTHER name than `ticker` → its name, else null — M20 holds
+ * for it (Roy, 2026-12-04; the backend's openBuild.draftInTheWay). The same name carries on. Pure.
+ */
+export function draftInTheWay(agentState, agent, ticker) {
+    const s = agentState?.[agent]
+    if (agent !== 'mentor' || s?.build) return null
+    const on = String(s?.draft?.asset ?? '').toUpperCase().trim()
+    const t = String(ticker ?? '').toUpperCase().trim()
+    return on && t && on !== t ? on : null
+}
+
+/** The refusal for a draft in the way — the server's own words. Pure. */
+export const draftOpenNotice = (name) => `Finish the open ${name} setup first — Generate or Discard it`
+
 /** The plain one-liner — the server's own words for `build_open`. Pure. */
 export function buildOpenNotice(agent) {
     return `Finish the open ${WHAT[agent] ?? 'build'} build first — Generate or Dismiss it`

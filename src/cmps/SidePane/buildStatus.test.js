@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildWords, lastStep, buildKeys, buildChanges } from './buildStatus.js'
+import { buildWords, lastStep, buildKeys, buildChanges, draftInTheWay, draftOpenNotice } from './buildStatus.js'
+
+test("the trader's unsaved setup of ANOTHER name is in the way of a hand-off; the same name, a build, another desk are not (Roy, 2026-12-04)", () => {
+    const st = { mentor: { draft: { asset: 'PWR' } } }
+    assert.equal(draftInTheWay(st, 'mentor', 'lly'), 'PWR')
+    assert.equal(draftInTheWay(st, 'mentor', 'PWR'), null)
+    assert.equal(draftInTheWay({ mentor: { draft: { asset: 'PWR' }, build: { id: 'b1' } } }, 'mentor', 'LLY'), null, 'a build is openBuildOf\'s')
+    assert.equal(draftInTheWay({ analyst: { draft: { asset: 'PWR' } } }, 'analyst', 'LLY'), null)
+    assert.equal(draftInTheWay({}, 'mentor', 'LLY'), null)
+    assert.equal(draftOpenNotice('PWR'), 'Finish the open PWR setup first — Generate or Discard it')
+})
 
 // A build in the background, as the screen says it (modes-and-builders.md step 5b).
 

@@ -13,7 +13,7 @@ import { AnalystSurface }    from '../cmps/AnalystSurface/AnalystSurface.jsx'
 import { handoffTurn, mentorHolding } from '../cmps/MentorSurface/mentorSurface.utils.js'
 import { SidePane }          from '../cmps/SidePane/SidePane.jsx'
 import { openSurface, resetSidePane } from '../cmps/SidePane/sidePane.store.js'
-import { openBuildOf } from '../cmps/SidePane/buildStatus.js'
+import { openBuildOf, draftInTheWay, draftOpenNotice } from '../cmps/SidePane/buildStatus.js'
 import { noticeOpenBuild } from '../cmps/SidePane/openBuildNotice.js'
 import { SessionContext }    from '../context/SessionContext.jsx'
 import { useSession }        from '../customHooks/useSession.js'
@@ -293,6 +293,9 @@ export function MainPage() {
         // A doorway onto a builder whose build is OPEN would start a new build over it (M20, Roy 2026-12-02): not sent — said,
         // and the builder's pane shown on the build. (The server refuses a seeded one too: `build_open`.)
         if (openBuildOf(mainSessionRef.current.agentState, agent)) { noticeOpenBuild(agent); return Promise.resolve(false) }
+        // The trader's unsaved setup of ANOTHER name, the same (Roy, 2026-12-04 — the server's draftInTheWay).
+        const inTheWay = extra?.seed ? draftInTheWay(mainSessionRef.current.agentState, agent, extra.seed.ticker) : null
+        if (inTheWay) { noticeOpenBuild(agent, draftOpenNotice(inTheWay)); return Promise.resolve(false) }
         const { accounts, mainAccountId: mainId } = deskAccountsRef.current
         return mainSessionRef.current.send(text, { agent, accounts, mainAccountId: mainId, ...extra })
     }
