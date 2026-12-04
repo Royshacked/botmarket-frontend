@@ -611,7 +611,7 @@ function CompanyStory({ story, coverage, list = null, onRetry, onBuild = null, b
     // client's (already loaded): it shows at once, whatever the forecast's read is doing.
     const hasTrade = Boolean(s && Object.prototype.hasOwnProperty.call(s, 'trade'))
     const thesis = hasTrade
-        ? <Section head="The house’s trade"><HouseTrade trade={s.trade} /></Section>
+        ? <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} /></Section>
         : <Section head="The analyst">{coverage ? <CoverageDetail coverage={coverage} /> : <p className="fm-note">The analyst has no thesis on it.</p>}</Section>
     const t = list ? bookTiming(list) : null
     const forecast = !s

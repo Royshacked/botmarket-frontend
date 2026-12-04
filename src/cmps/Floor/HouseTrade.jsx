@@ -20,7 +20,9 @@ export function HouseTradeMeta({ trade }) {
 }
 HouseTradeMeta.propTypes = { trade: PropTypes.object.isRequired }
 
-export function HouseTrade({ trade }) {
+export function HouseTrade({ trade, unread = false }) {
+    // A read that failed is said as one — never as "has not looked" (CR 2026-12-04).
+    if (!trade && unread) return <p className="fm-note">The house’s trade could not be read just now — try again in a moment.</p>
     if (!trade) return <p className="fm-note">No trade on it yet — the house’s analyst has not looked at this company.</p>
     return (
         <>
@@ -43,4 +45,4 @@ export function HouseTrade({ trade }) {
         </>
     )
 }
-HouseTrade.propTypes = { trade: PropTypes.object }
+HouseTrade.propTypes = { trade: PropTypes.object, unread: PropTypes.bool }

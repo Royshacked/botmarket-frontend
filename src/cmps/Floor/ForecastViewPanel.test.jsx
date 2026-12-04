@@ -395,6 +395,13 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(panel()).queryByText('Net interest income holds up.')).toBeNull()
     })
 
+    it('a trade that could not be READ is said as one — never "has not looked" (CR 2026-12-04)', async () => {
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: null, trade_unread: true })
+        await open({ focus: { symbol: 'JPM' } })
+        expect(within(panel()).getByText(/could not be read just now/)).toBeTruthy()
+        expect(within(panel()).queryByText(/has not looked/)).toBeNull()
+    })
+
     it('a tile shows the numbers its colour is made of (the open questions), not the whole score', async () => {
         forecastService.getForecast.mockResolvedValueOnce({ ...VIEW, industries: [{ ...VIEW.industries[0], near: { ...w(0.38, 0, null), heat: -0.2, lean: { p_win: 0, p_lose: 0.2 } } }] })
         await open()

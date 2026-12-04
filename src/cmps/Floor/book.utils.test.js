@@ -23,6 +23,16 @@ test('where a name came from: the network\'s call (still or no longer), the stra
     assert.match(bookOrigin({ origin: { source: 'pythia', subject: 'Rails', kind: 'industry' } }).title, /industry strategist's call on the industry Rails/)
 })
 
+test("the house's analyst's rows: their origin reads Forecast with his why; his SELL is handed off as a short, his buy as a long", () => {
+    assert.deepEqual(bookOrigin({ origin: { source: 'prometheus', why: 'orders outrun the grid' } }), { text: 'Forecast', title: 'The house’s analyst: orders outrun the grid' })
+    assert.deepEqual(bookOrigin({ origin: { source: 'prometheus' } }), { text: 'Forecast', title: 'The house’s analyst' })
+    const his = (rating) => ({ symbol: 'PWR', rating, origin: { source: 'prometheus' }, price_target: { value: 600 } })
+    assert.equal(bookHandoff(his('sell'), 'swing').direction, 'short')
+    assert.equal(bookHandoff(his('strong_sell'), 'swing').direction, 'short')
+    assert.equal(bookHandoff(his('buy'), 'swing').direction, 'long')
+    assert.equal(bookHandoff({ ...his('sell'), origin: { source: 'network' } }, 'swing').direction, 'long', 'only his verdicts are sides')
+})
+
 test("a book row's timing: Now, or Wait and for what, or Against — everything said in the title and the page's line", () => {
     const wait = bookTiming({ timing: { verdict: 'wait', wait_for: 'a pullback to 41.20', why: 'stretched over its 20-day', wrong_if: 'it runs past 50', week: '2026-11-02' } })
     assert.deepEqual([wait.text, wait.cls, wait.week], ['Wait', 'fv-timing fv-timing--wait', 'week of 2026-11-02'])
