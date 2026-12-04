@@ -370,6 +370,31 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(panel()).getByText('Grid orders outrun supply.')).toBeTruthy()
     })
 
+    // Prometheus as the company layer (backend prometheus-company-layer.md §9.6): the read carries `trade`.
+    const TRADE = { id: 'trd_1', symbol: 'JPM', made_at: '2026-12-04T10:00:00Z', by: 'prometheus', has_trade: true, why: 'Rates hold up its lending margin.', story: 'JPM lends money.',
+        horizons: [{ ends_on: '2027-03-01', verdict: 'buy', conviction: 'medium', pt: 260, implied_pct: 18.2, decided_by: 'its January results', breaks: 'Lending margins shrink.',
+            scenarios: [{ key: 'a', label: 'If lending stays strong, shares could rise', direction: 'up', p: 0.6, price: 280 }, { key: 'b', label: 'If not, they could fall', direction: 'down', p: 0.4, price: 200 }] }] }
+
+    it("the house's trade in the analyst's place: what we would do, the ways it could go with their chance, what proves it wrong — the old coverage not shown", async () => {
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: TRADE, story: { text: 'JPM lends money.', written_on: '2026-12-04', by: 'prometheus', up: [], down: [], questions: [] } })
+        await open({ focus: { symbol: 'JPM' } })
+        const p = panel()
+        expect(within(p).getByText('The house’s trade')).toBeTruthy()
+        expect(within(p).getByText(/Until Mar 1, 2027 — we would buy\. We see the price at about \$260 \(up 18% from today\)\./)).toBeTruthy()
+        expect(within(p).getByText('If lending stays strong, shares could rise — likely (about 60%), about $280')).toBeTruthy()
+        expect(within(p).getByText('What would prove it wrong: Lending margins shrink.')).toBeTruthy()
+        expect(within(p).getByText('Written 2026-12-04 by the house’s analyst.')).toBeTruthy()
+        expect(within(p).queryByText('Net interest income holds up.')).toBeNull()
+        expect(within(p).queryByText('The analyst')).toBeNull()
+    })
+
+    it('with the layer and no trade yet: said plainly, no old thesis', async () => {
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: null })
+        await open({ focus: { symbol: 'JPM' } })
+        expect(within(panel()).getByText(/No trade on it yet/)).toBeTruthy()
+        expect(within(panel()).queryByText('Net interest income holds up.')).toBeNull()
+    })
+
     it('a tile shows the numbers its colour is made of (the open questions), not the whole score', async () => {
         forecastService.getForecast.mockResolvedValueOnce({ ...VIEW, industries: [{ ...VIEW.industries[0], near: { ...w(0.38, 0, null), heat: -0.2, lean: { p_win: 0, p_lose: 0.2 } } }] })
         await open()

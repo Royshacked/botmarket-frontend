@@ -81,6 +81,8 @@ const NETWORK_WINDOW = Object.freeze({ swing: 'near term (0–6 months)', long_t
 /** Where a name came from, in a few words: the network's call on its company, industry or theme, or the desk. Pure. */
 export function bookOrigin(row) {
     const o = row?.origin
+    // The house's analyst's trade (backend houseBook with PROMETHEUS_LAYER): the forecast named it, he made the call.
+    if (o?.source === 'prometheus') return { text: 'Forecast', title: `The house’s analyst${o.why ? `: ${o.why}` : ''}` }
     if (!isChain(o)) return { text: 'desk', title: 'Researched at the desk (not sent by the forecast)' }
     if (o.source === 'network') {
         const on = o.kind === 'company' ? `${row.symbol} itself` : `the ${o.kind ?? 'industry'} ${o.subject ?? ''}`
@@ -102,7 +104,9 @@ export function bookOrigin(row) {
  */
 export function bookHandoff(row, column) {
     if (!row?.symbol || !BOOK_ORDER.includes(column)) return null
-    return { ticker: row.symbol, direction: 'long', thesis: handoffRead(row, column), book: { column } }
+    // A SELL of the house's analyst is a short (his verdicts: BUY · HOLD · SELL, a SELL is a short).
+    const short = row?.origin?.source === 'prometheus' && /sell/.test(row?.rating ?? '')
+    return { ticker: row.symbol, direction: short ? 'short' : 'long', thesis: handoffRead(row, column), book: { column } }
 }
 
 /**

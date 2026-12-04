@@ -11,6 +11,7 @@ import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandof
 import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
+import { HouseTrade, HouseTradeMeta } from './HouseTrade.jsx'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -159,9 +160,12 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
     let title, meta = null, actions, body
     if (view.level === 'company') {
         // The client's coverage list, else the read's own (the list may not have loaded yet — the drive of 2026-11-28).
-        const cov = coverage.find(c => String(c?.symbol ?? '').toUpperCase() === view.symbol) ?? here.data?.coverage ?? null
+        // THE HOUSE'S TRADE (prometheus-company-layer.md §9.6): when the read carries `trade` (the server's layer is on),
+        // it is the house's view in the analyst's coverage's place — the old coverage is not shown beside it.
+        const hasTrade = Boolean(here.data && Object.prototype.hasOwnProperty.call(here.data, 'trade'))
+        const cov = hasTrade ? null : coverage.find(c => String(c?.symbol ?? '').toUpperCase() === view.symbol) ?? here.data?.coverage ?? null
         title = <span className="fv-title-co"><CompanyLogo symbol={view.symbol} size={60} />{view.symbol}</span>
-        meta = cov ? <CoverageMeta coverage={cov} /> : null
+        meta = hasTrade ? (here.data.trade ? <HouseTradeMeta trade={here.data.trade} /> : null) : cov ? <CoverageMeta coverage={cov} /> : null
         // Edit opens the analyst IN the chat column — the one this panel covers — so it closes the panel first.
         const edit = onEditCoverage && (c => { closePanel(); onEditCoverage(c) })
         actions = (
@@ -578,7 +582,7 @@ function StoryOf({ story, symbol }) {
         <>
             <Section head="The story">
                 {story.text
-                    ? <><p className="fv-call">{story.text}</p>{story.written_on && <p className="fv-dim">Written {story.written_on} from the network’s questions.</p>}</>
+                    ? <><p className="fv-call">{story.text}</p>{story.written_on && <p className="fv-dim">Written {story.written_on} {story.by === 'prometheus' ? 'by the house’s analyst' : 'from the network’s questions'}.</p>}</>
                     : <p className="fm-note">The written story comes with the network’s next weekly read of {symbol}.</p>}
                 {story.about?.[0]?.exposure && <p className="fv-dim">How the network reads it: {story.about[0].exposure}</p>}
             </Section>
@@ -603,8 +607,12 @@ StoryOf.propTypes = { story: PropTypes.object.isRequired, symbol: PropTypes.stri
 
 function CompanyStory({ story, coverage, list = null, onRetry, onBuild = null, buildLabel = null }) {
     const s = story.data
-    // The analyst's thesis is the client's (already loaded): it shows at once, whatever the forecast's read is doing.
-    const thesis = <Section head="The analyst">{coverage ? <CoverageDetail coverage={coverage} /> : <p className="fm-note">The analyst has no thesis on it.</p>}</Section>
+    // With the house's trade (the read carries `trade`): it, in the thesis's place. Else the analyst's thesis — the
+    // client's (already loaded): it shows at once, whatever the forecast's read is doing.
+    const hasTrade = Boolean(s && Object.prototype.hasOwnProperty.call(s, 'trade'))
+    const thesis = hasTrade
+        ? <Section head="The house’s trade"><HouseTrade trade={s.trade} /></Section>
+        : <Section head="The analyst">{coverage ? <CoverageDetail coverage={coverage} /> : <p className="fm-note">The analyst has no thesis on it.</p>}</Section>
     const t = list ? bookTiming(list) : null
     const forecast = !s
         ? (story.status === 'loading'
@@ -614,6 +622,8 @@ function CompanyStory({ story, coverage, list = null, onRetry, onBuild = null, b
     return (
         <div className="fm-industry">
             <Section head="The forecast">{forecast}</Section>
+            {/* The house's trade leads, right under the forecast it rests on; the analyst's old thesis stays last. */}
+            {hasTrade && thesis}
             {s?.story && <StoryOf story={s.story} symbol={s.symbol} />}
             {list && (
                 <Section head={list.book === 'swing' ? 'On the Swing list' : 'On the Long term list'}>
@@ -626,7 +636,7 @@ function CompanyStory({ story, coverage, list = null, onRetry, onBuild = null, b
                     {s.measured.long && <p className="fv-call"><b>Long term.</b> {s.measured.long}</p>}
                 </Section>
             )}
-            {thesis}
+            {!hasTrade && thesis}
             {onBuild && (
                 <div className="fv-actions">
                     <button type="button" className="floor-queued__btn" onClick={onBuild} title="Build the trade with the trader, in the chat">{buildLabel ?? 'Build a setup'}</button>
