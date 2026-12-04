@@ -206,22 +206,11 @@ export const AGENTS = {
 
 // Axl itself — the meta-layer. Not a specialist, so it owns no desk and never appears as a hub
 // card. Kept here so the shared chat pieces (AgentTurnTag: the sigil + name under a turn) work for
-// Axl too. Icon = a compact 24-space meditating bot.
+// Axl too. No `icon`: Axl is drawn by his own mark (AgentGlyph → AxlMark, the rock — 2026-12-04).
 AGENTS.axl = {
     tab:   'axl',
     brand: 'axl',
     hue:   'cyan',
-    icon: (
-        <>
-            <line x1="12" y1="4.6" x2="12" y2="3.1" />
-            <circle cx="12" cy="2.4" r="0.9" />
-            <rect x="6.5" y="4.6" width="11" height="8.4" rx="3" />
-            <path d="M9 8.2 q1.4 1.1 2.8 0" />
-            <path d="M12.2 8.2 q1.4 1.1 2.8 0" />
-            <path d="M7 18 Q12 14.6 17 18" />
-            <path d="M7.7 18.7 Q12 22 16.3 18.7" />
-        </>
-    ),
 }
 
 // ── ONE AXL (backend docs/design/one-axl.md, 2026-11-13) ────────────────────────────────────────────────────────

@@ -4,7 +4,9 @@
 //   • agent badge  — the brand figure (idea / atlas / argus / mentor …)
 //   • notify badge — the monitoring persona shown in axl notification lists
 //                    (ideas → Minos, setups → Talos; atlas/argus reuse their agent figure)
-// Axl has no badge; callers fall back to its line glyph.
+// Axl has no badge: he is drawn by his own mark (AxlMark — the rock, 2026-12-04).
+
+import { AxlMark } from '../AxlMark.jsx'
 
 // `bare` drops the surrounding ring and renders only the figure — used where we want just the
 // mark (e.g. the chat-panel-header agents nav).
@@ -166,10 +168,10 @@ const NOTIFY_BADGES = { idea: MinosBadge, mentor: TalosBadge, portfolio: AtlasBa
 function agentBadgeFor(agentKey)  { return AGENT_BADGES[agentKey]  ?? null }
 function notifyBadgeFor(agentKey) { return NOTIFY_BADGES[agentKey] ?? null }
 
-// One glyph helper for every consumer: render the agent's badge, or fall back to its line
-// sigil (`icon`) in a currentColor svg (used for axl, which has no badge). `notify` picks the
-// monitoring persona (Minos/Talos) for notification-list contexts.
+// One glyph helper for every consumer: Axl's own mark; else the agent's badge, or its line sigil (`icon`) in a
+// currentColor svg. `notify` picks the monitoring persona (Minos/Talos) for notification-list contexts.
 export function AgentGlyph({ agentKey, icon = null, size = 24, notify = false, bare = false }) {
+    if (agentKey === 'axl') return <AxlMark size={size} />
     const B = (notify ? notifyBadgeFor : agentBadgeFor)(agentKey)
     if (B) return <B size={size} bare={bare} />
     return (

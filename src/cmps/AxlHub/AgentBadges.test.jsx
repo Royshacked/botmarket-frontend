@@ -27,9 +27,12 @@ describe('agent badges', () => {
         expect(container.querySelector('svg').getAttribute('viewBox')).toBe('0 0 200 200')
     })
 
-    // Axl is the meta-layer, not a desk — it has no badge on purpose and falls back to its sigil.
-    it('axl falls back to its line sigil', () => {
-        const { container } = render(<AgentGlyph agentKey="axl" icon={AGENTS.axl.icon} />)
-        expect(container.querySelector('svg').getAttribute('viewBox')).toBe('0 0 24 24')
+    // Axl is the meta-layer, not a desk — no badge: his own mark, the rock (2026-12-04), simple when small, full when big.
+    it('axl is drawn by his own mark, at the size asked', () => {
+        const small = render(<AgentGlyph agentKey="axl" size={18} />).container.querySelector('svg')
+        expect(small.getAttribute('data-axl-mark')).toBe('small')
+        expect(small.getAttribute('width')).toBe('18')
+        const big = render(<AgentGlyph agentKey="axl" size={48} />).container.querySelector('svg')
+        expect(big.getAttribute('data-axl-mark')).toBe('full')
     })
 })

@@ -22,7 +22,7 @@ import { formatTime } from './messageStamp.js'
 function CardAgentTag({ agent }) {
     return (
         <span className="social-chat__card-agent social-chat__card-agent--cyan">
-            <AgentGlyph agentKey="axl" icon={AGENTS.axl.icon} size={16} />
+            <AgentGlyph agentKey="axl" size={16} />
             <span>{ASSISTANT}{agent.role ? ` · ${agent.role}` : ''}</span>
         </span>
     )

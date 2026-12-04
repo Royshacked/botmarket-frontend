@@ -141,10 +141,6 @@
         flex: none;
         filter: drop-shadow(0 0 5px rgba(116, 201, 174, 0.28));
         transition: filter 0.4s var(--axl-ease);
-
-        .aura { fill: url(#axlBotAura); }
-        .ring { fill: none; stroke: url(#axlBotRing); stroke-width: 1.1; opacity: 0.42; }
-        .bot  { fill: none; stroke: url(#axlBotRing); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
     }
     &__brand:hover &__mark { filter: drop-shadow(0 0 10px rgba(116, 201, 174, 0.5)); }
 

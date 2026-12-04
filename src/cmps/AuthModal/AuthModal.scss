@@ -30,16 +30,12 @@
         margin-bottom: 1.75rem;
     }
 
-    // meditating-bot brand mark (mirrors AppHeaderAxl)
+    // axl's mark, the rock (AxlMark, as in the header)
     &__mark {
         width: 62px;
         height: 62px;
         flex: none;
         filter: drop-shadow(0 0 6px rgba(116, 201, 174, 0.3));
-
-        .aura { fill: url(#authBotAura); }
-        .ring { fill: none; stroke: url(#authBotRing); stroke-width: 1.1; opacity: 0.42; }
-        .bot  { fill: none; stroke: url(#authBotRing); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
     }
 
     &__wordmark {
