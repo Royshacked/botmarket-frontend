@@ -38,8 +38,9 @@ $axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgb
     // Where the picture's height is cut when it is taller than the workspace: its middle.
     --axl-bd-y: center;
     --axl-bd-size: max(100cqw, calc((100vh - 108px - var(--header-h)) * var(--axl-bd-ratio)));
-    --axl-bd-o: .07;
-    &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .14; }
+    // How strong: less faint since 2026-12-04 (Roy: "make it less faint" — was .07 / .14).
+    --axl-bd-o: .14;
+    &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .26; }
 }
 // AXL ROCK (Roy's picture, 2026-12-04): portrait at heart, set on 16:9 with its own storm blurred at the sides; the cut
 // keeps its TOP (the man's head), and a phone's crop its middle (the man and the carved AXL).
@@ -49,8 +50,8 @@ $axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgb
     --axl-bd-y: top;
 }
 [data-theme="white"] .workspace:has(.chat-timeline--backdrop) {
-    --axl-bd-o: .08;
-    &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .16; }
+    --axl-bd-o: .13;
+    &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .24; }
 }
 // The Floor: Menu 15% · chat 70% · Info 15%; under 1440 px the Menu is 280 px and Info is gone; under 768 px the chat alone.
 [data-design="floor"] .workspace:has(.chat-timeline--backdrop) { --axl-bd-left: 15cqw; --axl-bd-right: 15cqw; }
