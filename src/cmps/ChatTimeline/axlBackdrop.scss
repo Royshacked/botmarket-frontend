@@ -35,9 +35,18 @@ $axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgb
     --axl-bd-img: url('/backdrops/axl-storm.webp');
     --axl-bd-ratio: 1.778;
     --axl-bd-phone-x: 30%;
+    // Where the picture's height is cut when it is taller than the workspace: its middle.
+    --axl-bd-y: center;
     --axl-bd-size: max(100cqw, calc((100vh - 108px - var(--header-h)) * var(--axl-bd-ratio)));
     --axl-bd-o: .07;
     &:has(.chat-timeline--backdrop.is-empty) { --axl-bd-o: .14; }
+}
+// AXL ROCK (Roy's picture, 2026-12-04): portrait at heart, set on 16:9 with its own storm blurred at the sides; the cut
+// keeps its TOP (the man's head), and a phone's crop its middle (the man and the carved AXL).
+.workspace:has(.chat-timeline--bd-rock) {
+    --axl-bd-img: url('/backdrops/axl-rock.webp');
+    --axl-bd-phone-x: 50%;
+    --axl-bd-y: top;
 }
 [data-theme="white"] .workspace:has(.chat-timeline--backdrop) {
     --axl-bd-o: .08;
@@ -51,7 +60,7 @@ $axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgb
 // The chat: the photo at full strength, its slice offset by where the chat starts.
 .chat-timeline--backdrop {
     isolation: isolate;
-    &::before { @extend %axl-bd-slice; background-position: calc(-1 * var(--axl-bd-left)) center; }
+    &::before { @extend %axl-bd-slice; background-position: calc(-1 * var(--axl-bd-left)) var(--axl-bd-y); }
 }
 // A phone (the chat alone): the photo COVERS the chat, centred — the desktop's slice showed only its left third (the laptop's
 // corner) and left a black strip under it (Roy, 2026-12-03: "in mobile the img is cut").
@@ -62,13 +71,13 @@ $axl-bd-fade-out: linear-gradient(to right, #000 0%, rgba(0, 0, 0, .88) 20%, rgb
 .workspace:has(.chat-timeline--backdrop) .floor-lists {
     position: relative;
     isolation: isolate;
-    &::before { @extend %axl-bd-slice; background-position: 0 center; -webkit-mask-image: $axl-bd-fade-in; mask-image: $axl-bd-fade-in; }
+    &::before { @extend %axl-bd-slice; background-position: 0 var(--axl-bd-y); -webkit-mask-image: $axl-bd-fade-in; mask-image: $axl-bd-fade-in; }
 }
 // Info: the photo's right edge, fading out from the chat.
 .workspace:has(.chat-timeline--backdrop) .floor-info {
     position: relative;
     isolation: isolate;
-    &::before { @extend %axl-bd-slice; background-position: calc(-1 * (100cqw - var(--axl-bd-right))) center; -webkit-mask-image: $axl-bd-fade-out; mask-image: $axl-bd-fade-out; }
+    &::before { @extend %axl-bd-slice; background-position: calc(-1 * (100cqw - var(--axl-bd-right))) var(--axl-bd-y); -webkit-mask-image: $axl-bd-fade-out; mask-image: $axl-bd-fade-out; }
 }
 [data-theme="white"] .workspace:has(.chat-timeline--backdrop) {
     .chat-timeline--backdrop::before, .floor-lists::before, .floor-info::before { filter: grayscale(1); }

@@ -15,6 +15,8 @@ describe('useAxlBackdrop', () => {
         expect(readBackdrop()).toBe('storm')
         localStorage.setItem(BACKDROP_KEY, 'desk')
         expect(readBackdrop()).toBe('storm')
+        localStorage.setItem(BACKDROP_KEY, 'rock')
+        expect(readBackdrop()).toBe('rock')
     })
 
     it('a choice is stored, reaches every open chat at once, and syncs with the account preferences', () => {

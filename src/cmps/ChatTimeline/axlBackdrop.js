@@ -6,7 +6,7 @@
 // photo (Pixabay #620817) the same day (Roy: "remove the desk img — leave the storm one").
 //
 // TWO SWITCHES:
-//   • the USER'S CHOICE (Profile → Appearance → Chat backdrop: Calm in the storm / None — customHooks/useAxlBackdrop.js), stored
+//   • the USER'S CHOICE (Profile → Appearance → Chat backdrop: Calm in the storm / AXL rock / None —customHooks/useAxlBackdrop.js), stored
 //     and synced like every UI preference;
 //   • AXL_BACKDROP = false turns it off for EVERYONE, whatever they chose — the class is never set, nothing else changes.
 // Removing it for good is this file, axlBackdrop.scss (all its styling, across the three columns), useAxlBackdrop.js, the
@@ -20,5 +20,7 @@ export const AXL_BACKDROP = true
  */
 export function backdropClass({ scope = 'main', empty = false, choice = 'storm' } = {}, on = AXL_BACKDROP) {
     if (!on || choice === 'none' || scope !== 'main') return ''
-    return `chat-timeline--backdrop${empty ? ' is-empty' : ''}`
+    // A picture other than the default by its own class (axlBackdrop.scss picks the file): "AXL rock" (Roy, 2026-12-04).
+    const pic = choice === 'rock' ? ' chat-timeline--bd-rock' : ''
+    return `chat-timeline--backdrop${pic}${empty ? ' is-empty' : ''}`
 }

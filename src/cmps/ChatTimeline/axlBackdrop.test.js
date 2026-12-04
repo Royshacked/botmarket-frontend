@@ -13,6 +13,8 @@ test('backdropClass: the main chat, empty or not; another scope never; switched 
     assert.equal(backdropClass({ scope: 'main', empty: true }, false), '')
     assert.equal(backdropClass({ scope: 'main', empty: true, choice: 'none' }, true), '', "the user chose None")
     assert.equal(backdropClass({ scope: 'main', empty: false, choice: 'storm' }, true), 'chat-timeline--backdrop', 'calm in the storm')
+    assert.equal(backdropClass({ scope: 'main', empty: true, choice: 'rock' }, true), 'chat-timeline--backdrop chat-timeline--bd-rock is-empty', 'AXL rock')
+    assert.equal(backdropClass({ scope: 'dm', empty: true, choice: 'rock' }, true), '')
 })
 
 test('the backdrop picture and its credit are there; the desk photo is gone', () => {
@@ -22,4 +24,6 @@ test('the backdrop picture and its credit are there; the desk photo is gone', ()
     assert.equal(fs.existsSync(path.join(dir, 'axl-desk.webp')), false, 'the desk photo is gone')
     assert.equal(credits['axl-desk'], undefined)
     assert.equal(credits['axl-storm'].source, 'roy')
+    assert.ok(fs.statSync(path.join(dir, 'axl-rock.webp')).size > 10_000)
+    assert.equal(credits['axl-rock'].source, 'roy')
 })

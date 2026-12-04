@@ -17,6 +17,8 @@ export const BACKDROPS = Object.freeze([
     // a man at his laptop on a rock, calm, the storm breaking around him. The desk photo it sat beside was removed the
     // same day; a stored 'desk' reads as this default.
     { id: 'storm', label: 'Calm in the storm' },
+    // Roy's second picture (2026-12-04): the same calm on a rock with AXL carved in it.
+    { id: 'rock', label: 'AXL rock' },
     { id: 'none', label: 'None' },
 ])
 export const BACKDROP_DEFAULT = 'storm'
