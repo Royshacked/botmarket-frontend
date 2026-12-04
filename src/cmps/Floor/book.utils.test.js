@@ -1,7 +1,7 @@
 // The house's book in the Forecast view (book.utils.js) — Swing, Long term and Covered companies. Node's built-in harness.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bookResult, bookOrigin, bookTiming, isBuy, coveredRows, bookHandoff, handoffRead, ratingText, upsideText } from './book.utils.js'
+import { bookResult, bookOrigin, bookTiming, isBuy, coveredRows, pageRow, bookHandoff, handoffRead, ratingText, upsideText } from './book.utils.js'
 import { handoffTurn } from '../MentorSurface/mentorSurface.utils.js'
 
 test("a book row's result: ✓ hit / ✗ broken / expired once settled; live, its move since set, toned by SPY; level is neither", () => {
@@ -67,4 +67,17 @@ test("Build a setup: a book row goes to Mentor as which list with the thesis in 
     assert.equal('recommended_mode' in t.seed, false)
     assert.equal(bookHandoff({}, 'swing'), null)
     assert.equal(bookHandoff(row, 'covered'), null)
+})
+
+test("a company page hands off the row its header shows: by the horizon's day, else the first not a hold, else the first", () => {
+    // SPCX, 2026-12-04: the header said BUY until Jun 30, 2027; Build sent the Swing row's hold.
+    const swing = { symbol: 'SPCX', book: 'swing', rating: 'hold', target_date: '2027-03-31' }
+    const long = { symbol: 'SPCX', book: 'long_term', rating: 'buy', target_date: '2027-06-30' }
+    assert.equal(pageRow([swing, long], { verdict: 'buy', ends_on: '2027-06-30' }), long)
+    assert.equal(pageRow([swing, long], { verdict: 'hold', ends_on: '2027-03-31T00:00:00Z' }), swing)
+    assert.equal(pageRow([swing, long], { verdict: 'buy', ends_on: '2027-12-31' }), long, 'no row on that day: the first not a hold')
+    assert.equal(pageRow([swing, long]), long)
+    assert.equal(pageRow([swing]), swing)
+    assert.equal(pageRow([]), null)
+    assert.equal(pageRow(null), null)
 })

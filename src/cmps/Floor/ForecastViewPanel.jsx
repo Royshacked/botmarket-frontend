@@ -7,7 +7,8 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { CoverageActions } from '../Radar/CoverageActions.jsx'
 import { CoverageDetail, CoverageMeta } from './CoverageDetail.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
-import { bookTiming, coveredRows, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
+import { bookTiming, coveredRows, pageRow, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
+import { headVerdict } from './houseTrade.utils.js'
 import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
@@ -176,8 +177,10 @@ export function ForecastViewPanel({ coverage = [], focus = null, onEditCoverage,
         )
         // Its place on the lists is the lists' read (the client has it).
         const onList = ['swing', 'long_term'].map(b => ({ book: b, row: (lists.data?.[b] ?? []).find(r => r.symbol === view.symbol) })).find(x => x.row) ?? null
-        // Build a setup: a name in the house's book goes to Mentor as the list it sits in (bookHandoff).
-        const inBook = coveredRows(book.data).find(r => r.symbol === view.symbol) ?? (onList ? { ...onList.row, book: onList.book } : null)
+        // Build a setup: a name in the house's book goes to Mentor as the list it sits in (bookHandoff) — with the house's
+        // trade, the row of the horizon the header shows (pageRow), not the first list's.
+        const mine = coveredRows(book.data).filter(r => r.symbol === view.symbol)
+        const inBook = pageRow(mine, hasTrade ? headVerdict(here.data.trade) : null) ?? (onList ? { ...onList.row, book: onList.book } : null)
         const build = onBuild && inBook ? handOff(() => onBuild(bookHandoff(inBook, inBook.book))) : null
         body = <CompanyStory story={here} coverage={cov} list={onList ? { book: onList.book, ...onList.row } : null} onRetry={() => setRetry(n => n + 1)}
             onBuild={build} buildLabel={inBook ? `Build a ${BOOK_LABEL[inBook.book].toLowerCase()} setup` : null} />

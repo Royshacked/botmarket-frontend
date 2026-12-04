@@ -13,6 +13,18 @@ export function coveredRows(book) {
     return BOOK_ORDER.flatMap(b => (book?.[b] ?? []).map(r => ({ ...r, book: b })))
 }
 
+/**
+ * The row a company page hands to the trader (2026-12-04: SPCX's page said "BUY until Jun 30, 2027" and Build sent the
+ * Swing row's hold). With the house's trade, the row of the horizon the header shows (`head`: headVerdict's
+ * {verdict, ends_on}) — by its day; else the first row that is not a hold, else the first. null for none. Pure.
+ */
+export function pageRow(rows, head = null) {
+    const list = rows ?? []
+    const day = head?.ends_on ? String(head.ends_on).slice(0, 10) : null
+    return (day && list.find(r => String(r.target_date ?? '').slice(0, 10) === day))
+        || list.find(r => r.rating && r.rating !== 'hold') || list[0] || null
+}
+
 const BUY = new Set(['strong_buy', 'buy'])
 /** A long the house would buy (a rating of buy or strong buy). */
 export const isBuy = (row) => BUY.has(row?.rating)
