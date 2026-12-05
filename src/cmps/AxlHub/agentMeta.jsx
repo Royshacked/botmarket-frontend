@@ -297,14 +297,7 @@ export const DESKS = [
         entryTab: 'mentor',
         agentKey: 'mentor',
     },
-    {
-        key:      'research',
-        label:    'Research a company',
-        lead:     'Analyst',
-        blurb:    'A living coverage thesis — our view vs the Street.',
-        hue:      'amber',
-        entryTab: 'analyst',
-        agentKey: 'analyst',
-    },
+    // 'Research a company' (the analyst's desk) left on 2026-12-05 — prometheus-company-layer.md §11; the house
+    // analyst works in the background, read in the Forecast view.
     // Pythia's card ('Set the house industry views') left on 2026-11-28 — she sleeps (forecast-view.md).
 ]

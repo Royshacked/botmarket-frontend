@@ -1,6 +1,5 @@
 import { httpService } from '../http.service'
 import { SETUPS_CHANGED } from '../mentor/mentor.service.remote'
-import { COVERAGE_CHANGED } from '../analyst/analyst.service.remote'
 import { IDEAS_CHANGED } from '../tradeIdeas/tradeIdeas.service.remote'
 
 // The unified chat's session (backend api/sessions — unified-chat plan phases 3–7). One timeline per user per
@@ -16,7 +15,8 @@ export const COMMIT_MS = 180000
 // (entityApi). Phase 8b CR: Generate/Arm/Update from the session left the Floor stale until its poll. Prometheus's
 // coverage joined in the 8d CR; Atlas's books (they are ideas) on 2026-11-18, when his GO — a commit the server makes,
 // with no press here — left the new book off the list until the poll. (Argus saves nothing since 2026-11-09.)
-const CHANGE_EVENTS = { mentor: SETUPS_CHANGED, analyst: COVERAGE_CHANGED, portfolio: IDEAS_CHANGED }
+// (Prometheus's coverage left on 2026-12-05 with his desk — prometheus-company-layer.md §11.)
+const CHANGE_EVENTS = { mentor: SETUPS_CHANGED, portfolio: IDEAS_CHANGED }
 
 /**
  * Tell the open lists a desk committed: its kind's change event, or — `agent` null — every desk's. The press path

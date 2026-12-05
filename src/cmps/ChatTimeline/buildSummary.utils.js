@@ -3,16 +3,14 @@ import { buttonsInPane } from '../SidePane/buildStatus.js'
 // The build's summary, the pure half (BuildSummary.jsx; modes-and-builders.md step 6).
 
 export const STALE_MIN = 30
-export const CONFIRM = { mentor: 'generateArmed', portfolio: 'generate', analyst: 'generate', forecast: 'generate' }
+export const CONFIRM = { mentor: 'generateArmed', portfolio: 'generate', forecast: 'generate' }
 
-/** The desk action Confirm presses: a trade is saved and armed; a book's REVIEW is accepted; a revised thesis updated; a new book or coverage saved. */
+/** The desk action Confirm presses: a trade is saved and armed; a book's REVIEW is accepted; a new book saved. */
 export function confirmAction(agent, state) {
     if (agent === 'portfolio' && state?.reviewMode) return 'accept'
-    // A thesis being REVISED (a reopened coverage, run as a build — Roy 2026-11-21) is saved over itself, not initiated.
-    if (agent === 'analyst' && state?.editing?.kind === 'coverage') return 'update'
     return CONFIRM[agent] ?? 'generate'
 }
-export const ROLE = { mentor: 'trader', portfolio: 'portfolio manager', analyst: 'analyst', forecast: 'forecast' }
+export const ROLE = { mentor: 'trader', portfolio: 'portfolio manager', forecast: 'forecast' }
 
 /** The Confirm button's words: a trade is saved and armed; a book's review accepted; a question goes into the forecast. Pure. */
 export function confirmLabel(agent, state) {
@@ -36,7 +34,7 @@ export const isAnswer = (agent, state) => agent === 'forecast' && state?.draft?.
  */
 export function barBuild(agentState, floor = null) {
     for (const status of ['ready', 'declined', 'failed']) {
-        for (const agent of ['mentor', 'portfolio', 'analyst', 'forecast']) {
+        for (const agent of ['mentor', 'portfolio', 'forecast']) {   // (the analyst's left on 2026-12-05 with his desk — prometheus-company-layer.md §11)
             const b = agentState?.[agent]?.build
             if (b?.status === status && !buttonsInPane(agent, b, floor)) return { agent, build: b }
         }

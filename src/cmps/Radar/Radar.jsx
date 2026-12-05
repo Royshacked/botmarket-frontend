@@ -1,16 +1,14 @@
 import PropTypes from 'prop-types'
 import { BrandTitle } from '../BrandTitle.jsx'
-import { CoverageBook } from './CoverageBook.jsx'
 import { IndustryView } from './IndustryView.jsx'
 import { RadarTicker } from './RadarTicker.jsx'
 import './Radar.scss'
 
-// Market-intelligence panel: calendar events and coverage book (the Scans tab left on
-// 2026-11-09 with Argus's list-building chat — archive/README.md) — surfaced under one "Axl Radar" brand. Styling is kept under
+// Market-intelligence panel: calendar events (the Scans tab left on 2026-11-09 with Argus's list-building chat —
+// archive/README.md; the Coverage tab on 2026-12-05 with the old coverage) — surfaced under one "Axl Radar" brand. Styling is kept under
 // the original `news-feed` CSS namespace.
 export function Radar({
     tab = 'earnings',
-    onSymbolClick,
     // NB: no onTabChange — the tab BUTTONS live in TradeIdeasList, which calls
     // radar.onTabChange off the props object. Radar itself only renders the active tab.
     earnings = [],
@@ -23,17 +21,12 @@ export function Radar({
     ipo = [],
     ipoLoading = false,
     onIpoSelect,
-    coverage = [],
-    coverageLoading = false,
     industries = [],
     industriesLoading = false,
     industriesError = false,
     week = null,
     assessments = null,
     themes = [],
-    onEditCoverage,
-    onRetireCoverage,
-    onDeleteCoverage,
 }) {
     return (
         <div className="news-feed">
@@ -69,10 +62,6 @@ export function Radar({
                 <div className="news-feed__list">
                     {/* Pythia's industry views — three structural answers per GICS sub-industry. */}
                     <IndustryView industries={industries} loading={industriesLoading} error={industriesError} assessments={assessments} themes={themes} week={week} />
-                </div>
-            ) : tab === 'coverage' ? (
-                <div className="news-feed__list">
-                    <CoverageBook onSymbolClick={onSymbolClick} coverage={coverage} loading={coverageLoading} onEdit={onEditCoverage} onRetire={onRetireCoverage} onDelete={onDeleteCoverage} />
                 </div>
             ) : null}
         </div>
@@ -291,15 +280,10 @@ Radar.propTypes = {
     ipo:               PropTypes.array,
     ipoLoading:        PropTypes.bool,
     onIpoSelect:       PropTypes.func,
-    coverage:          PropTypes.array,
     industries:        PropTypes.array,
     industriesLoading: PropTypes.bool,
     industriesError:   PropTypes.bool,
     week:              PropTypes.object,
     assessments:       PropTypes.object,
     themes:            PropTypes.array,
-    coverageLoading:   PropTypes.bool,
-    onEditCoverage:    PropTypes.func,
-    onRetireCoverage:  PropTypes.func,
-    onDeleteCoverage:  PropTypes.func,
 }

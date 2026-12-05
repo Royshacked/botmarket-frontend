@@ -4,15 +4,15 @@
 
 /** The picker's options, in its order. `mode` is what the server takes; `short` is the chip inside the prompt box. */
 export const MODE_OPTIONS = Object.freeze([
-    { mode: 'general',   label: 'General',           short: 'General',   hint: 'Ask anything — Axl answers, and asks the specialists' },
+    { mode: 'general',   label: 'General',           short: 'General',   hint: 'Ask anything — Axl answers' },
     { mode: 'mentor',    label: 'Trader',            short: 'Trader',    hint: 'Build one trade' },
     { mode: 'portfolio', label: 'Portfolio manager', short: 'Portfolio', hint: 'Build or review a portfolio' },
-    { mode: 'analyst',   label: 'Analyst',           short: 'Analyst',   hint: 'Research a company into coverage' },
+    // The Analyst mode (coverage) left on 2026-12-05 with his desk (prometheus-company-layer.md §11).
     // The Forecast mode (backend docs/design/forecast-questions.md, Roy 2026-11-29): a question to the house's forecast.
     { mode: 'forecast',  label: 'Forecast',          short: 'Forecast',  hint: "Ask the house's forecast a question — what could happen, or how a company could do" },
 ])
 
-const BUILDERS = new Set(['mentor', 'portfolio', 'analyst', 'forecast'])
+const BUILDERS = new Set(['mentor', 'portfolio', 'forecast'])
 
 /** The mode a floor means. */
 export function modeOf(floor) {

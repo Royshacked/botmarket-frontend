@@ -33,7 +33,8 @@ describe('Radar hub — the Forecasts card', () => {
         AUTH = MEMBER
         render(<TradeIdeasList ideas={[]} radar={radar} />)
         expect(screen.getByRole('button', { name: /Forecasts/ })).toBeTruthy()
-        for (const label of ['Fed', 'Earnings', 'Coverage']) {
+        // (Coverage left on 2026-12-05 with the old coverage.)
+        for (const label of ['Fed', 'Earnings']) {
             expect(screen.getByText(label, { selector: '.trade-ideas-list__hub-card-label' })).toBeTruthy()
         }
     })

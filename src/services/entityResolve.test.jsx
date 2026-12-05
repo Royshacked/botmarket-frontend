@@ -7,15 +7,12 @@ import { describe, test, expect, vi, beforeEach } from 'vitest'
 
 const getIdea      = vi.fn()
 const getSetup     = vi.fn()
-const getCoverage  = vi.fn()
 const getItems     = vi.fn()
 const listSetups     = vi.fn()
-const listCoverage   = vi.fn()
 const listPortfolios = vi.fn()
 
 vi.mock('./tradeIdeas/tradeIdeas.service.remote', () => ({ tradeIdeasService: { getIdea: (...a) => getIdea(...a) } }))
 vi.mock('./mentor/mentor.service.remote',         () => ({ mentorService:     { getSetup: (...a) => getSetup(...a), listSetups: (...a) => listSetups(...a) } }))
-vi.mock('./analyst/analyst.service.remote',       () => ({ analystService:    { getCoverage: (...a) => getCoverage(...a), listCoverage: (...a) => listCoverage(...a) } }))
 vi.mock('./portfolio/portfolio.service.remote',   () => ({ portfolioService:  { getItems: (...a) => getItems(...a), listPortfolios: (...a) => listPortfolios(...a) } }))
 
 const { resolveEntity, resolveForEdit } = await import('./entityResolve.js')
@@ -26,11 +23,11 @@ describe('resolveEntity', () => {
     test('routes each kind to that kind\'s own getter, by id', async () => {
         getIdea.mockResolvedValue({ id: 'i1' })
         getSetup.mockResolvedValue({ id: 's1' })
-        getCoverage.mockResolvedValue({ id: 'v1' })
 
         expect(await resolveEntity('idea', 'i1')).toEqual({ id: 'i1' })
         expect(await resolveEntity('setup', 's1')).toEqual({ id: 's1' })
-        expect(await resolveEntity('coverage', 'v1')).toEqual({ id: 'v1' })
+        // `coverage` left on 2026-12-05 with the old coverage (prometheus-company-layer.md §11): no getter.
+        expect(await resolveEntity('coverage', 'v1')).toBeNull()
         expect(getIdea).toHaveBeenCalledWith('i1')
     })
 
@@ -103,12 +100,9 @@ describe('resolveForEdit', () => {
         expect(await resolveForEdit('scan', 'my scan')).toBeNull()
     })
 
-    test('coverage without a symbol is NOT resolved, by id or by name', async () => {
-        // Prometheus matches on symbol and its opener bails silently without one, so reporting
-        // success lands the user at the hub with nothing open and no reason given.
-        getCoverage.mockResolvedValue({ id: 'c1', symbol: null })
-        listCoverage.mockResolvedValue([{ id: 'c1', symbol: null }])
+    test('coverage resolves to nothing — the kind went with the old coverage (2026-12-05)', async () => {
         expect(await resolveForEdit('coverage', 'c1')).toBeNull()
+        expect(await resolveForEdit('coverage', 'NVDA')).toBeNull()
     })
 
     test('a book normalises to { portfolioId } from either path', async () => {

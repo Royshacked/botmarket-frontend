@@ -1,4 +1,4 @@
-// The Forecasts heat map's arithmetic (Roy, 2026-10-14). Pure — the panel (ForecastPanel.jsx) renders what these say.
+// The Forecasts heat map's arithmetic (Roy, 2026-10-14). Pure — the Forecast view (forecastView.utils) reads its heat level here.
 //
 // A tile's COLOUR is how far the sub-industry has moved against the market over the chosen window; Pythia's verdict
 // is a badge ON the colour, never the colour itself — the verdicts are not a scale (swing and long term are different

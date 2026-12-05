@@ -22,9 +22,6 @@ test('each status in words', () => {
     assert.match(buildWords('portfolio', b('awaiting')), /^The portfolio manager has a question on NVDA trade — answer it on the card/)
     assert.match(buildWords('mentor', b('queued')), /queued/)
     assert.equal(buildWords('mentor', null), null)
-    // The TSLA prod build (2026-11-21): the analyst's PASS read "found no trade on coverage".
-    const pass = { id: 'b2', status: 'declined', title: 'TSLA coverage', reason: "I can't defend a price target", since: 1 }
-    assert.equal(buildWords('analyst', pass), "The analyst passed on TSLA coverage: I can't defend a price target")
     assert.match(buildWords('mentor', { ...b('declined'), reason: 'x' }), /^The trader found no trade on NVDA: x$/)
     // A book that could not be fitted to its hard limits needs a change — never "no trade", never a Confirm (Roy 2026-12-03).
     assert.equal(buildWords('portfolio', { id: 'b3', status: 'declined', title: 'a portfolio', reason: "it still breaks the book's limits — ESGV 1.2% of the book", since: 1 }), "a portfolio needs a change: it still breaks the book's limits — ESGV 1.2% of the book")

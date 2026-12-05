@@ -61,7 +61,7 @@ function ResolvedChip({ agent, outcome, asset, reason, qualifier = null, reopen 
 // nothing is being asked of you" — and a Dismiss on those would invent a decision the card isn't
 // making. Opt-in per card rather than derived from `msg.actions` here, so older history posted
 // before a producer set actions keeps the buttons it has always rendered.
-function NotificationCard({ agent, kind = 'fired', heading, asset, qualifier = null, body, primaryLabel, onPrimary, onResolve, onDismiss, msg, resolvedLabels = {}, reopenOnDone = false, primaryDisabled = false, actionless = false, dismissOnly = false, secondary = null }) {
+function NotificationCard({ agent, kind = 'fired', heading, asset, qualifier = null, body, primaryLabel, onPrimary, onResolve, onDismiss, msg, resolvedLabels = {}, reopenOnDone = false, primaryDisabled = false, actionless = false, dismissOnly = false, secondary = null, closesOnOpen = false }) {
     const { resolved, status, outcome, note } = readResolution(msg)
     if (resolved) {
         const label  = resolvedLabels[outcome] ?? (status === 'done' ? '✓ Done' : 'Dismissed')
@@ -91,8 +91,10 @@ function NotificationCard({ agent, kind = 'fired', heading, asset, qualifier = n
     // This used to be nine copies of `onResolve(done)` inside nine handlePrimary functions, each
     // firing on navigation. Cards silently died the moment they were looked at. The shell owns it
     // now; a bubble supplies only the side effect (navigate / emit) and never the lifecycle.
-    // Legacy history has no `resolvesOn`, so absent means 'work' — the safe reading.
-    const resolvesOnOpen = msg.actions?.primary?.resolvesOn === 'open'
+    // Legacy history has no `resolvesOn`, so absent means 'work' — the safe reading. `closesOnOpen` is the card's own
+    // say-so for an ask that can no longer be answered by any write (the old coverage cards, 2026-12-05): its button
+    // is a read now, so opening it is the whole job.
+    const resolvesOnOpen = closesOnOpen || msg.actions?.primary?.resolvesOn === 'open'
     // Touched but not finished. Past the `resolved` early-return above, so this can only be a card
     // still pending — worth showing, or a card the user opened yesterday looks identical to one
     // they have never seen.
@@ -783,31 +785,25 @@ export function IndustryViewBubble({ msg, onClose, onResolve }) {
 }
 
 // "Coverage update" card for the Analyst — a living thesis hit a material verdict (target hit /
-// thesis broken / validating / diverging). Primary opens the Analyst (its coverage book).
+// thesis broken / validating / diverging). The old coverage and its monitor ended on 2026-12-05
+// (prometheus-company-layer.md §11): cards already posted still render, and their button opens the company in the
+// Forecast view, to READ — the house analyst's trade is there now. Nothing is revised from a card any more.
 const COVERAGE_STATE_COPY = { target_hit: 'target hit', thesis_broken: 'thesis broken', validating: 'validating', diverging: 'diverging' }
 export function CoverageEventBubble({ msg, onClose, onResolve }) {
     const { symbol, coverageId, state } = msg.payload
     const stateCopy = COVERAGE_STATE_COPY[state] ?? state
     const heading   = `Coverage · ${symbol}${stateCopy ? ` — ${stateCopy}` : ''}`
 
-    // A verdict card is Prometheus ASKING for a revision — so it opens the thesis in update mode, not
-    // a clean desk. `mode` is the ask; MainPage resolves the doc and runs the pencil's pipeline.
-    // EXCEPT `validating` (Roy, 2026-10-25): the Street catching up asks for nothing, so it opens the
-    // thesis to READ — cards already posted with "Revise thesis" included. (The other verdicts are no
-    // longer posted: Prometheus re-models them on his own.)
-    const read = state === 'validating'
     function handlePrimary() {
-        eventBus.emit(OPEN_COVERAGE, { coverageId, symbol, mode: read ? 'open' : 'revise' })
+        eventBus.emit(OPEN_COVERAGE, { coverageId, symbol })
         onClose?.()
     }
 
     return (
         <NotificationCard
             agent={AGENTS.analyst} kind="coverage" heading={heading} asset={symbol} qualifier={stateCopy} body={msg.content}
-            // "Revise thesis" — what this primary actually does, and what separates it from the
-            // refresh card's "Open coverage" below. The stored label still wins, so cards already
-            // in a user's history keep the words they were posted with.
-            primaryLabel={read ? 'Open thesis' : (msg.actions?.primary?.label ?? 'Revise thesis')} onPrimary={handlePrimary}
+            // What the button does NOW, over the stored label (old cards said "Revise thesis").
+            primaryLabel="Open company" onPrimary={handlePrimary} closesOnOpen
             onResolve={onResolve} msg={msg}
             // `revised` / `retired` / `deleted` are what the coverage write routes stamp when the
             // work lands (analyst.controller → resolveCardsFor); the note beneath says what moved.
@@ -859,21 +855,16 @@ export function CoverageRefreshedBubble({ msg, onClose, onResolve }) {
     const { symbol, coverageId, portfolioId, ok, pass, house } = msg.payload
     // `pass`: the re-model reviewed the thesis and kept the target, with a reason — a verdict, not a
     // failure (coverageRefresh, 2026-10-02). The body carries the why.
-    // `house`: Prometheus's OWN re-model (the monitor's). Since 2026-10-25 he revises without asking
-    // (Roy) and this card is the "done" message — its button opens the revised thesis to READ.
-    const read = Boolean(house) && !portfolioId
-    const heading = `Research · ${symbol}${pass ? ' — target kept' : ok === false ? ' — refresh failed' : read ? ' revised' : ' refreshed'}`
+    // `house`: Prometheus's OWN re-model (the monitor's). Since 2026-10-25 he revised without asking (Roy) and this card
+    // was the "done" message. (The old coverage ended on 2026-12-05: the button reads the company in the Forecast view.)
+    const heading = `Research · ${symbol}${pass ? ' — target kept' : ok === false ? ' — refresh failed' : house && !portfolioId ? ' revised' : ' refreshed'}`
 
-    // TO PROMETHEUS, TO REVISE (Roy, 2026-10-03). Every Prometheus card about a thesis takes the user
-    // to the desk on that thesis with a revise turn in flight — the same doorway as the verdict card.
-    // It used to be 'open' (read the book), and the book lives in a column that is hidden on a phone
-    // and not rendered at all on the Floor: on most screens the button did nothing visible. A card
-    // raised mid-review still goes back to its review — that is where its ask is answered.
+    // A card raised mid-review goes back to its review — that is where its ask is answered; any other opens the company.
     function handlePrimary() {
         if (portfolioId) {
             eventBus.emit(PORTFOLIO_REVIEW, { portfolioId, reviewMode: true })
         } else {
-            eventBus.emit(OPEN_COVERAGE, { coverageId, symbol, mode: read ? 'open' : 'revise' })
+            eventBus.emit(OPEN_COVERAGE, { coverageId, symbol })
         }
         onClose?.()
     }
@@ -883,7 +874,7 @@ export function CoverageRefreshedBubble({ msg, onClose, onResolve }) {
             agent={AGENTS.analyst} kind="coverage" heading={heading} asset={symbol} body={msg.content}
             // The label says what the button does NOW, overriding the stored one: cards posted before
             // 2026-10-03 carry "Open coverage", and a button that revises must not say it opens.
-            primaryLabel={portfolioId ? (msg.actions?.primary?.label ?? 'Resume review') : read ? 'Open thesis' : 'Revise thesis'} onPrimary={handlePrimary}
+            primaryLabel={portfolioId ? (msg.actions?.primary?.label ?? 'Resume review') : 'Open company'} onPrimary={handlePrimary} closesOnOpen={!portfolioId}
             onResolve={onResolve} msg={msg}
             resolvedLabels={{ resumed: '✓ Resumed', opened: '✓ Opened', revised: '✓ Revised', retired: '✓ Retired', deleted: '✓ Deleted' }}
         />

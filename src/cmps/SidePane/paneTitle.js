@@ -1,7 +1,7 @@
 import { MODE_OPTIONS } from '../ChatTimeline/mode.utils.js'
 
 // What the work pane is titled — the ITEM being built, never who builds it (backend docs/design/one-axl.md §5, D2,
-// 2026-11-13): "NVDA · long swing trade", "Growth book", "NVDA · coverage". Read off the role's state on the session
+// 2026-11-13): "NVDA · long swing trade", "Growth book". Read off the role's state on the session
 // (agentState), the same state the surface draws. Since 2026-11-20 it is the TAB TOOLTIP, not the tab name (paneName,
 // below). Nothing open → null. Pure — the tab, the show/hide toggle and the tests all read it here.
 
@@ -34,7 +34,7 @@ function bookTitle(state) {
 const TITLES = {
     mentor:    tradeTitle,
     portfolio: bookTitle,
-    analyst:   (s) => (s?.active_symbol ? `${String(s.active_symbol).toUpperCase()} · coverage` : null),
+    // `analyst` ("NVDA · coverage") left on 2026-12-05 with his desk — prometheus-company-layer.md §11.
 }
 
 /** The item a role's pane holds, or null when it holds nothing nameable yet. */

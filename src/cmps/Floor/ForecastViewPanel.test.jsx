@@ -45,7 +45,6 @@ const COMPANY = {
 }
 const BOOK = { asof: '2026-11-27', swing: [{ symbol: 'JPM', name: 'JPMorgan', rating: 'buy', target: 260, upside_pct: 18, origin: { source: 'desk' } }],
     long_term: [{ symbol: 'GEV', name: 'GE Vernova', rating: 'strong_buy', target: 900, upside_pct: 32, origin: { source: 'network', kind: 'company', subject: 'GEV', verdict: 'long_term', p: 0.75 } }], picks: null, record: {} }
-const COVERAGE = [{ id: 'cv1', symbol: 'JPM', status: 'active', rating: 'buy', thesis: 'Net interest income holds up.' }]
 
 const flush = () => act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve() })
 const panel = () => screen.getByRole('dialog')
@@ -63,7 +62,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); closePanel(); vi.clearAllMocks() })
 
 async function open(props = {}) {
-    const r = render(<ForecastViewPanel coverage={COVERAGE} {...props} />)
+    const r = render(<ForecastViewPanel {...props} />)
     act(() => openPanel(FORECAST_PANEL_ID))
     await flush()
     return r
@@ -305,7 +304,7 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(title()).toBe('Forecast view')
     })
 
-    it('a company opens its story — the forecast, the list\'s timing, how it moves, the analyst; back to its industry at once', async () => {
+    it('a company opens its story — the forecast, the list\'s timing, how it moves; back to its industry at once', async () => {
         await open()
         fireEvent.click(panel().querySelector('[data-code="40101010"]'))
         await flush()
@@ -318,7 +317,6 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(p).getByText('On the Swing list')).toBeTruthy()
         expect(within(p).getByText(/^Now\. a base that held/)).toBeTruthy()
         expect(within(p).getByText('Leans up: over its averages.')).toBeTruthy()
-        expect(within(p).getByText('Net interest income holds up.')).toBeTruthy()
         expect(within(p).queryByText(/situation network|Does the Fed hike/)).toBeNull()
         fireEvent.click(within(p).getByRole('button', { name: '‹ Diversified Banks' }))
         expect(title()).toBe('Diversified Banks')
@@ -356,18 +354,13 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(panel()).getByText('30% likely · a medium move · within 6 months · decided by 2027-06-30')).toBeTruthy()
     })
 
-    it('a card\'s focus opens straight on a company; with no forecast on it the analyst\'s thesis still shows', async () => {
+    // (The old coverage's thesis showed here until it ended, 2026-12-05 — prometheus-company-layer.md §11.)
+    it('a card\'s focus opens straight on a company; with no forecast on it that is said, and no old thesis', async () => {
         forecastService.getCompany.mockRejectedValueOnce(new Error('404'))
         await open({ focus: { symbol: 'jpm' } })
         expect(title()).toBe('JPM')
         expect(within(panel()).getByText(/No forecast on it/)).toBeTruthy()
-        expect(within(panel()).getByText('Net interest income holds up.')).toBeTruthy()
-    })
-
-    it('a company the client\'s coverage list does not have yet: the read\'s own coverage shows (the drive of 2026-11-28)', async () => {
-        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'GEV', coverage: { id: 'cv9', symbol: 'GEV', status: 'active', rating: 'buy', thesis: 'Grid orders outrun supply.' } })
-        await open({ focus: { symbol: 'GEV' } })
-        expect(within(panel()).getByText('Grid orders outrun supply.')).toBeTruthy()
+        expect(within(panel()).queryByText('The analyst')).toBeNull()
     })
 
     // Prometheus as the company layer (backend prometheus-company-layer.md §9.6): the read carries `trade`.
@@ -384,7 +377,6 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(p).getByText('If lending stays strong, shares could rise — likely (about 60%), about $280')).toBeTruthy()
         expect(within(p).getByText('What would prove it wrong: Lending margins shrink.')).toBeTruthy()
         expect(within(p).getByText('Written 2026-12-04 by the house’s analyst.')).toBeTruthy()
-        expect(within(p).queryByText('Net interest income holds up.')).toBeNull()
         expect(within(p).queryByText('The analyst')).toBeNull()
     })
 
@@ -392,7 +384,6 @@ describe('ForecastViewPanel — an industry and a company', () => {
         forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: null })
         await open({ focus: { symbol: 'JPM' } })
         expect(within(panel()).getByText(/No trade on it yet/)).toBeTruthy()
-        expect(within(panel()).queryByText('Net interest income holds up.')).toBeNull()
     })
 
     it('a trade that could not be READ is said as one — never "has not looked" (CR 2026-12-04)', async () => {

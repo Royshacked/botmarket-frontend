@@ -2,15 +2,15 @@
 // Pure: the build of a builder, its words, the latest step it took (its last reply — a build's replies are the pane's,
 // not the chat's), and which builds just changed (the pane opens; a ready one is announced).
 
-export const BUILDERS = Object.freeze(['mentor', 'portfolio', 'analyst', 'forecast'])
+export const BUILDERS = Object.freeze(['mentor', 'portfolio', 'forecast'])   // (the analyst's left on 2026-12-05 with his desk — prometheus-company-layer.md §11)
 
 // ── AN OPEN BUILD STAYS OPEN UNTIL THE USER PRESSES ONE OF ITS BUTTONS (Roy, 2026-12-02 — modes-and-builders.md M20) ──
 // The twin of the backend's services/desks/openBuild.js. For the three builders a `build` on the state, whatever its
 // status, is OPEN: its pane cannot be closed or hidden, no new build of that builder starts over it, New session waits.
 
 /** The builders the rule holds for — the Forecast mode is out of it. */
-export const GUARDED = Object.freeze(['mentor', 'portfolio', 'analyst'])
-const WHAT = { mentor: 'setup', portfolio: 'portfolio', analyst: 'coverage' }
+export const GUARDED = Object.freeze(['mentor', 'portfolio'])
+const WHAT = { mentor: 'setup', portfolio: 'portfolio' }
 
 /** This builder's open build, or null. Pure. */
 export function openBuildOf(agentState, agent) {
@@ -56,7 +56,7 @@ export function buttonsInPane(agent, build, floor) {
     return !(floor === agent && CHAT_BAR_STATUSES.includes(build.status))
 }
 
-const ROLE = { mentor: 'trader', portfolio: 'portfolio manager', analyst: 'analyst', forecast: 'forecast' }
+const ROLE = { mentor: 'trader', portfolio: 'portfolio manager', forecast: 'forecast' }
 
 /** The status in words. */
 export function buildWords(agent, build) {
@@ -68,11 +68,7 @@ export function buildWords(agent, build) {
         case 'awaiting': return `${who} has a question on ${build.title} — answer it on the card above the chat.`
         case 'ready':    return agent === 'forecast' ? `${build.title} is ready. Review it — Confirm puts a built question into the forecast.` : `${build.title} is ready. Review it here, then Generate.`
         case 'failed':   return `${build.title} did not finish — Retry or Dismiss it.`
-        // The analyst's "nothing to build" is a PASS — no price target it can defend (the TSLA prod build, 2026-11-21: it
-        // read "found no trade on coverage").
-        case 'declined': return agent === 'analyst'
-            ? `${who} passed on ${build.title}: ${build.reason}`
-            : agent === 'forecast' ? `${build.title} was not built: ${build.reason}`
+        case 'declined': return agent === 'forecast' ? `${build.title} was not built: ${build.reason}`
             // A book that could not be fitted to its hard limits (Roy 2026-12-03): Change or Dismiss — never a Confirm.
             : agent === 'portfolio' ? `${build.title} needs a change: ${build.reason}`
             : `${who} found no trade on ${build.title.replace(/ trade$/, '')}: ${build.reason}`

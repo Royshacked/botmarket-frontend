@@ -78,7 +78,7 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
     const readLines = readWaitingLines(session.waiting)
     // A builder at work while the user is with Axl (step 5a) — said on one line, never in the chat's live bubble.
     // A BUILD in the background says what it builds (step 5b), between its turns too; otherwise any builder at work behind.
-    const buildingAgent = ['mentor', 'portfolio', 'analyst', 'forecast'].find(a => session.agentState?.[a]?.build?.status === 'building')
+    const buildingAgent = ['mentor', 'portfolio', 'forecast'].find(a => session.agentState?.[a]?.build?.status === 'building')
     const behindAgent = buildingAgent ?? session.background?.agent ?? null
     const behindTool = session.background?.agent === behindAgent && session.background?.tool ? toolStatusLabel(session.background.tool, session.background.targets) : null
     // Said UNDER the prompt box, on its right (Roy, 2026-11-20: pulsing at the bottom of the thread it was in the way).

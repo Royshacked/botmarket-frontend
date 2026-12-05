@@ -11,7 +11,6 @@ export const FLOWS = Object.freeze({
     axl:        { title: 'Talking with Axl',   steps: ['Ask Axl'] },
     trade:      { title: 'Building a trade',   steps: ['Direction', 'Horizon', 'Levels', 'Size', 'Confirm & arm'] },
     portfolio:  { title: 'Building a portfolio', steps: ['Mandate', 'Find names', 'Research', 'Allocate', 'Review'] },
-    coverage:   { title: 'Researching a company', steps: ['Name', 'Research', 'Verdict & target'] },
     // `events` (Echo's map, 2026-11-19) went with Echo, 2026-11-30.
 })
 
@@ -70,12 +69,9 @@ export function infoFlow({ floor = null, agentState = {}, list = null } = {}) {
         if (p.mandate) return at('portfolio', 1)
         return at('portfolio', 0)
     }
-    if (floor === 'analyst') {
-        const a = st.analyst ?? {}
-        return at('coverage', a.standing ? 2 : a.active_symbol ? 1 : 0)
-    }
-    // An old floor on Proteus (no desk since 2026-11-21) or Echo (deleted 2026-11-30) is Axl's — the backend gives that
+    // An old floor on Proteus (no desk since 2026-11-21), Echo (deleted 2026-11-30) or the analyst (his desk deleted
+    // 2026-12-05) is Axl's — the backend gives that
     // session's next turn to him.
-    if (!floor || floor === 'axl' || floor === 'proteus' || floor === 'echo') return at('axl', 0)
+    if (!floor || floor === 'axl' || floor === 'proteus' || floor === 'echo' || floor === 'analyst') return at('axl', 0)
     return null
 }

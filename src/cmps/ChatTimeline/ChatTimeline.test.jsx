@@ -217,7 +217,7 @@ describe('phase 7 CR', () => {
         expect(screen.getByPlaceholderText('Tell the portfolio manager what you want to build…')).toBeTruthy()
         expect(screen.queryByText('Ask something else')).toBeNull()
         fireEvent.click(screen.getByLabelText('Mode: Portfolio manager'))
-        expect(screen.getAllByRole('option').map(o => o.querySelector('.mode-picker__option-label').textContent)).toEqual(['General', 'Trader', 'Analyst', 'Forecast'])   // the current mode is the chip on top, never repeated below
+        expect(screen.getAllByRole('option').map(o => o.querySelector('.mode-picker__option-label').textContent)).toEqual(['General', 'Trader', 'Forecast'])   // the current mode is the chip on top, never repeated below
         await act(async () => { fireEvent.click(screen.getByText('General')) })
         expect(setMode).toHaveBeenCalledWith('general')
         // Until the server's floor arrives, the picked mode shows; then the floor carries it.

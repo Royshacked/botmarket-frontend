@@ -24,7 +24,7 @@ const READY_MS = 10000
  * @param {{ ws?: object, api?: object }} [deps]  test seams
  */
 // The builders — a chart frame from one working behind the user is never docked in the chat (step 10).
-const BUILDERS = new Set(['mentor', 'portfolio', 'analyst', 'forecast'])
+const BUILDERS = new Set(['mentor', 'portfolio', 'forecast'])
 
 export function useSession(scope = 'main', { ws = chatWsService, api = sessionService } = {}) {
     const [state, dispatch] = useReducer(sessionReducer, { ...emptySession, scope })

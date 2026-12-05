@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { FloorLists } from './FloorLists.jsx'
 import { closePanel } from '../DetailPanel/detailPanel.store.js'
 
-// FloorLists renders CoverageActions (in the Forecasts map's company page), which calls useAuth();
+// FloorLists renders the Forecast view, which calls useAuth();
 // unprovided it is null and the destructure throws. See testUtils/authStub.js.
 vi.mock('../../context/AuthContext.jsx', async (orig) => {
     const { authModule } = await import('../../testUtils/authStub.js')
@@ -393,13 +393,12 @@ describe('FloorLists', () => {
         expect(screen.queryByRole('button', { name: /Analyst companies/ })).toBeNull()
     })
 
-    it('an outside ask for a covered name opens the Forecast view on that company', async () => {
-        const coverage = [{ id: 'cv1', symbol: 'AAPL', status: 'active', thesis: 'Services mix re-rates.' }]
-        render(<FloorLists coverage={coverage} deskRequest={{ key: 'forecasts', symbol: 'AAPL' }} />)
+    // (An old coverage card's ask since 2026-12-05 — the old coverage's thesis is no longer shown.)
+    it('an outside ask for a company opens the Forecast view on that company', async () => {
+        render(<FloorLists deskRequest={{ key: 'forecasts', symbol: 'AAPL' }} />)
         await act(async () => { await Promise.resolve() })
         const panel = screen.getByRole('dialog')
         expect(panel.querySelector('.detail-panel__title').textContent).toBe('AAPL')
-        expect(within(panel).getByText('Services mix re-rates.')).toBeTruthy()
     })
 
     // A COLLAPSED row is one line. jsdom lays nothing out, so this guards the rules that make it

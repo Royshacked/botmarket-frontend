@@ -114,10 +114,9 @@ describe('useSession', () => {
 
     it('a session archived by a commit (a desk\'s go) tells every desk\'s list to re-read, then follows to the next (2026-11-18)', async () => {
         const { SETUPS_CHANGED } = await import('../services/mentor/mentor.service.remote')
-        const { COVERAGE_CHANGED } = await import('../services/analyst/analyst.service.remote')
         const { IDEAS_CHANGED } = await import('../services/tradeIdeas/tradeIdeas.service.remote')
         const heard = []
-        const events = [SETUPS_CHANGED, COVERAGE_CHANGED, IDEAS_CHANGED]
+        const events = [SETUPS_CHANGED, IDEAS_CHANGED]   // (coverage's left with the old coverage, 2026-12-05)
         const hs = events.map(e => [e, () => heard.push(e)])
         hs.forEach(([e, h]) => window.addEventListener(e, h))
         try {

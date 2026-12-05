@@ -549,15 +549,6 @@ export function TradeIdeasList({ ideas, chatTab, buildingPortfolio, loading = fa
                                     {(radar.earnings?.length ?? 0) > 0 && <span className="trade-ideas-list__hub-card-count">{radar.earnings.length} upcoming</span>}
                                 </span>
                             </button>
-                            <button className="trade-ideas-list__hub-card" onClick={() => { setActiveFilter('radar'); radar.onTabChange?.('coverage') }}>
-                                <span className="trade-ideas-list__hub-card-icon">
-                                    <AgentGlyph agentKey="analyst" icon={AGENTS.analyst.icon} size={30} />
-                                </span>
-                                <span className="trade-ideas-list__hub-card-body">
-                                    <span className="trade-ideas-list__hub-card-label">Coverage</span>
-                                    {(radar.coverage?.length ?? 0) > 0 && <span className="trade-ideas-list__hub-card-count">{radar.coverage.length} tracked</span>}
-                                </span>
-                            </button>
                             {/* The Forecasts board is for everyone (2026-10-05): the industry views
                                 are a broadcast. Only Pythia's desk itself is admin-only. */}
                             <button className="trade-ideas-list__hub-card" onClick={() => { setActiveFilter('radar'); radar.onTabChange?.('forecasts') }}>

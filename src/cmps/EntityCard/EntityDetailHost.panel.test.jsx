@@ -16,7 +16,6 @@ vi.mock('../../pages/SetupPage.jsx', () => ({
     ),
 }))
 vi.mock('../../pages/IdeaPage.jsx', () => ({ IdeaPage: () => null }))
-vi.mock('../../pages/CoveragePage.jsx', () => ({ CoveragePage: () => null }))
 
 const { EntityDetailHost } = await import('./EntityDetailHost.jsx')
 const { DetailPanel } = await import('../DetailPanel/DetailPanel.jsx')

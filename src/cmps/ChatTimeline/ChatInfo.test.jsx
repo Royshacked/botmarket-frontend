@@ -33,7 +33,8 @@ describe('ChatInfo', () => {
         expect(screen.getByRole('heading', { name: 'Talking with Axl' })).toBeTruthy()
         expect(screen.queryByRole('heading', { name: /builds a trade/ })).toBeNull()
         expect(screen.getByText(/I am Axl, your assistant/)).toBeTruthy()
-        expect(screen.getByText('Research a company')).toBeTruthy()
+        expect(screen.getByText('Build a trade')).toBeTruthy()
+        expect(screen.queryByText('Research a company')).toBeNull()   // the analyst's desk went 2026-12-05
         expect(screen.queryByText('Set the house industry views')).toBeNull()
         expect(screen.queryByText('See who an event reaches')).toBeNull()
     })

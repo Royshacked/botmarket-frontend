@@ -9,7 +9,6 @@ import { executeRoute } from '../cmps/Floor/queuedAction.contract.js'
 import { pendingActionService } from '../services/pendingAction/pendingAction.service.remote.js'
 import { MentorSurface }     from '../cmps/MentorSurface/MentorSurface.jsx'
 import { PortfolioSurface }  from '../cmps/PortfolioSurface/PortfolioSurface.jsx'
-import { AnalystSurface }    from '../cmps/AnalystSurface/AnalystSurface.jsx'
 import { handoffTurn, mentorHolding } from '../cmps/MentorSurface/mentorSurface.utils.js'
 import { SidePane }          from '../cmps/SidePane/SidePane.jsx'
 import { openSurface, resetSidePane } from '../cmps/SidePane/sidePane.store.js'
@@ -22,7 +21,6 @@ import { StrategyPanel }     from '../cmps/StrategyPanel/StrategyPanel.jsx'
 import { TradeIdeasList }    from '../cmps/TradeIdeas/TradeIdeasList.jsx'
 import { FloorInfo }         from '../cmps/Floor/FloorInfo.jsx'
 import { FloorLists }        from '../cmps/Floor/FloorLists.jsx'
-import { analystService, COVERAGE_CHANGED } from '../services/analyst/analyst.service.remote.js'
 import { OrderConfirmDialog } from '../cmps/TradeIdeas/OrderConfirmDialog.jsx'
 import { PreEntryDialog }     from '../cmps/TradeIdeas/PreEntryDialog.jsx'
 import { DeleteIdeaDialog }   from '../cmps/TradeIdeas/DeleteIdeaDialog.jsx'
@@ -32,7 +30,7 @@ import { apiError } from '../services/http.service.js'
 import { tradeIdeasService } from '../services/tradeIdeas/tradeIdeas.service.remote.js'
 import { portfolioService }  from '../services/portfolio/portfolio.service.remote.js'
 import { resolveEntity, resolveForEdit } from '../services/entityResolve.js'
-import { showErrorMsg, showSuccessMsg, showUserMsg, eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, MANUAL_PORTFOLIO_ACTIVATE, MANUAL_PORTFOLIO_EXIT, ENTRY_CONFIRM_OPEN, ENTRY_CONFIRM_DISMISS, SETUP_CONFIRM_OPEN, SETUP_INVALIDATION_EDIT, OPEN_COVERAGE, OPEN_SECTOR_VIEW, MARKET_BRIEF_OPEN, OPEN_QUEUED_LIST, RESUME_BUILD, SETUP_SHARED_OPEN, ENTITY_DETAIL_OPEN } from '../services/event-bus.service'
+import { showErrorMsg, showSuccessMsg, showUserMsg, eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, MANUAL_PORTFOLIO_ACTIVATE, MANUAL_PORTFOLIO_EXIT, ENTRY_CONFIRM_OPEN, ENTRY_CONFIRM_DISMISS, SETUP_CONFIRM_OPEN, SETUP_INVALIDATION_EDIT, OPEN_COVERAGE, OPEN_SECTOR_VIEW, MARKET_BRIEF_OPEN, OPEN_QUEUED_LIST, RESUME_BUILD, SETUP_SHARED_OPEN } from '../services/event-bus.service'
 import { manualService } from '../services/manual/manual.service.remote.js'
 import { mentorService } from '../services/mentor/mentor.service.remote.js'
 import { isSetupAwaitingConfirm } from '../cmps/TradeIdeas/setupStatus.js'
@@ -45,12 +43,10 @@ import { useBrokerAccounts } from '../customHooks/useBrokerAccounts.js'
 import { useWorkspaceMode }  from '../customHooks/useWorkspaceMode.js'
 import { usePositions }      from '../customHooks/usePositions.js'
 import { useTradeIdeas }     from '../customHooks/useTradeIdeas.js'
-import { useEntityList } from '../customHooks/useEntityList.js'
 import { useDesign }         from '../customHooks/useDesign.js'
 import { useSetups }         from '../customHooks/useSetups.js'
 import { deriveIdeaOverlay, deriveSetupOverlay } from '../cmps/TradeIdeas/chartOverlay.js'
 import { useAuth }           from '../context/AuthContext.jsx'
-import { coverageRoute }     from './coverageRoute.js'
 import { isHandheld }        from '../cmps/EntityCard/entityPopup.js'
 import { DetailPanelSlot }   from '../cmps/DetailPanel/DetailPanel.jsx'
 import { closePanel }        from '../cmps/DetailPanel/detailPanel.store.js'
@@ -146,7 +142,8 @@ TicketSurface.paneLabel = 'Order ticket'
 
 // The desks whose work is drawn in the side pane, by agent (8b Mentor, 8c Atlas, 8d Argus and Prometheus, 8e the rest).
 const SURFACES = Object.freeze({
-    mentor: MentorSurface, portfolio: PortfolioSurface, analyst: AnalystSurface,
+    // `analyst` (Prometheus's coverage draft) left on 2026-12-05 with his chat desk (prometheus-company-layer.md §11).
+    mentor: MentorSurface, portfolio: PortfolioSurface,
     strategy: PythiaSurface, ticket: TicketSurface,
 })
 
@@ -159,48 +156,6 @@ export function MainPage() {
     // A route offered (a RouteOffer) INTO Pythia's panel — it still opens on a seed.
     const [pythiaSeed, setPythiaSeed] = useState(null)
     const [newsTab, setNewsTab]                 = useState('earnings')
-
-    // The Analyst's living coverage book (Radar Coverage tab). Reloads on initiate/retire
-    // (COVERAGE_CHANGED); polled so the monitor's status/gap updates surface.
-    const loadCoverageFn = useCallback(() => analystService.listCoverage(), [])
-    const { items: coverage, loading: coverageLoading } = useEntityList({
-        load: loadCoverageFn, changeEvent: COVERAGE_CHANGED, pollMs: 60_000, log: '[coverage]',
-    })
-
-    // Retire ARCHIVES (status → retired, revision trail kept); delete REMOVES the document for good.
-    // Two operations, two endpoints — the confirm for delete lives in CoverageActions, next to the
-    // button, where it can name what is being lost.
-    async function handleRetireCoverage(cov) {
-        if (!cov?.id) return
-        try { await analystService.retireCoverage(cov.id) } catch (err) { console.error('[analyst] retire', err) }
-    }
-    async function handleDeleteCoverage(cov) {
-        if (!cov?.id) return
-        try { await analystService.deleteCoverage(cov.id) } catch (err) { console.error('[analyst] delete', err) }
-    }
-
-    // The coverage pencil routes back into Prometheus, the same move the call and setup pencils make
-    // toward the agent that BUILT them. The panel opens in update mode, so the turn revises the
-    // thesis instead of starting a fresh one.
-    //
-    // THE DOCUMENT TRAVELS, not just its name. Every caller here already holds a resolved doc — the
-    // pencil passes its row, the Axl hand-off and the social-chat card both come through
-    // resolveEntity — and narrowing that to a symbol made the panel re-resolve it against a POLLED
-    // client list. That is the list lookup entityResolve exists to abolish, and it failed exactly as
-    // that doctrine predicts: a coverage card clicked before the 60s poll had the name switched the
-    // tab, missed the list, bailed silently, and left the user on a clean desk being asked to revise
-    // a thesis that was nowhere in sight. The symbol stays as a fallback key for the panel; the doc
-    // is what it should actually use.
-    //
-    // Since phase 8d the thesis reopens IN THE SESSION (POST /sessions/:id/edit — admin-only, the coverage routes' own
-    // gate): Prometheus's state is the doc, its surface comes up, and it opens on the revise turn.
-    function handleEditCoverage(cov) {
-        if (!cov?.id) return
-        editEntity('coverage', cov.id, {
-            name: cov.symbol ?? null,
-            ask:  `Revise our coverage on ${cov.symbol}. What has changed since the last view, and does the thesis still hold?`,
-        })
-    }
 
     const [dismissedConfirmIds, setDismissedConfirmIds] = useState(() => new Set())
     const [setupConfirmId, setSetupConfirmId] = useState(null) // Mentor setup showing the OrderConfirmDialog
@@ -353,16 +308,14 @@ export function MainPage() {
     // Atlas's surface reads the books (a book's holdings are ideas with its portfolioId) and hands back what follows a
     // save or an adoption — on top of the props every surface takes.
     const surfaceProps = useMemo(
-        () => ({ ...paneDeskProps, ideas, coverage, onSaved: handleDeskSaved, onAdopted: handleBookAdopted }),
-        [paneDeskProps, ideas, coverage], // eslint-disable-line react-hooks/exhaustive-deps -- the two handlers are re-read through the memo's next build
+        () => ({ ...paneDeskProps, ideas, onSaved: handleDeskSaved, onAdopted: handleBookAdopted }),
+        [paneDeskProps, ideas], // eslint-disable-line react-hooks/exhaustive-deps -- the two handlers are re-read through the memo's next build
     )
 
     // A press on a surface saved something: the page re-reads what it changed. Atlas: the book, and the queued list
-    // when a change waits for the open (the list is fetched, never pushed — reviewApply.queuedAnything). Prometheus: the
-    // coverage book. (Argus saves nothing since 2026-11-09 — his list-building chat is archived.)
-    function handleDeskSaved({ agent, result }) {
-        // (The coverage book itself reloads on COVERAGE_CHANGED, which the commit announces — session.service.remote.)
-        if (agent === 'analyst') { setNewsTab('coverage'); return }
+    // when a change waits for the open (the list is fetched, never pushed — reviewApply.queuedAnything). (Argus saves
+    // nothing since 2026-11-09; Prometheus's coverage desk was deleted on 2026-12-05.)
+    function handleDeskSaved({ result }) {
         // The book itself reloads on IDEAS_CHANGED, which the press announces (sessionService.act) — a loadIdeas here
         // fetched it twice (CR 2026-11-18).
         if (queuedAnything(result?.rebalance)) loadQueued()
@@ -639,43 +592,15 @@ export function MainPage() {
         })
     }, [])
 
-    // Coverage cards → the Analyst. WHICH Prometheus depends on what the card asked for, and the
-    // payload has always carried enough to tell: this used to drop it on the floor and open a blank
-    // chat, so a card saying "ZTS — target hit, revise the thesis" landed the user on an empty desk
-    // with the name it named nowhere in sight.
-    //
-    //   • a monitor VERDICT (mode 'revise') → the pencil's own pipeline: update mode on that doc, a
-    //     revise turn already in flight.
-    //   • a REFRESHED thesis (mode 'open') → just show it. The research already ran; firing another
-    //     multi-minute re-model to read the one that just landed is the opposite of the ask.
+    // Coverage cards (old ones: the old coverage and its cards ended on 2026-12-05, prometheus-company-layer.md §11) →
+    // the company in the Forecast view, to READ — the house analyst's trade is there now. Nothing is revised from a
+    // card any more. A fresh object, so a second press re-opens a desk closed in between.
     useEffect(() => {
-        return eventBus.on(OPEN_COVERAGE, async ({ coverageId, symbol, mode } = {}) => {
-            // By id through the pipe. The symbol fallback stays — a card can name the ticker rather
-            // than the doc — but it is now answered by the coverage book the SERVER holds, not by
-            // whichever copy this client last rendered.
+        return eventBus.on(OPEN_COVERAGE, ({ symbol } = {}) => {
             const sym = String(symbol ?? '').toUpperCase()
-            let cov = await resolveEntity('coverage', coverageId)
-            if (!cov && sym) {
-                const book = await analystService.listCoverage()
-                cov = book.find(c => String(c.symbol ?? '').toUpperCase() === sym) ?? null
-            }
-            // WHICH SURFACES MOVE — coverageRoute, so the rule is assertable outside this page.
-            // `handheld`: the book's column is display:none on a phone — a read goes to the detail page.
-            const go = coverageRoute({ mode, resolved: !!cov, handheld: isHandheld() })
-            if (go.revise) { handleEditCoverage(cov); return }
-            if (go.detail) { eventBus.emit(ENTITY_DETAIL_OPEN, { kind: 'coverage', id: cov.id }); return }
-            // The book is in the right column, which is ONE OF TWO surfaces depending on the design:
-            // the Radar's Coverage tab (`newsTab`), or — on the Floor, the default — FloorLists's
-            // Forecasts map opened on that company (it replaced the "Analyst companies" desk on
-            // 2026-10-14), which never reads `newsTab`. Switching only the tab made
-            // "Open coverage" a dead button on every Floor desktop (2026-10-03). Both are asked: the
-            // listener is registered once, so it cannot read the live design, and the request the
-            // other design does not render is inert. A fresh object, so a second press re-opens a
-            // desk closed in between (same channel as the forecast and queued-list cards).
-            if (go.book) { setNewsTab('coverage'); setDeskRequest({ key: 'forecasts', symbol: cov?.symbol ?? sym }) }
-            if (go.desk) openDesk('analyst')
+            setDeskRequest({ key: 'forecasts', ...(sym ? { symbol: sym } : {}) })
         })
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps -- registered once; handleEditCoverage reads the session through its ref
+    }, [])
 
     // Sector-view card → the Radar's Forecasts tab. Unlike a coverage verdict there is nothing to
     // revise from here: the house view is a STATE, and the card's job is to put the board in front of
@@ -1226,7 +1151,6 @@ export function MainPage() {
         if (!doc) return false
         switch (kind) {
             case 'setup':     handleEditSetup(doc);   return true
-            case 'coverage':  setNewsTab('coverage'); handleEditCoverage(doc); return true
             case 'portfolio': handleEditPortfolio(doc.portfolioId); return true
             default:          return false
         }
@@ -1246,7 +1170,6 @@ export function MainPage() {
         const agent = desk.entryTab
         const symbol = offer.routeSymbol ?? null
         const opening = typeof offer.opening === 'string' && offer.opening.trim() ? offer.opening.trim()
-            : symbol && agent === 'analyst' ? `Research ${symbol} for coverage.`
             : symbol && agent === 'mentor' ? `I want to work on my own ${symbol} trade.`
             : null
         if (agent === 'strategy') {
@@ -1332,7 +1255,6 @@ export function MainPage() {
                                     setups={workspaceSetups}
                                 ideas={workspaceIdeas}
                                 positions={positions}
-                                coverage={coverage}
                                 queued={queued}
                                 onExecuteQueued={handleExecuteQueued}
                                 onCancelQueued={handleCancelQueued}
@@ -1354,9 +1276,6 @@ export function MainPage() {
                                 onDeletePortfolio={handleDeletePortfolio}
                                 onActivatePortfolio={handleActivatePortfolio}
                                 onDeleteIdea={handleDeleteIdea}
-                                onEditCoverage={handleEditCoverage}
-                                onRetireCoverage={handleRetireCoverage}
-                                onDeleteCoverage={handleDeleteCoverage}
                                 isAdmin={isAdmin}
                                 onOpenDesk={openDesk}
                                 // The book again, for the Positions window Axl's <show>positions opens (the column is hidden
@@ -1424,17 +1343,12 @@ export function MainPage() {
                             radar={{
                                 tab:               newsTab,
                                 onTabChange:       setNewsTab,
-                                coverage,
-                                coverageLoading,
                                 industries,
                                 industriesLoading,
                                 industriesError,
                                 week,
                                 assessments,
                                 themes,
-                                onEditCoverage:    handleEditCoverage,
-                                onRetireCoverage:  handleRetireCoverage,
-                                onDeleteCoverage:  handleDeleteCoverage,
                                 earnings,
                                 earningsFrom,
                                 earningsTo,

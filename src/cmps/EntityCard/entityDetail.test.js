@@ -7,8 +7,8 @@ import { detailFromSearch, withDetail, withoutDetail } from './entityDetail.js'
 test('a detail param IS the open page', () => {
     assert.deepEqual(detailFromSearch('?setup=s1'), { kind: 'setup', id: 's1' })
     assert.deepEqual(detailFromSearch('?idea=i1'), { kind: 'idea', id: 'i1' })
-    // A phone reads a Prometheus thesis here — the book's own column is display:none there.
-    assert.deepEqual(detailFromSearch('?coverage=cov1'), { kind: 'coverage', id: 'cov1' })
+    // A phone read a Prometheus thesis here until the old coverage ended (2026-12-05): an old link opens nothing.
+    assert.equal(detailFromSearch('?coverage=cov1'), null)
 })
 
 test('nothing open reads as nothing — including the shapes a URL actually arrives in', () => {

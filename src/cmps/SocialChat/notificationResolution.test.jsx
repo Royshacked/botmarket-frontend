@@ -52,44 +52,46 @@ describe('readResolution', () => {
 // lives. A bubble supplies only the side effect; it cannot opt itself out.
 describe('the stays-alive rule', () => {
     afterEach(cleanup)
+    // (A coverage verdict card was this example until the old coverage ended, 2026-12-05; a refresh raised mid-review
+    // still asks for work — the review.)
     const base = {
-        id: 'm1', type: 'coverage_event', content: 'ZTS thesis broken.',
-        payload: { kind: 'coverage', symbol: 'ZTS', coverageId: 'cov1', state: 'thesis_broken' },
+        id: 'm1', type: 'coverage_refreshed', content: 'Fresh research on ZTS is ready.',
+        payload: { kind: 'coverage', symbol: 'ZTS', coverageId: 'cov1', portfolioId: 'pf1', ok: true },
     }
 
     it('a WORK card stays pending when opened, and shows that it is still owed', async () => {
         const onResolve = vi.fn()
-        render(<CoverageEventBubble
-            msg={{ ...base, actions: { primary: { label: 'Open coverage', resolvesOn: 'work' }, dismiss: true } }}
+        render(<CoverageRefreshedBubble
+            msg={{ ...base, actions: { primary: { label: 'Resume review', resolvesOn: 'work' }, dismiss: true } }}
             onResolve={onResolve} onClose={vi.fn()} />)
 
-        fireEvent.click(screen.getByText('Open coverage'))
+        fireEvent.click(screen.getByText('Resume review'))
         expect(onResolve).toHaveBeenCalledWith('m1', { status: 'pending', outcome: 'opened' })
 
         // and once that lands, the card is still there — touched, not gone
         cleanup()
-        render(<CoverageEventBubble
+        render(<CoverageRefreshedBubble
             msg={{ ...base, status: 'pending', resolveOutcome: 'opened',
-                   actions: { primary: { label: 'Open coverage', resolvesOn: 'work' }, dismiss: true } }}
+                   actions: { primary: { label: 'Resume review', resolvesOn: 'work' }, dismiss: true } }}
             onResolve={vi.fn()} onClose={vi.fn()} />)
-        expect(screen.getByText('Open coverage')).toBeTruthy()
+        expect(screen.getByText('Resume review')).toBeTruthy()
         expect(screen.getByText(/still waiting on you/i)).toBeTruthy()
     })
 
     it('a card with no resolvesOn (legacy history) is treated as WORK', () => {
         const onResolve = vi.fn()
-        render(<CoverageEventBubble
-            msg={{ ...base, actions: { primary: { label: 'Open coverage' }, dismiss: true } }}
+        render(<CoverageRefreshedBubble
+            msg={{ ...base, actions: { primary: { label: 'Resume review' }, dismiss: true } }}
             onResolve={onResolve} onClose={vi.fn()} />)
 
-        fireEvent.click(screen.getByText('Open coverage'))
+        fireEvent.click(screen.getByText('Resume review'))
         expect(onResolve).toHaveBeenCalledWith('m1', { status: 'pending', outcome: 'opened' })
     })
 
     it('Dismiss is still a real resolution — the user said no', () => {
         const onResolve = vi.fn()
-        render(<CoverageEventBubble
-            msg={{ ...base, actions: { primary: { label: 'Open coverage' }, dismiss: true } }}
+        render(<CoverageRefreshedBubble
+            msg={{ ...base, actions: { primary: { label: 'Resume review' }, dismiss: true } }}
             onResolve={onResolve} onClose={vi.fn()} />)
 
         fireEvent.click(screen.getByText('Dismiss'))
@@ -106,19 +108,16 @@ describe('CoverageEventBubble', () => {
         payload: { kind: 'coverage', symbol: 'NVDA', coverageId: 'cov1', state: 'target_hit' },
     }
 
-    // A verdict card ASKS for a revision, so it must open the thesis in update mode — `mode` is what
-    // carries that. Without it the handler could only open a blank Prometheus, on a card that names
-    // the very thesis it wanted revised.
-    // The label is "Revise thesis", not "Open coverage": the refresh card below also said "Open
-    // coverage" and only THIS one starts a revise turn, so in the feed the two were the same button.
-    it('primary "Revise thesis" opens that thesis in REVISE mode — and LEAVES IT PENDING', () => {
+    // THE OLD COVERAGE ENDED (2026-12-05, prometheus-company-layer.md §11): a verdict card asked for a revision no
+    // write can answer any more. Its button READS the company in the Forecast view, and opening it completes the card.
+    it('primary "Open company" reads the company — and opening it completes the card', () => {
         const onResolve = vi.fn(), onClose = vi.fn()
         render(<CoverageEventBubble msg={msg} onClose={onClose} onResolve={onResolve} />)
 
-        fireEvent.click(screen.getByText('Revise thesis'))
+        fireEvent.click(screen.getByText('Open company'))
 
-        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA', mode: 'revise' })
-        expect(onResolve).toHaveBeenCalledWith('m1', { status: 'pending', outcome: 'opened' })
+        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA' })
+        expect(onResolve).toHaveBeenCalledWith('m1', { status: 'done', outcome: 'opened' })
         expect(onClose).toHaveBeenCalled()
     })
 
@@ -128,13 +127,12 @@ describe('CoverageEventBubble', () => {
         expect(screen.queryByText('Revise thesis')).toBeNull()
     })
 
-    // A card already in someone's history was posted with the OLD words. The stored label wins over
-    // the component's fallback, so scrolling back does not silently rewrite what the card said.
-    it('a card posted with its own label keeps it', () => {
+    // A card posted with "Open coverage" or "Revise thesis" says what its button does NOW.
+    it('a card posted with its own label says what the button does now', () => {
         const stored = { ...msg, actions: { primary: { label: 'Open coverage', resolvesOn: 'work' }, dismiss: true } }
         render(<CoverageEventBubble msg={stored} onClose={vi.fn()} onResolve={vi.fn()} />)
-        expect(screen.getByText('Open coverage')).toBeTruthy()
-        expect(screen.queryByText('Revise thesis')).toBeNull()
+        expect(screen.getByText('Open company')).toBeTruthy()
+        expect(screen.queryByText('Open coverage')).toBeNull()
     })
 
     // THE WORK LANDED. The revision the card asked for was saved on the desk, the server closed the
@@ -160,12 +158,12 @@ describe('CoverageEventBubble — validating is a read (2026-10-25)', () => {
     beforeEach(() => vi.spyOn(eventBus, 'emit'))
     afterEach(() => { vi.restoreAllMocks(); cleanup() })
 
-    it('opens the thesis to read, even on a card posted with "Revise thesis"', () => {
+    it('opens the company to read, even on a card posted with "Revise thesis"', () => {
         const msg = { id: 'mv', type: 'coverage_event', content: 'NVDA thesis is playing out.', payload: { kind: 'coverage', symbol: 'NVDA', coverageId: 'cov1', state: 'validating' }, actions: { primary: { label: 'Revise thesis', resolvesOn: 'work' }, dismiss: true } }
         render(<CoverageEventBubble msg={msg} onClose={vi.fn()} onResolve={vi.fn()} />)
         expect(screen.queryByText('Revise thesis')).toBeNull()
-        fireEvent.click(screen.getByText('Open thesis'))
-        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA', mode: 'open' })
+        fireEvent.click(screen.getByText('Open company'))
+        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA' })
     })
 })
 
@@ -189,33 +187,32 @@ describe('CoverageRefreshedBubble', () => {
         expect(onClose).toHaveBeenCalled()
     })
 
-    // TO PROMETHEUS, TO REVISE (2026-10-03). Until 2026-09-24 this switched to the Prometheus desk;
-    // that day it became 'open' (the book only), which on the Floor and on a phone moved nothing
-    // visible. It now runs the revise doorway — the desk, on THIS thesis, on a fresh thread — and
-    // says so, even on a card stored with the old "Open coverage" label.
-    it('with no portfolioId, primary takes the user to Prometheus to revise this thesis', () => {
+    // With no portfolioId the card is a READ since the old coverage ended (2026-12-05): the company in the Forecast view,
+    // and opening it completes the card — whatever label it was stored with.
+    it('with no portfolioId, primary reads the company and completes the card', () => {
         const onResolve = vi.fn()
-        const standalone = { ...fromReview, payload: { ...fromReview.payload, portfolioId: null }, actions: { primary: { label: 'Open coverage', resolvesOn: 'open' }, dismiss: true } }
+        const standalone = { ...fromReview, payload: { ...fromReview.payload, portfolioId: null }, actions: { primary: { label: 'Open coverage', resolvesOn: 'work' }, dismiss: true } }
         render(<CoverageRefreshedBubble msg={standalone} onClose={vi.fn()} onResolve={onResolve} />)
 
         expect(screen.queryByText('Open coverage')).toBeNull()
-        fireEvent.click(screen.getByText('Revise thesis'))
+        fireEvent.click(screen.getByText('Open company'))
 
-        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA', mode: 'revise' })
+        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA' })
+        expect(onResolve).toHaveBeenCalledWith('m2', { status: 'done', outcome: 'opened' })
     })
 
     // PROMETHEUS REVISES ON HIS OWN (2026-10-25): a house re-model's card is the "done" message — it opens
     // the revised thesis to read (and opening it completes it), never another revise turn.
-    it('a house re-model opens the revised thesis to read, and opening it completes the card', () => {
+    it('a house re-model opens the company to read, and opening it completes the card', () => {
         const onResolve = vi.fn()
         const house = { ...fromReview, content: 'Prometheus revised NVDA — the price reached our target: Re-modelled — PT 200 → 240.', payload: { ...fromReview.payload, portfolioId: null, house: true }, actions: { primary: { label: 'Open thesis', resolvesOn: 'open' }, dismiss: true } }
         render(<CoverageRefreshedBubble msg={house} onClose={vi.fn()} onResolve={onResolve} />)
 
         expect(screen.getByText('Research · NVDA revised')).toBeTruthy()
         expect(screen.queryByText('Revise thesis')).toBeNull()
-        fireEvent.click(screen.getByText('Open thesis'))
+        fireEvent.click(screen.getByText('Open company'))
 
-        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA', mode: 'open' })
+        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA' })
         expect(onResolve).toHaveBeenCalledWith('m2', { status: 'done', outcome: 'opened' })
     })
 
@@ -263,7 +260,7 @@ describe('CoverageRefreshedBubble', () => {
             actions: { primary: { label: 'Open coverage', resolvesOn: 'open' }, dismiss: true },
         }
         render(<CoverageRefreshedBubble msg={legacy} onClose={vi.fn()} onResolve={vi.fn()} />)
-        expect(screen.getByText('Open thesis')).toBeTruthy()
+        expect(screen.getByText('Open company')).toBeTruthy()
     })
 })
 

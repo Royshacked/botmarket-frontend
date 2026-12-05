@@ -1,6 +1,5 @@
 import { tradeIdeasService } from './tradeIdeas/tradeIdeas.service.remote'
 import { mentorService }     from './mentor/mentor.service.remote'
-import { analystService }    from './analyst/analyst.service.remote'
 import { portfolioService }  from './portfolio/portfolio.service.remote'
 
 // ONE way to open something the user already has.
@@ -29,7 +28,7 @@ import { portfolioService }  from './portfolio/portfolio.service.remote'
 const GETTERS = {
     idea:      (id) => tradeIdeasService.getIdea(id),
     setup:     (id) => mentorService.getSetup(id),
-    coverage:  (id) => analystService.getCoverage(id),
+    // `coverage` left on 2026-12-05 with the old coverage (prometheus-company-layer.md §11) — nothing reopens one.
     // `scan` left on 2026-11-09 with Argus's list-building chat — nothing reopens a list (archive/README.md).
     // A book is not a document — it exists as the items carrying its id — so its "read one" is the
     // holdings. Returns an ARRAY, and an empty one is a real answer (an emptied or adopted-but-
@@ -40,7 +39,7 @@ const GETTERS = {
 /**
  * Read one entity, fresh, by id.
  *
- * @param {'idea'|'setup'|'coverage'|'portfolio'} kind
+ * @param {'idea'|'setup'|'portfolio'} kind
  * @param {string} id
  * @returns {Promise<object|object[]|null>} the document (an array for `portfolio`), or null when
  *   it could not be read — missing, not the user's, or the request failed. The caller decides what
@@ -70,22 +69,16 @@ export async function resolveEntity(kind, id) {
 /** Which list answers a NAME for a kind, and which field on a row is that name. */
 const BY_NAME = {
     setup:     { list: () => mentorService.listSetups(),        handleOf: (s) => s.asset },
-    coverage:  { list: () => analystService.listCoverage(),     handleOf: (c) => c.symbol },
     portfolio: { list: () => portfolioService.listPortfolios(), handleOf: (b) => b.name },
     // `scan` is deliberately absent: a scan is a LIST, not a name — there is nothing to match on,
     // so it is id or nothing.
 }
 
 /**
- * A doc is only usable to open with when the desk that receives it can act on it.
- *
- * Coverage is the one that needs saying: Prometheus matches on SYMBOL and its opener bails silently
- * without one, so a symbol-less doc is not "resolved" — reporting success there lands the user at
- * the hub with nothing open and no reason given.
+ * A doc is only usable to open with when the desk that receives it can act on it. (Coverage was the one that needed
+ * saying — a symbol-less thesis — until the kind went, 2026-12-05; none needs it today.)
  */
-const USABLE = {
-    coverage: (doc) => !!doc?.symbol,
-}
+const USABLE = {}
 
 /**
  * Find the entity a doorway named, by id first and then by name. Returns the document, or null when
@@ -101,7 +94,7 @@ const USABLE = {
  * rather than a row. Returning the same shape from both branches keeps that asymmetry out of the
  * caller.
  *
- * @param {'idea'|'setup'|'coverage'|'portfolio'} kind
+ * @param {'idea'|'setup'|'portfolio'} kind
  * @param {string} ref  an id, or the name a person would use
  * @returns {Promise<object|null>}
  */

@@ -37,12 +37,13 @@ describe('useRouteOffer', () => {
 })
 
 describe('RouteOffer', () => {
-    const offer = { route: 'research', routeSymbol: 'NVDA', opening: 'Look at NVDA.', edit: null }
+    // (This was `research`, the analyst, until his desk went on 2026-12-05.)
+    const offer = { route: 'portfolio', routeSymbol: 'NVDA', opening: 'Look at NVDA.', edit: null }
 
     it('names the role at the desk (never an agent name — one-axl.md) and the symbol, and hands the offer to Go', () => {
         const onGo = vi.fn()
         render(<RouteOffer offer={offer} onGo={onGo} />)
-        fireEvent.click(screen.getByRole('button', { name: 'Go to the analyst · NVDA' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Go to the portfolio manager · NVDA' }))
         expect(onGo).toHaveBeenCalledWith(offer)
     })
 

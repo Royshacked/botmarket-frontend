@@ -29,14 +29,15 @@ beforeEach(() => { handheld = false; _resetSidePane(); vi.spyOn(window, 'confirm
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('the open-build helper', () => {
-    it('any status is open, for the three builders only; the notice names what it builds', () => {
-        expect(GUARDED).toEqual(['mentor', 'portfolio', 'analyst'])
+    it('any status is open, for the two builders only; the notice names what it builds', () => {
+        // The analyst left on 2026-12-05 with his desk: an old build of his holds nobody.
+        expect(GUARDED).toEqual(['mentor', 'portfolio'])
         for (const status of ['queued', 'building', 'awaiting', 'ready', 'declined', 'failed']) expect(openBuildOf({ mentor: { build: { status } } }, 'mentor')).toBeTruthy()
         expect(openBuildOf({ forecast: { build: { status: 'ready' } } }, 'forecast')).toBe(null)
-        expect(openBuilds({ analyst: { build: {} }, mentor: { build: {} }, forecast: { build: {} } })).toEqual(['mentor', 'analyst'])
+        expect(openBuilds({ analyst: { build: {} }, mentor: { build: {} }, forecast: { build: {} } })).toEqual(['mentor'])
         expect(buildOpenNotice('mentor')).toBe('Finish the open setup build first — Generate or Dismiss it')
-        expect(buildOpenNotice('analyst')).toBe('Finish the open coverage build first — Generate or Dismiss it')
-        expect(dismissAction({ editing: { kind: 'coverage' } })).toBe('later')
+        expect(buildOpenNotice('portfolio')).toBe('Finish the open portfolio build first — Generate or Dismiss it')
+        expect(dismissAction({ editing: { kind: 'setup' } })).toBe('later')
         expect(dismissAction({ draft: {} })).toBe('discard')
     })
 
@@ -118,10 +119,10 @@ describe("the build's buttons in its pane", () => {
     })
 
     it('a REVISION being built is dismissed with Later — the saved item is left as it was', async () => {
-        const s = sessionWith(build(), { agentState: { analyst: { editing: { kind: 'coverage', entityId: 'c1' }, build: build({ title: 'MSFT revision' }) } } })
-        render(<BuildActions agent="analyst" build={s.agentState.analyst.build} session={s} />)
+        const s = sessionWith(build(), { agentState: { mentor: { editing: { kind: 'setup', entityId: 's1' }, build: build({ title: 'MSFT trade' }) } } })
+        render(<BuildActions agent="mentor" build={s.agentState.mentor.build} session={s} />)
         await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Dismiss' })) })
-        expect(s.commit).toHaveBeenCalledWith('analyst', 'later')
+        expect(s.commit).toHaveBeenCalledWith('mentor', 'later')
     })
 
     it('ready: Confirm with the marked accounts, Change, Dismiss; failed: Retry and Dismiss (dropped)', async () => {

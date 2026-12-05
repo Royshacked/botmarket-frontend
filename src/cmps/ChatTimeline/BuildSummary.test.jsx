@@ -39,11 +39,9 @@ describe('the bar', () => {
         expect(barBuild({ mentor: { build: build({ status: 'declined' }) } }, 'mentor').agent).toBe('mentor')
     })
 
-    // The TSLA prod build (2026-11-21): the analyst's PASS read "no trade on coverage".
-    it("the analyst's declined build is a PASS — said as one, never as no trade", () => {
-        render(<BuildBar agent="analyst" build={build({ status: 'declined', title: 'TSLA coverage', reason: "I can't defend a price target" })} onChange={vi.fn()} onDrop={vi.fn()} />)
-        expect(screen.getByText("TSLA coverage: the analyst passed — I can't defend a price target")).toBeTruthy()
-        expect(screen.queryByText(/no trade/i)).toBe(null)
+    // (The analyst's declined build read as a PASS until his desk went, 2026-12-05.) An old one is no builder's: no bar.
+    it("an old analyst build draws no bar", () => {
+        expect(barBuild({ analyst: { build: build({ status: 'declined', title: 'TSLA coverage', reason: 'r' }) } }, 'axl')).toBe(null)
     })
 
     // The Forecast mode (forecast-questions.md, 2026-11-29): its "nothing to build" is NOT BUILT — Dismiss only, no Change.
@@ -151,13 +149,12 @@ describe('the summary', () => {
     })
 })
 
-// A thesis reopened for revision runs as a build (Roy, 2026-11-21): its Confirm saves over the thesis ('update'), never
-// initiates — initiating a covered name is refused ('not_new').
-describe('the analyst\'s Confirm', () => {
-    it('updates a revised thesis, initiates a new one', async () => {
+// (A revised thesis's Confirm was 'update' until the analyst's desk went, 2026-12-05.)
+describe('Confirm', () => {
+    it('saves and arms a trade, accepts a review, saves a new book', async () => {
         const { confirmAction } = await import('./buildSummary.utils.js')
-        expect(confirmAction('analyst', { editing: { kind: 'coverage', entityId: 'cov_NVDA_1' } })).toBe('update')
-        expect(confirmAction('analyst', { draft: { symbol: 'AMD' } })).toBe('generate')
         expect(confirmAction('mentor', { editing: { kind: 'setup' } })).toBe('generateArmed')
+        expect(confirmAction('portfolio', { reviewMode: true })).toBe('accept')
+        expect(confirmAction('portfolio', {})).toBe('generate')
     })
 })

@@ -6,7 +6,6 @@ import { detailFromSearch, withDetail, withoutDetail } from './entityDetail.js'
 import { closePanel, listIsOpen } from '../DetailPanel/detailPanel.store.js'
 import { SetupPage } from '../../pages/SetupPage.jsx'
 import { IdeaPage } from '../../pages/IdeaPage.jsx'
-import { CoveragePage } from '../../pages/CoveragePage.jsx'
 import './EntityDetailHost.scss'
 
 // ── The detail surface, IN the app ───────────────────────────────────────────
@@ -37,7 +36,8 @@ import './EntityDetailHost.scss'
 
 // The page per kind. A kind with no entry here simply cannot be shown in the app — which is what
 // keeps `?call=…` from rendering an empty frame now that the call page is archived.
-const PAGES = { setup: SetupPage, idea: IdeaPage, coverage: CoveragePage }
+// (`coverage` left on 2026-12-05 with the old coverage — prometheus-company-layer.md §11.)
+const PAGES = { setup: SetupPage, idea: IdeaPage }
 
 export function EntityDetailHost() {
     const location = useLocation()

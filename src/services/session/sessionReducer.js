@@ -32,7 +32,7 @@ export const emptySession = Object.freeze({
 })
 
 const ENDED = new Set(['done', 'stopped', 'refused', 'error'])
-const BUILDERS = new Set(['mentor', 'portfolio', 'analyst', 'forecast'])
+const BUILDERS = new Set(['mentor', 'portfolio', 'forecast'])
 
 /** A frame from a builder at work behind the user's back — not the turn the chat is drawing, and not the floor's. */
 const isBehind = (state, d) => BUILDERS.has(d.agent) && (state.floor ?? 'axl') !== d.agent && state.live?.turnId !== d.turnId

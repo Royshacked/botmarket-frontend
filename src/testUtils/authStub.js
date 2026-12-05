@@ -1,6 +1,6 @@
 // The signed-in user a component test renders as.
 //
-// WHY THIS EXISTS. Four component suites — AxlHub, AnalystPanel, CoverageActions,
+// WHY THIS EXISTS. Four component suites — AxlHub, AnalystPanel, CoverageActions (both deleted since),
 // SocialChat — call useAuth(), which is useContext(AuthContext) with a default of null.
 // Rendered without a provider that destructures to
 //

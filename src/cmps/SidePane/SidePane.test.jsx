@@ -58,9 +58,8 @@ describe('SidePane', () => {
     it('every desk surface carries a hint', async () => {
         const mods = await Promise.all([
             import('../MentorSurface/MentorSurface.jsx'), import('../PortfolioSurface/PortfolioSurface.jsx'),
-            import('../AnalystSurface/AnalystSurface.jsx'),
         ])
-        const hints = [mods[0].MentorSurface, mods[1].PortfolioSurface, mods[2].AnalystSurface].map(s => s.paneHint)
+        const hints = [mods[0].MentorSurface, mods[1].PortfolioSurface].map(s => s.paneHint)
         for (const h of hints) expect(typeof h === 'string' && h.length > 20).toBe(true)
     })
 

@@ -8,7 +8,7 @@ import { buildWords, BUILDERS } from '../SidePane/buildStatus.js'
 // build is code over the user's own question — Confirm puts it into the forecast; no Change, no stale recheck.
 
 test('the picker offers Forecast, last; a forecast floor is its mode', () => {
-    assert.deepEqual(MODE_OPTIONS.map(o => o.mode), ['general', 'mentor', 'portfolio', 'analyst', 'forecast'])
+    assert.deepEqual(MODE_OPTIONS.map(o => o.mode), ['general', 'mentor', 'portfolio', 'forecast'])
     assert.equal(modeOption('forecast').short, 'Forecast')
     assert.equal(modeOf('forecast'), 'forecast')
 })
@@ -19,7 +19,7 @@ test("the forecast build: Confirm generates it into the forecast; never Change; 
     assert.equal(confirmLabel('forecast'), 'Confirm — into the forecast')
     assert.equal(confirmLabel('mentor'), 'Confirm — save and arm')
     assert.equal(canChange('forecast'), false)
-    assert.equal(canChange('analyst'), true)
+    assert.equal(canChange('mentor'), true)
     assert.equal(ROLE.forecast, 'forecast')
     assert.ok(BUILDERS.includes('forecast'))
     assert.equal(barBuild({ forecast: { build: { status: 'ready', title: '"Q"' } } }).agent, 'forecast')

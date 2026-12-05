@@ -23,11 +23,12 @@ test('a trade build: the first step the trader has not settled', () => {
     assert.deepEqual(FLOWS.trade.steps, ['Direction', 'Horizon', 'Levels', 'Size', 'Confirm & arm'])
 })
 
-test('a portfolio, a coverage — each from its own role\'s state; no technicals flow since Proteus v2', () => {
+test('a portfolio from its own role\'s state; no technicals or coverage flow any more', () => {
     const p = (s) => infoFlow({ floor: 'portfolio', agentState: { portfolio: s } }).current
     assert.deepEqual([p({}), p({ mandate: {} }), p({ mandate: {}, pendingPlan: {} }), p({ reviewMode: true })], [0, 1, 3, 4])
-    const a = (s) => infoFlow({ floor: 'analyst', agentState: { analyst: s } }).current
-    assert.deepEqual([a({}), a({ active_symbol: 'MSFT' }), a({ active_symbol: 'MSFT', standing: true })], [0, 1, 2])
+    // The analyst's desk was deleted on 2026-12-05: no flow of his own; an old floor on him reads as Axl's.
+    assert.equal(FLOWS.coverage, undefined)
+    assert.equal(infoFlow({ floor: 'analyst', agentState: { analyst: { active_symbol: 'MSFT' } } }).key, 'axl')
     // Proteus is no desk since 2026-11-21 (backend proteus-v2.md): no flow of his own; an old floor on him reads as Axl's.
     assert.equal(FLOWS.technicals, undefined)
     assert.equal(infoFlow({ floor: 'proteus' }).key, 'axl')

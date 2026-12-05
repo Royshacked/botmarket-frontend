@@ -580,11 +580,10 @@ PortfolioRows.propTypes = {
 
 export function FloorLists({
     setups = [], ideas = [], positions = [],
-    coverage = [], queued = [],
+    queued = [],
     onSymbolClick,
     onEditSetup, onDeleteSetup,
     onEditPortfolio, onDeletePortfolio, onDeleteIdea, onActivatePortfolio,
-    onEditCoverage, onRetireCoverage, onDeleteCoverage,
     onExecuteQueued, onCancelQueued, queuedBusyId = null,
     industries = [], industriesLoading = false, industriesError = false, week = null, assessments = null, themes = [],
     onEarningSelect, onIpoSelect,
@@ -621,14 +620,14 @@ export function FloorLists({
     // request OBJECT, not its value: pressing the same card twice is two asks, and a plain
     // `deskRequest === 'queued'` dependency would fire only the first time — leaving the second
     // click looking broken after the user had closed the desk in between.
-    // A PANEL desk asked for (a sector-view card → Forecasts; an "Open coverage" card → Forecasts on
+    // A PANEL desk asked for (a sector-view card → Forecasts; an old coverage card → Forecasts on
     // that company) opens its panel instead of taking the column.
     useEffect(() => {
         if (!deskRequest?.key) return
         // Only a list this reader has: an admin's list asked for by anyone else opens nothing (and leaves no stale id).
         const panel = DESKS.find(d => d.key === deskRequest.key && !d.hidden && (!d.adminOnly || isAdmin) && (!d.allowList || situation))?.panel
         if (!panel) { setOpenKey(deskRequest.key); return }
-        // Forecasts can be asked for ON a company (an Open coverage card) or an industry (Pythia's changed card).
+        // Forecasts can be asked for ON a company (an old coverage card) or an industry (Pythia's changed card).
         if (deskRequest.key === 'forecasts') setForecastFocus(deskRequest.symbol ? { symbol: deskRequest.symbol } : deskRequest.code ? { code: deskRequest.code } : null)
         openPanel(panel)
     }, [deskRequest]) // eslint-disable-line react-hooks/exhaustive-deps -- keyed on the request OBJECT (above); `isAdmin` is read as it arrives
@@ -751,8 +750,7 @@ export function FloorLists({
                 column when it does. */}
             <CalendarPanel onEarningSelect={onEarningSelect} onIpoSelect={onIpoSelect} onSymbolClick={onSymbolClick} />
             {situation && <SituationPanel />}
-            <ForecastViewPanel coverage={coverage} focus={forecastFocus} onBuild={onBookBuild}
-                onEditCoverage={onEditCoverage} onRetireCoverage={onRetireCoverage} onDeleteCoverage={onDeleteCoverage} />
+            <ForecastViewPanel focus={forecastFocus} onBuild={onBookBuild} />
             {shown.filter(d => d.panel?.startsWith('floor:')).map(desk => (
                 <ListPanel key={desk.key} desk={desk} actions={sortBar(desk, true)}>{deskBody(desk, { inPanel: true })}</ListPanel>
             ))}
@@ -780,7 +778,6 @@ FloorLists.propTypes = {
     setups:            PropTypes.array,
     ideas:             PropTypes.array,
     positions:         PropTypes.array,
-    coverage:          PropTypes.array,
     queued:            PropTypes.array,
     onExecuteQueued:   PropTypes.func,
     onCancelQueued:    PropTypes.func,
