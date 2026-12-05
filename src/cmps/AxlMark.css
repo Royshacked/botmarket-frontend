@@ -1,0 +1,32 @@
+/* AXL'S MARK IN THE USER'S ACCENT (Roy, 2026-12-05: "make its colors change together with accent colors from user
+ * preferences"). The sea, the foam, the ring and the dark disc take the HUE and SATURATION of the live --accent (the
+ * picked hue, or the design's own) and keep the mark's own LIGHTNESS — so the night sea stays dark and the foam light
+ * on every theme, white included (whose --accent ramp runs the other way). The rock's greys are the rock's.
+ *
+ * Each colour's turquoise stays as the element's own attribute (AxlMark.jsx): a browser without relative colours drops
+ * these rules and draws today's mark. Plain CSS, not Sass: `hsl(from …)` goes to the browser as written.
+ * Lightness and saturation × are the original turquoise's (hue ~176, saturation ~57% for the accent's); deeper water
+ * sits a few degrees further round, as it did. */
+
+/* the ring and the foam */
+.axm-s-ring   { stroke: hsl(from var(--accent, #2FB8B0) h calc(s * 1.55) 60); }
+.axm-s-foam1  { stroke: hsl(from var(--accent, #2FB8B0) calc(h - 2) calc(s * 1.55) 81); }
+.axm-f-foam1  { fill: hsl(from var(--accent, #2FB8B0) calc(h - 2) calc(s * 1.55) 81); }
+.axm-f-foam2  { fill: hsl(from var(--accent, #2FB8B0) calc(h - 2) calc(s * 1.45) 75); }
+.axm-f-foam3  { fill: hsl(from var(--accent, #2FB8B0) calc(h - 2) calc(s * 1.35) 71); }
+.axm-f-foam4  { fill: hsl(from var(--accent, #2FB8B0) calc(h - 3) calc(s * 1.25) 67); }
+.axm-c-foam4  { stop-color: hsl(from var(--accent, #2FB8B0) calc(h - 3) calc(s * 1.25) 67); }
+.axm-f-foam5  { fill: hsl(from var(--accent, #2FB8B0) calc(h - 1) calc(s * 1.2) 62); }
+
+/* the water, light to deep */
+.axm-f-sea     { fill: hsl(from var(--accent, #2FB8B0) h calc(s * 1.05) 45); }
+.axm-c-w1-top  { stop-color: hsl(from var(--accent, #2FB8B0) h calc(s * 1.05) 55); }
+.axm-c-w2-low  { stop-color: hsl(from var(--accent, #2FB8B0) calc(h + 7) calc(s * 1.07) 27); }
+.axm-f-sea-mid { fill: hsl(from var(--accent, #2FB8B0) calc(h + 7) calc(s * 1.1) 23); }
+.axm-c-w1-low  { stop-color: hsl(from var(--accent, #2FB8B0) calc(h + 8) calc(s * 1.1) 20); }
+.axm-f-deep    { fill: hsl(from var(--accent, #2FB8B0) calc(h + 10) calc(s * 0.95) 17); }
+
+/* the dark disc behind it, faintly the accent's */
+.axm-f-disc    { fill: hsl(from var(--accent, #2FB8B0) calc(h + 15) calc(s * 0.6) 9); }
+.axm-c-bg-in   { stop-color: hsl(from var(--accent, #2FB8B0) calc(h + 11) calc(s * 0.62) 12); }
+.axm-c-bg-out  { stop-color: hsl(from var(--accent, #2FB8B0) calc(h + 15) calc(s * 0.55) 6); }

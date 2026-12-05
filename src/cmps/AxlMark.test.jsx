@@ -40,6 +40,28 @@ describe('AxlMark', () => {
         expect(svg.getAttribute('width')).toBe('26')
     })
 
+    it("the sea, foam, ring and disc follow the accent: each such part has a class, and every class a rule (2026-12-05)", () => {
+        const css = fs.readFileSync(path.resolve(__dirname, 'AxlMark.css'), 'utf8').replace(/\s+/g, ' ')
+        // The rock's greys are its own; the water's turquoise family, the ring and the disc are the accent's.
+        const WATER = new Set(['#0F1C1F', '#132528', '#0B1315', '#2FB8B0', '#165A5E', '#164247', '#133B40', '#134E52', '#1B6B70',
+            '#48D1CC', '#5CE1D6', '#6EE7D8', '#7CEEE2', '#8BF3E8', '#A5FAF0', '#3EF4E8'])
+        for (const size of [18, 64]) {
+            const svg = render(<AxlMark size={size} />).container.querySelector('svg')
+            const parts = [...svg.querySelectorAll('[fill^="#"], [stroke^="#"], [stop-color^="#"]')]
+            expect(parts.length).toBeGreaterThan(5)
+            for (const el of parts) {
+                const hex = el.getAttribute('fill') ?? el.getAttribute('stroke') ?? el.getAttribute('stop-color')
+                const cls = el.getAttribute('class')
+                if (!cls) { expect(WATER.has(hex), `${hex} has no accent class`).toBe(false); continue }
+                expect(cls).toMatch(/^axm-[fsc]-/)
+                // the rule overrides the attribute it sits beside, from the live accent
+                const prop = { f: 'fill', s: 'stroke', c: 'stop-color' }[cls[4]]
+                expect(el.hasAttribute(prop)).toBe(true)
+                expect(css).toContain(`.${cls} { ${prop}: hsl(from var(--accent, `)
+            }
+        }
+    })
+
     it('the favicon is the rock and the robot file is gone', () => {
         const root = path.resolve(__dirname, '../..')
         expect(fs.readFileSync(path.join(root, 'index.html'), 'utf8')).toContain('href="/img/axl-rock.svg"')
