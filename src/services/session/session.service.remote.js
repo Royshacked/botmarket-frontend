@@ -110,7 +110,7 @@ export const sessionService = {
     },
 
     /**
-     * The mode picker (modes-and-builders.md M4): `general` | `mentor` | `portfolio` | `analyst`. Accepted at once; it lands
+     * The mode picker (modes-and-builders.md M4): `general` | `mentor` | `portfolio` | `forecast` (`analyst` until 2026-12-05). Accepted at once; it lands
      * after any running turn and arrives on the socket as the floor. @returns {Promise<{ mode, floor }>}
      */
     async setMode(sessionId, mode) {

@@ -52,6 +52,7 @@ import { DetailPanelSlot }   from '../cmps/DetailPanel/DetailPanel.jsx'
 import { closePanel }        from '../cmps/DetailPanel/detailPanel.store.js'
 import { OwnedSymbolsProvider } from '../cmps/OwnedBadge/OwnedBadge.jsx'
 import { ownedSymbols }      from '../services/ownedSymbols.js'
+import { openCompanyRequest } from './openCompany.js'
 
 // Axl's `<show>` kinds for the Floor's lists (the user's word) → FloorLists's desk keys (handleOpenView).
 // `watchlists` left on 2026-11-09 with the scan list (archive/README.md).
@@ -594,13 +595,18 @@ export function MainPage() {
 
     // Coverage cards (old ones: the old coverage and its cards ended on 2026-12-05, prometheus-company-layer.md §11) →
     // the company in the Forecast view, to READ — the house analyst's trade is there now. Nothing is revised from a
-    // card any more. A fresh object, so a second press re-opens a desk closed in between.
+    // card any more. The company page is the Floor's: another design has none (its Radar's Forecasts tab is Pythia's
+    // industry board), so — as the queued list does — say where it lives; the card stays open there (the bubble closes
+    // it on open only on the Floor).
     useEffect(() => {
         return eventBus.on(OPEN_COVERAGE, ({ symbol } = {}) => {
-            const sym = String(symbol ?? '').toUpperCase()
-            setDeskRequest({ key: 'forecasts', ...(sym ? { symbol: sym } : {}) })
+            if (!floorMode) {
+                showUserMsg('The company page is on the Floor — switch the design to Floor to open it.')
+                return
+            }
+            setDeskRequest(openCompanyRequest(symbol))
         })
-    }, [])
+    }, [floorMode])
 
     // Sector-view card → the Radar's Forecasts tab. Unlike a coverage verdict there is nothing to
     // revise from here: the house view is a STATE, and the card's job is to put the board in front of

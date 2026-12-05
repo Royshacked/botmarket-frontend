@@ -6,6 +6,10 @@ import { eventBus, OPEN_COVERAGE, PORTFOLIO_REVIEW, OPEN_QUEUED_LIST, SETUP_CONF
 
 vi.mock('../../services/manual/manual.service.remote', () => ({ manualService: {} }))
 
+// The Floor (the default design) is where an old coverage card's company page lives; a test of another design says so.
+beforeEach(() => document.documentElement.setAttribute('data-design', 'floor'))
+afterEach(() => document.documentElement.removeAttribute('data-design'))
+
 // readResolution is the ONE resolution read shared by every card: top-level `status` is the
 // source of truth; legacy `payload.resolved` / `dismissed` are a fallback so old history collapses.
 describe('readResolution', () => {
@@ -125,6 +129,21 @@ describe('CoverageEventBubble', () => {
         render(<CoverageEventBubble msg={{ ...msg, status: 'done', resolveOutcome: 'opened' }} onResolve={vi.fn()} />)
         expect(screen.getByText(/Opened/)).toBeTruthy()
         expect(screen.queryByText('Revise thesis')).toBeNull()
+    })
+
+    it('on another design there is no company page: the press asks MainPage (which says so) and the card stays open', () => {
+        document.documentElement.removeAttribute('data-design')
+        const onResolve = vi.fn()
+        render(<CoverageEventBubble msg={msg} onClose={vi.fn()} onResolve={onResolve} />)
+        fireEvent.click(screen.getByText('Open company'))
+        expect(eventBus.emit).toHaveBeenCalledWith(OPEN_COVERAGE, { coverageId: 'cov1', symbol: 'NVDA' })
+        expect(onResolve).toHaveBeenCalledWith('m1', { status: 'pending', outcome: 'opened' })
+    })
+
+    it('an old card opened before it closed on open is not "still waiting on you" (2026-12-05)', () => {
+        render(<CoverageEventBubble msg={{ ...msg, status: 'pending', resolveOutcome: 'opened' }} onResolve={vi.fn()} />)
+        expect(screen.getByText('Open company')).toBeTruthy()
+        expect(screen.queryByText(/still waiting on you/i)).toBeNull()
     })
 
     // A card posted with "Open coverage" or "Revise thesis" says what its button does NOW.

@@ -12,6 +12,7 @@ import { fmtLevel, fmtEntry } from '../TradeIdeas/setupPlan.utils.js'
 import { formatPrice, formatCreatedAt } from '../TradeIdeas/tradeIdea.utils.js'
 import { ChatInputRow } from '../ChatInputRow.jsx'
 import { useMicInput } from '../../customHooks/useMicInput.js'
+import { useDesign } from '../../customHooks/useDesign.js'
 import { AGENTS, isBotId, CONVERSATIONAL_BOT_ID, ASSISTANT } from '../AxlHub/agentMeta.jsx'
 import { AgentGlyph } from '../AxlHub/AgentBadges.jsx'
 import { readResolution } from './cardResolution.js'
@@ -110,7 +111,8 @@ function NotificationCard({ agent, kind = 'fired', heading, asset, qualifier = n
             <CardAgentTag agent={agent} />
             <div className="social-chat__invalidation-alert-header">{heading}</div>
             {body && <div className="social-chat__invalidation-alert-reason">{body}</div>}
-            {opened && <div className="social-chat__invalidation-alert-opened">Opened — still waiting on you</div>}
+            {/* A card that closes on open was never waiting on anything: an old one opened before it did says nothing. */}
+            {opened && !resolvesOnOpen && <div className="social-chat__invalidation-alert-opened">Opened — still waiting on you</div>}
             {!actionless && (
                 <div className="social-chat__invalidation-alert-actions">
                     {!noPrimary && <button className="social-chat__invalidation-alert-btn" onClick={handlePrimaryClick} disabled={primaryDisabled}>{label}</button>}
@@ -791,6 +793,8 @@ export function IndustryViewBubble({ msg, onClose, onResolve }) {
 const COVERAGE_STATE_COPY = { target_hit: 'target hit', thesis_broken: 'thesis broken', validating: 'validating', diverging: 'diverging' }
 export function CoverageEventBubble({ msg, onClose, onResolve }) {
     const { symbol, coverageId, state } = msg.payload
+    // Only the Floor has the company page: on another design the press says so (MainPage) and the card stays open.
+    const floor = useDesign() === 'floor'
     const stateCopy = COVERAGE_STATE_COPY[state] ?? state
     const heading   = `Coverage · ${symbol}${stateCopy ? ` — ${stateCopy}` : ''}`
 
@@ -803,10 +807,10 @@ export function CoverageEventBubble({ msg, onClose, onResolve }) {
         <NotificationCard
             agent={AGENTS.analyst} kind="coverage" heading={heading} asset={symbol} qualifier={stateCopy} body={msg.content}
             // What the button does NOW, over the stored label (old cards said "Revise thesis").
-            primaryLabel="Open company" onPrimary={handlePrimary} closesOnOpen
+            primaryLabel="Open company" onPrimary={handlePrimary} closesOnOpen={floor}
             onResolve={onResolve} msg={msg}
-            // `revised` / `retired` / `deleted` are what the coverage write routes stamp when the
-            // work lands (analyst.controller → resolveCardsFor); the note beneath says what moved.
+            // `revised` / `retired` / `deleted` are what the old coverage write routes stamped (deleted 2026-12-05);
+            // old cards closed that way keep their label.
             resolvedLabels={{ opened: '✓ Opened', revised: '✓ Revised', retired: '✓ Retired', deleted: '✓ Deleted' }}
         />
     )
@@ -853,6 +857,7 @@ export function MarketBriefOfferBubble({ msg, onClose, onResolve }) {
 
 export function CoverageRefreshedBubble({ msg, onClose, onResolve }) {
     const { symbol, coverageId, portfolioId, ok, pass, house } = msg.payload
+    const floor = useDesign() === 'floor'   // as CoverageEventBubble: the company page is the Floor's
     // `pass`: the re-model reviewed the thesis and kept the target, with a reason — a verdict, not a
     // failure (coverageRefresh, 2026-10-02). The body carries the why.
     // `house`: Prometheus's OWN re-model (the monitor's). Since 2026-10-25 he revised without asking (Roy) and this card
@@ -874,7 +879,7 @@ export function CoverageRefreshedBubble({ msg, onClose, onResolve }) {
             agent={AGENTS.analyst} kind="coverage" heading={heading} asset={symbol} body={msg.content}
             // The label says what the button does NOW, overriding the stored one: cards posted before
             // 2026-10-03 carry "Open coverage", and a button that revises must not say it opens.
-            primaryLabel={portfolioId ? (msg.actions?.primary?.label ?? 'Resume review') : 'Open company'} onPrimary={handlePrimary} closesOnOpen={!portfolioId}
+            primaryLabel={portfolioId ? (msg.actions?.primary?.label ?? 'Resume review') : 'Open company'} onPrimary={handlePrimary} closesOnOpen={floor && !portfolioId}
             onResolve={onResolve} msg={msg}
             resolvedLabels={{ resumed: '✓ Resumed', opened: '✓ Opened', revised: '✓ Revised', retired: '✓ Retired', deleted: '✓ Deleted' }}
         />
