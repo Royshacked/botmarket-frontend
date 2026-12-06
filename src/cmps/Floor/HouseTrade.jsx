@@ -5,7 +5,7 @@ import PropTypes from 'prop-types'
 // markets (Roy, 2026-12-04: "most users bad with numbers"): what we would do, until when, the price we see, the few ways
 // it could go — each a short picture with its chance — and what would prove it wrong. No question ids, no machinery.
 
-import { VERDICT_LABEL, dayText, horizonLine, headVerdict, scenarioLine, chanceText, planLine, planName, whenText, relationText, setupFor } from './houseTrade.utils.js'
+import { VERDICT_LABEL, dayText, horizonLine, headVerdict, scenarioLine, planLine, planName, whenText, relationText, setupFor } from './houseTrade.utils.js'
 
 export function HouseTradeMeta({ trade }) {
     const v = headVerdict(trade)
@@ -21,20 +21,22 @@ export function HouseTradeMeta({ trade }) {
 HouseTradeMeta.propTypes = { trade: PropTypes.object.isRequired }
 
 // HOW WE WOULD TRADE IT (proteus-setup-layer.md §6 6): the house's setup for one horizon — its plans, each a sentence a
-// newcomer can act on, when it starts, how long it stands, and the chance it reaches its target before its stop.
+// newcomer can act on, when it starts and how long it stands. No odds (Roy, 2026-12-06: "remove the chance").
 export function HouseSetup({ setup }) {
     if (!setup) return null
     if (!setup.setup) return <p className="fv-dim">How we would trade it: no plan for now — {setup.why}</p>
     const side = setup.side
     return (
         <div className="fv-setup">
-            <p className="fv-call"><b>How we would trade it.</b> {setup.why}</p>
+            <p className="fv-call"><b>{setup.carried ? 'How we are trading it.' : 'How we would trade it.'}</b> {setup.why}</p>
             <ul className="fv-list">
                 {setup.scenarios.map((s, i) => (
                     <li key={s.id}>
                         <b>{planName(i)}</b> — {s.label.replace(/[.!]+$/, '')}. {planLine(s, side)}
                         {whenText(s.when, s.entry) ? ` ${whenText(s.when, s.entry)}` : ''}
-                        {' '}<span className="fv-dim">Stands until {dayText(s.valid_until)}. Once in, reaching the target before the stop: {chanceText(s.chance)}.</span>
+                        {' '}<span className="fv-dim">{s.filled
+                            ? `We are in: ${side === 'short' ? 'sold short' : 'bought'} ${dayText(s.filled.date)} at $${s.filled.price}; it runs to its stop, its target or the horizon's end.`
+                            : `Stands until ${dayText(s.valid_until)}.`}</span>
                     </li>
                 ))}
             </ul>
