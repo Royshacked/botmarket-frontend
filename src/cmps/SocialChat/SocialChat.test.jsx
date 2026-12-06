@@ -52,7 +52,7 @@ describe('SocialChat live updates', () => {
     // to flip that one card in place, or it reads "still waiting on you" until the panel is reopened.
     it('a message_resolved push collapses the card in the open conversation, note and all', async () => {
         chatService.getMessages.mockResolvedValue([
-            { id: 'm1', conversationId: 'c1', type: 'coverage_event', status: 'pending', createdAt: 1 },
+            { id: 'm1', conversationId: 'c1', type: 'entry_confirm',  status: 'pending', createdAt: 1 },
             { id: 'm2', conversationId: 'c1', type: 'text',           status: null,      createdAt: 2 },
         ])
         const { getByTestId } = render(<SocialChat currentUserId="u_1" initialConvId="c1" />)

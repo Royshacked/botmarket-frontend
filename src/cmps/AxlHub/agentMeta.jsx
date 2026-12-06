@@ -153,16 +153,14 @@ export const AGENTS = {
             </>
         ),
     },
+    // Prometheus — NO DESK since 2026-12-05 (backend prometheus-company-layer.md §11): the house's analyst works in the
+    // background, read in the Forecast view. Kept for his read on a name, which still lands in a session as `analyst`
+    // ("Axl · Analyst", chain/runner.js). His old desk's cards and chat feed were deleted with the old coverage, 2026-12-06.
     analyst: {
         tab:   'analyst',
         brand: 'Prometheus',
         role:  'Analyst',
-        work:  'Analysis work',
-        hue:   'violet',   // research desk — shares the discovery family with Argus
-        lead:  'Research a name',
-        blurb: 'A living thesis per name — our price target vs the Street, kept alive.',
-        intro: "Let's build a view — where we differ from the Street, and why it holds.",
-        hint:  "Name a ticker and I'll research it into a coverage thesis: our estimate + target vs consensus, with monitorable kill-criteria.",
+        hue:   'violet',
         // The fire of forethought — Prometheus. Flame + hot core, the 0–24 twin of PrometheusBadge
         // (which is what actually renders: `analyst` has a ringed badge like the other desks).
         icon: (
@@ -238,7 +236,8 @@ export function speakerOf(agentKey) {
 // An admin-only desk that ever gains a notifier needs FOUR entries, not one: this list and the backend
 // BOT_IDS, plus BOTH ADMIN_BOT_IDS. Listed here and absent from ADMIN_BOT_IDS, it would put an admin
 // desk's feed in a trader's sidebar the moment anything posted to it.
-export const BOT_IDS = ['axl', 'portfolio', 'mentor', 'analyst', 'strategy']
+// `analyst` (Prometheus) left on 2026-12-06: his feed's cards were deleted with the old coverage, and nothing posts there.
+export const BOT_IDS = ['axl', 'portfolio', 'mentor', 'strategy']
 export const isBotId = (id) => BOT_IDS.includes(id)
 
 // Retired feeds (backend RETIRED_BOT_IDS). Absence from BOT_IDS is what unpins the thread, but on
@@ -246,13 +245,13 @@ export const isBotId = (id) => BOT_IDS.includes(id)
 // dead feed comes back as a human DM from a user called "idea". These are dropped outright.
 // `kairos` joined on 2026-11-10 when that desk was deleted (its threads were deleted from Mongo too;
 // this is what drops any one a database still holds). `scanner` (Argus) joined on 2026-11-28 when he was deleted.
-export const RETIRED_BOT_IDS = ['idea', 'kairos', 'scanner']
+// `analyst` joined on 2026-12-06 (his feed's cards deleted with the old coverage; his session lines are not a feed).
+export const RETIRED_BOT_IDS = ['idea', 'kairos', 'scanner', 'analyst']
 export const isRetiredBotId = (id) => RETIRED_BOT_IDS.includes(id)
 // Admin-only feeds — hidden from traders. The feed still exists; traders just never see it.
-// Pythia (the house view) and, since 2026-09-14, Prometheus: coverage is a house artifact only an
-// admin can revise, and every card in that feed asks for that revision. Backend ADMIN_BOT_IDS
-// must stay in step — the server hides the same threads.
-export const ADMIN_BOT_IDS = ['strategy', 'analyst']
+// Pythia (the house view). Prometheus's feed was one from 2026-09-14 until it was retired on 2026-12-06. Backend
+// ADMIN_BOT_IDS must stay in step — the server hides the same threads.
+export const ADMIN_BOT_IDS = ['strategy']
 export const isAdminBotId = (id) => ADMIN_BOT_IDS.includes(id)
 // The one bot you can chat with; the rest are read-only alert feeds.
 export const CONVERSATIONAL_BOT_ID = 'axl'

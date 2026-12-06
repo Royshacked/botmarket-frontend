@@ -56,8 +56,10 @@ describe('formatTime', () => {
 // render as a person (an unrecognised id falls through to the human-DM branch) — so the retired
 // list is what actually removes it. Mirrors the backend RETIRED_BOT_IDS.
 describe('retired bot feeds', () => {
-    it('idea, kairos and scanner are retired, and retired is not the same as unknown', () => {
-        expect(RETIRED_BOT_IDS).toEqual(['idea', 'kairos', 'scanner'])
+    it('idea, kairos, scanner and analyst are retired, and retired is not the same as unknown', () => {
+        expect(RETIRED_BOT_IDS).toEqual(['idea', 'kairos', 'scanner', 'analyst'])
+        expect(isRetiredBotId('analyst')).toBe(true)   // Prometheus's old feed, 2026-12-06
+        expect(isBotId('analyst')).toBe(false)
         expect(isRetiredBotId('scanner')).toBe(true)
         expect(isRetiredBotId('idea')).toBe(true)
         expect(isBotId('idea')).toBe(false)

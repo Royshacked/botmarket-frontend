@@ -5,10 +5,11 @@ import { ADMIN_BOT_IDS, isAdminBotId, BOT_IDS, RETIRED_BOT_IDS } from './agentMe
 // non-admin, and the backend (chat.service ADMIN_BOT_IDS) hides the same threads server-side —
 // the two lists must say the same thing, so this pins what the client says.
 describe('admin-only feeds', () => {
-    it('Pythia (strategy) and Prometheus (analyst) are the admin-only feeds', () => {
-        expect(ADMIN_BOT_IDS).toEqual(['strategy', 'analyst'])
+    // Prometheus's (`analyst`) was one until his old feed retired, 2026-12-06 (its cards deleted with the old coverage).
+    it('Pythia (strategy) is the admin-only feed', () => {
+        expect(ADMIN_BOT_IDS).toEqual(['strategy'])
         expect(isAdminBotId('strategy')).toBe(true)
-        expect(isAdminBotId('analyst')).toBe(true)
+        expect(isAdminBotId('analyst')).toBe(false)
     })
 
     it('every other live bot stays a feed for everyone', () => {
@@ -38,7 +39,8 @@ describe('admin-only feeds', () => {
 // ADMIN_BOT_IDS puts an admin-only desk’s feed in a trader’s sidebar.
 describe('the bot registry', () => {
     it('matches the backend BOT_IDS exactly (api/chat/chat.service.js)', () => {
-        // `scanner` (Argus) retired on 2026-11-28 with his deletion (forecast-view.md §7).
-        expect(BOT_IDS).toEqual(['axl', 'portfolio', 'mentor', 'analyst', 'strategy'])
+        // `scanner` (Argus) retired on 2026-11-28 with his deletion (forecast-view.md §7); `analyst` (Prometheus's old
+        // feed) on 2026-12-06 (prometheus-company-layer.md §11 step 9).
+        expect(BOT_IDS).toEqual(['axl', 'portfolio', 'mentor', 'strategy'])
     })
 })

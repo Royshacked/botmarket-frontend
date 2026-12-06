@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { openSetupPopup } from '../TradeIdeas/tradeIdea.utils.js'
 import { manageVerb } from '../TradeIdeas/setupManage.js'
-import { eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, ENTRY_CONFIRM_OPEN, ENTRY_CONFIRM_DISMISS, SETUP_CONFIRM_OPEN, SETUP_INVALIDATION_EDIT, OPEN_COVERAGE, OPEN_SECTOR_VIEW, MARKET_BRIEF_OPEN, OPEN_QUEUED_LIST, RESUME_BUILD, SETUP_SHARED_OPEN } from '../../services/event-bus.service'
+import { eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, ENTRY_CONFIRM_OPEN, ENTRY_CONFIRM_DISMISS, SETUP_CONFIRM_OPEN, SETUP_INVALIDATION_EDIT, OPEN_SECTOR_VIEW, MARKET_BRIEF_OPEN, OPEN_QUEUED_LIST, RESUME_BUILD, SETUP_SHARED_OPEN } from '../../services/event-bus.service'
 import { manualService } from '../../services/manual/manual.service.remote'
 import { mentorService } from '../../services/mentor/mentor.service.remote'
 import { marketService } from '../../services/market/market.service.remote'
@@ -12,7 +12,6 @@ import { fmtLevel, fmtEntry } from '../TradeIdeas/setupPlan.utils.js'
 import { formatPrice, formatCreatedAt } from '../TradeIdeas/tradeIdea.utils.js'
 import { ChatInputRow } from '../ChatInputRow.jsx'
 import { useMicInput } from '../../customHooks/useMicInput.js'
-import { useDesign } from '../../customHooks/useDesign.js'
 import { AGENTS, isBotId, CONVERSATIONAL_BOT_ID, ASSISTANT } from '../AxlHub/agentMeta.jsx'
 import { AgentGlyph } from '../AxlHub/AgentBadges.jsx'
 import { readResolution } from './cardResolution.js'
@@ -62,7 +61,7 @@ function ResolvedChip({ agent, outcome, asset, reason, qualifier = null, reopen 
 // nothing is being asked of you" — and a Dismiss on those would invent a decision the card isn't
 // making. Opt-in per card rather than derived from `msg.actions` here, so older history posted
 // before a producer set actions keeps the buttons it has always rendered.
-function NotificationCard({ agent, kind = 'fired', heading, asset, qualifier = null, body, primaryLabel, onPrimary, onResolve, onDismiss, msg, resolvedLabels = {}, reopenOnDone = false, primaryDisabled = false, actionless = false, dismissOnly = false, secondary = null, closesOnOpen = false }) {
+function NotificationCard({ agent, kind = 'fired', heading, asset, qualifier = null, body, primaryLabel, onPrimary, onResolve, onDismiss, msg, resolvedLabels = {}, reopenOnDone = false, primaryDisabled = false, actionless = false, dismissOnly = false, secondary = null }) {
     const { resolved, status, outcome, note } = readResolution(msg)
     if (resolved) {
         const label  = resolvedLabels[outcome] ?? (status === 'done' ? '✓ Done' : 'Dismissed')
@@ -92,10 +91,8 @@ function NotificationCard({ agent, kind = 'fired', heading, asset, qualifier = n
     // This used to be nine copies of `onResolve(done)` inside nine handlePrimary functions, each
     // firing on navigation. Cards silently died the moment they were looked at. The shell owns it
     // now; a bubble supplies only the side effect (navigate / emit) and never the lifecycle.
-    // Legacy history has no `resolvesOn`, so absent means 'work' — the safe reading. `closesOnOpen` is the card's own
-    // say-so for an ask that can no longer be answered by any write (the old coverage cards, 2026-12-05): its button
-    // is a read now, so opening it is the whole job.
-    const resolvesOnOpen = closesOnOpen || msg.actions?.primary?.resolvesOn === 'open'
+    // Legacy history has no `resolvesOn`, so absent means 'work' — the safe reading.
+    const resolvesOnOpen = msg.actions?.primary?.resolvesOn === 'open'
     // Touched but not finished. Past the `resolved` early-return above, so this can only be a card
     // still pending — worth showing, or a card the user opened yesterday looks identical to one
     // they have never seen.
@@ -147,10 +144,8 @@ export function CardBubble({ msg, mine = false, onClose = () => {}, onResolve, f
         case 'orders_ready':       return msg.payload ? <OrdersReadyBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'setup_invalidation': return msg.payload ? <SetupInvalidationBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'setup_manage':       return msg.payload ? <SetupManageBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
-        case 'coverage_event':     return msg.payload ? <CoverageEventBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'industry_view':      return msg.payload ? <IndustryViewBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'sleeve_sourced':     return msg.payload ? <SleeveSourcedBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
-        case 'coverage_refreshed': return msg.payload ? <CoverageRefreshedBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'market_brief_offer': return <MarketBriefOfferBubble msg={msg} onClose={onClose} onResolve={onResolve} />
         case 'setup_shared':       return msg.payload?.blueprint ? <SetupSharedBubble msg={msg} mine={mine} onClose={onClose} onResolve={onResolve} /> : fallback
         default:                   return fallback
@@ -786,40 +781,6 @@ export function IndustryViewBubble({ msg, onClose, onResolve }) {
     )
 }
 
-// "Coverage update" card for the Analyst — a living thesis hit a material verdict (target hit /
-// thesis broken / validating / diverging). The old coverage and its monitor ended on 2026-12-05
-// (prometheus-company-layer.md §11): cards already posted still render, and their button opens the company in the
-// Forecast view, to READ — the house analyst's trade is there now. Nothing is revised from a card any more.
-const COVERAGE_STATE_COPY = { target_hit: 'target hit', thesis_broken: 'thesis broken', validating: 'validating', diverging: 'diverging' }
-export function CoverageEventBubble({ msg, onClose, onResolve }) {
-    const { symbol, coverageId, state } = msg.payload
-    // Only the Floor has the company page: on another design the press says so (MainPage) and the card stays open.
-    const floor = useDesign() === 'floor'
-    const stateCopy = COVERAGE_STATE_COPY[state] ?? state
-    const heading   = `Coverage · ${symbol}${stateCopy ? ` — ${stateCopy}` : ''}`
-
-    function handlePrimary() {
-        eventBus.emit(OPEN_COVERAGE, { coverageId, symbol })
-        onClose?.()
-    }
-
-    return (
-        <NotificationCard
-            agent={AGENTS.analyst} kind="coverage" heading={heading} asset={symbol} qualifier={stateCopy} body={msg.content}
-            // What the button does NOW, over the stored label (old cards said "Revise thesis").
-            primaryLabel="Open company" onPrimary={handlePrimary} closesOnOpen={floor}
-            onResolve={onResolve} msg={msg}
-            // `revised` / `retired` / `deleted` are what the old coverage write routes stamped (deleted 2026-12-05);
-            // old cards closed that way keep their label.
-            resolvedLabels={{ opened: '✓ Opened', revised: '✓ Revised', retired: '✓ Retired', deleted: '✓ Deleted' }}
-        />
-    )
-}
-
-// "Research refreshed" card for Prometheus — an async coverage refresh (requested by Atlas mid-review)
-// has rewritten a held name's thesis. When it came from a portfolio review, the primary RESUMES that
-// review (so Atlas re-reads the fresh coverage); otherwise it opens the coverage. `ok:false` = the
-// refresh couldn't produce updated coverage (existing thesis left in place); still lets the user resume.
 /**
  * The daily market-brief offer. Its primary routes, like every other card here: to Axl, who then
  * writes the brief into his own thread.
@@ -851,37 +812,6 @@ export function MarketBriefOfferBubble({ msg, onClose, onResolve }) {
             // old card in the user's history still reads as done rather than falling back to a raw
             // outcome key.
             resolvedLabels={{ opened: '✓ Got it', delivered: '✓ Sent' }}
-        />
-    )
-}
-
-export function CoverageRefreshedBubble({ msg, onClose, onResolve }) {
-    const { symbol, coverageId, portfolioId, ok, pass, house } = msg.payload
-    const floor = useDesign() === 'floor'   // as CoverageEventBubble: the company page is the Floor's
-    // `pass`: the re-model reviewed the thesis and kept the target, with a reason — a verdict, not a
-    // failure (coverageRefresh, 2026-10-02). The body carries the why.
-    // `house`: Prometheus's OWN re-model (the monitor's). Since 2026-10-25 he revised without asking (Roy) and this card
-    // was the "done" message. (The old coverage ended on 2026-12-05: the button reads the company in the Forecast view.)
-    const heading = `Research · ${symbol}${pass ? ' — target kept' : ok === false ? ' — refresh failed' : house && !portfolioId ? ' revised' : ' refreshed'}`
-
-    // A card raised mid-review goes back to its review — that is where its ask is answered; any other opens the company.
-    function handlePrimary() {
-        if (portfolioId) {
-            eventBus.emit(PORTFOLIO_REVIEW, { portfolioId, reviewMode: true })
-        } else {
-            eventBus.emit(OPEN_COVERAGE, { coverageId, symbol })
-        }
-        onClose?.()
-    }
-
-    return (
-        <NotificationCard
-            agent={AGENTS.analyst} kind="coverage" heading={heading} asset={symbol} body={msg.content}
-            // The label says what the button does NOW, overriding the stored one: cards posted before
-            // 2026-10-03 carry "Open coverage", and a button that revises must not say it opens.
-            primaryLabel={portfolioId ? (msg.actions?.primary?.label ?? 'Resume review') : 'Open company'} onPrimary={handlePrimary} closesOnOpen={floor && !portfolioId}
-            onResolve={onResolve} msg={msg}
-            resolvedLabels={{ resumed: '✓ Resumed', opened: '✓ Opened', revised: '✓ Revised', retired: '✓ Retired', deleted: '✓ Deleted' }}
         />
     )
 }

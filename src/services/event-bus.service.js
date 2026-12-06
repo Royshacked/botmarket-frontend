@@ -21,8 +21,6 @@ export const SETUP_CONFIRM_OPEN        = 'setup-confirm-open'
 export const SETUP_INVALIDATION_EDIT   = 'setup-invalidation-edit'
 // Entry-confirm card "Dismiss" → park the triggered idea back to 'waiting' (re-armable).
 export const ENTRY_CONFIRM_DISMISS     = 'entry-confirm-dismiss'
-// Coverage-update card "Open coverage" → open the Analyst (its living coverage book).
-export const OPEN_COVERAGE             = 'open-coverage'
 // Industry-view card "Open industry" → open the calendar on its Forecasts tab (the house answer is
 // a STATE, so the card opens the board rather than a chat — there is nothing to revise from here).
 export const OPEN_SECTOR_VIEW          = 'open-sector-view'
