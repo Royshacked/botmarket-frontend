@@ -1646,6 +1646,8 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 }
 .fv-q { color: var(--text-primary); }
 .fv-dim { color: var(--text-dim); font-size: 11.5px; }
+/* The house's setup under a horizon (HouseSetup): set off by a rule in the accent, no box. */
+.fv-setup { margin-top: 10px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); }
 .fv-up { color: var(--color-long); }
 .fv-down { color: var(--color-short); }
 .fv-warn { color: var(--color-short); font-size: 12px; }

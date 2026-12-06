@@ -5,7 +5,7 @@ import PropTypes from 'prop-types'
 // markets (Roy, 2026-12-04: "most users bad with numbers"): what we would do, until when, the price we see, the few ways
 // it could go — each a short picture with its chance — and what would prove it wrong. No question ids, no machinery.
 
-import { VERDICT_LABEL, dayText, horizonLine, headVerdict, scenarioLine } from './houseTrade.utils.js'
+import { VERDICT_LABEL, dayText, horizonLine, headVerdict, scenarioLine, chanceText, planLine, planName, whenText, relationText, setupFor } from './houseTrade.utils.js'
 
 export function HouseTradeMeta({ trade }) {
     const v = headVerdict(trade)
@@ -20,7 +20,31 @@ export function HouseTradeMeta({ trade }) {
 }
 HouseTradeMeta.propTypes = { trade: PropTypes.object.isRequired }
 
-export function HouseTrade({ trade, unread = false }) {
+// HOW WE WOULD TRADE IT (proteus-setup-layer.md §6 6): the house's setup for one horizon — its plans, each a sentence a
+// newcomer can act on, when it starts, how long it stands, and the chance it reaches its target before its stop.
+export function HouseSetup({ setup }) {
+    if (!setup) return null
+    if (!setup.setup) return <p className="fv-dim">How we would trade it: no plan for now — {setup.why}</p>
+    const side = setup.side
+    return (
+        <div className="fv-setup">
+            <p className="fv-call"><b>How we would trade it.</b> {setup.why}</p>
+            <ul className="fv-list">
+                {setup.scenarios.map((s, i) => (
+                    <li key={s.id}>
+                        <b>{planName(i)}</b> — {s.label.replace(/[.!]+$/, '')}. {planLine(s, side)}
+                        {whenText(s.when, s.entry) ? ` ${whenText(s.when, s.entry)}` : ''}
+                        {' '}<span className="fv-dim">Stands until {dayText(s.valid_until)}. Once in, reaching the target before the stop: {chanceText(s.chance)}.</span>
+                    </li>
+                ))}
+            </ul>
+            {relationText(setup) && <p className="fv-dim">{relationText(setup)}</p>}
+        </div>
+    )
+}
+HouseSetup.propTypes = { setup: PropTypes.object }
+
+export function HouseTrade({ trade, unread = false, setups = null }) {
     // A read that failed is said as one — never as "has not looked" (CR 2026-12-04).
     if (!trade && unread) return <p className="fm-note">The house’s trade could not be read just now — try again in a moment.</p>
     if (!trade) return <p className="fm-note">No trade on it yet — the house’s analyst has not looked at this company.</p>
@@ -39,10 +63,11 @@ export function HouseTrade({ trade, unread = false }) {
                     )}
                     {h.decided_by && <p className="fv-dim">What decides it: {h.decided_by}</p>}
                     {h.breaks && <p className="fv-dim">What would prove it wrong: {h.breaks}</p>}
+                    {h.verdict !== 'hold' && <HouseSetup setup={setupFor(setups, h.ends_on)} />}
                 </div>
             ))}
             <p className="fv-dim">From the house’s analyst, {dayText(String(trade.modeled_at ?? trade.made_at).slice(0, 10))}{trade.by === 'repriced' ? `; prices updated ${dayText(String(trade.made_at).slice(0, 10))} as the odds moved` : ''}. Not advice.</p>
         </>
     )
 }
-HouseTrade.propTypes = { trade: PropTypes.object, unread: PropTypes.bool }
+HouseTrade.propTypes = { trade: PropTypes.object, unread: PropTypes.bool, setups: PropTypes.object }

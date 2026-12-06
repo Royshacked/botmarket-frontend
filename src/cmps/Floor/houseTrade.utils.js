@@ -48,3 +48,43 @@ export function headVerdict(trade) {
     const h = (trade?.horizons ?? []).find(x => x.verdict !== 'hold') ?? trade?.horizons?.[0]
     return h ? { verdict: h.verdict, ends_on: h.ends_on } : null
 }
+
+// ─── THE HOUSE'S SETUP (backend services/proteus/view.setupsView; proteus-setup-layer.md §6 6) ───
+
+const PLAN = 'ABCD'
+
+/** How to get in, in words: "at today's price", "at about $296 or lower", "on a daily close above $346". Pure. */
+export function entryText(e, side = 'long') {
+    if (!e) return ''
+    if (e.kind === 'now') return `at today’s price (about ${moneyText(e.price)})`
+    if (e.kind === 'limit') return `at about ${moneyText(e.price)} or ${side === 'short' ? 'higher' : 'lower'}`
+    return `on a ${e.chart === 'week' ? 'weekly' : 'daily'} close ${side === 'short' ? 'below' : 'above'} ${moneyText(e.price)}`
+}
+
+/** When the plan starts, in words — or null when it starts now (or its entry already says the close it waits for). Pure. */
+export function whenText(w, e) {
+    if (!w || w.kind === 'now') return null
+    if (w.kind === 'date') return `Starts ${dayText(w.on)}${w.why ? ` — ${w.why.replace(/[.!]+$/, '')}` : ''}.`
+    if (e?.kind === 'break' && Math.abs((w.level ?? 0) - (e.price ?? 0)) < 0.01) return null
+    return `Starts after a ${w.chart === 'week' ? 'weekly' : 'daily'} close ${w.dir === 'over' ? 'above' : 'below'} ${moneyText(w.level)}.`
+}
+
+/** One plan in a sentence: "Buy at about $296 or lower; stop at $274; take profit at $364." Pure. */
+export function planLine(s, side = 'long') {
+    const act = side === 'short' ? 'Sell short' : 'Buy'
+    const tg = (s.targets ?? []).map(moneyText).filter(Boolean)
+    const take = tg.length ? `; take profit at ${tg.join(', then ')}` : ''
+    return `${act} ${entryText(s.entry, side)}; stop at ${moneyText(s.stop)}${take}.`
+}
+
+/** The plan's title: "Plan A". Pure. */
+export const planName = (i) => `Plan ${PLAN[i] ?? i + 1}`
+
+/** How the plans relate, in words — null for one. Pure. */
+export function relationText(h) {
+    if ((h?.scenarios ?? []).length < 2) return null
+    return h.relation === 'together' ? 'Both plans together, each with part of the money.' : 'One or the other: whichever starts first cancels the rest.'
+}
+
+/** The setup for a horizon of the trade (matched by its end date). Pure. */
+export const setupFor = (setups, ends_on) => (setups?.horizons ?? []).find(h => h.ends_on === ends_on) ?? null

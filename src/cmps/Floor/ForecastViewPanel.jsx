@@ -602,7 +602,7 @@ function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel 
     // The house's trade, once the read has it (it carries `trade`, null when the house has none).
     const hasTrade = Boolean(s && Object.prototype.hasOwnProperty.call(s, 'trade'))
     const thesis = hasTrade
-        ? <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} /></Section>
+        ? <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} setups={s.setups ?? null} /></Section>
         : null
     const t = list ? bookTiming(list) : null
     const forecast = !s
