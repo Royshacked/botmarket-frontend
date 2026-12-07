@@ -24,7 +24,7 @@ test('a horizon in one sentence: what we would do, until when, the price and the
 
 test("a book row of the house's analyst: its origin, and a SELL hands Mentor a short", () => {
     const row = { symbol: 'HCI', rating: 'sell', target: 172, origin: { source: 'prometheus', why: 'catastrophe risk' } }
-    assert.deepEqual(bookOrigin(row), { text: 'Forecast', title: 'The house’s analyst: catastrophe risk' })
+    assert.deepEqual(bookOrigin(row), { text: 'Analysis', title: 'Our analysis department: catastrophe risk' })
     assert.equal(bookHandoff(row, 'long_term').direction, 'short')
     assert.equal(bookHandoff({ ...row, rating: 'buy' }, 'long_term').direction, 'long')
     assert.equal(bookHandoff({ ...row, origin: { source: 'desk' } }, 'long_term').direction, 'long', 'the old coverage as before')

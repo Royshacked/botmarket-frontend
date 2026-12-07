@@ -24,8 +24,8 @@ test('where a name came from: the network\'s call (still or no longer), the stra
 })
 
 test("the house's analyst's rows: their origin reads Forecast with his why; his SELL is handed off as a short, his buy as a long", () => {
-    assert.deepEqual(bookOrigin({ origin: { source: 'prometheus', why: 'orders outrun the grid' } }), { text: 'Forecast', title: 'The house’s analyst: orders outrun the grid' })
-    assert.deepEqual(bookOrigin({ origin: { source: 'prometheus' } }), { text: 'Forecast', title: 'The house’s analyst' })
+    assert.deepEqual(bookOrigin({ origin: { source: 'prometheus', why: 'orders outrun the grid' } }), { text: 'Analysis', title: 'Our analysis department: orders outrun the grid' })
+    assert.deepEqual(bookOrigin({ origin: { source: 'prometheus' } }), { text: 'Analysis', title: 'Our analysis department' })
     const his = (rating) => ({ symbol: 'PWR', rating, origin: { source: 'prometheus' }, price_target: { value: 600 } })
     assert.equal(bookHandoff(his('sell'), 'swing').direction, 'short')
     assert.equal(bookHandoff(his('strong_sell'), 'swing').direction, 'short')

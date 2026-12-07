@@ -72,7 +72,7 @@ const DESKS = [
     // reads. Only authoring them — Pythia's desk — is admin-only.
     // THE FORECAST VIEW since 2026-11-28 (docs/design/forecast-view.md §2; Roy): the situation network's results, read-only,
     // for every user — it replaced the heat map of Pythia's verdicts under the same key and panel (ForecastViewPanel).
-    { key: 'forecasts', label: 'Forecast view', panel: FORECAST_PANEL_ID },
+    { key: 'forecasts', label: 'Analysis', panel: FORECAST_PANEL_ID },
     // PYTHIA'S BOARD — the Assessed / Themes / Structure tabs, with the track record, the week and the
     // admin's Assess now and theme approval. Reached from the map's "Board" button, not from a header of
     // its own: an `onRequest` desk is listed only while it is open (Roy, 2026-10-14). It lives in the

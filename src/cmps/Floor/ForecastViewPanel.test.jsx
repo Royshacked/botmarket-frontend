@@ -75,7 +75,7 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(forecastService.getForecast).not.toHaveBeenCalled()
         act(() => openPanel(FORECAST_PANEL_ID))
         await flush()
-        expect(title()).toBe('Forecast view')
+        expect(title()).toBe('Analysis')
         expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', 'Swing', 'Long term', 'Covered'])
         expect(within(panel()).getByRole('tab', { name: 'Heat map' }).getAttribute('aria-selected')).toBe('true')
         expect(forecastService.getForecast).toHaveBeenCalledTimes(1)
@@ -115,7 +115,7 @@ describe('ForecastViewPanel — the four tabs', () => {
         fireEvent.click(tiles[0])
         await flush()
         expect(forecastService.getIndustry).toHaveBeenCalledWith('S_40')
-        fireEvent.click(within(panel()).getByRole('button', { name: '‹ Forecast' }))
+        fireEvent.click(within(panel()).getByRole('button', { name: '‹ Analysis' }))
         tab('The view')
         expect(within(panel()).getByText('Crisis possible')).toBeTruthy()
     })
@@ -300,8 +300,8 @@ describe('ForecastViewPanel — an industry and a company', () => {
         // Under 60% its own odds show all the same (Roy, 2026-11-29); a company with no scores of its own shows none.
         expect(within(p).getByText('no call — win 30%, lose 40%')).toBeTruthy()
         expect(within(p).queryByText(/Does the Fed hike/)).toBeNull()
-        fireEvent.click(within(p).getByRole('button', { name: '‹ Forecast' }))
-        expect(title()).toBe('Forecast view')
+        fireEvent.click(within(p).getByRole('button', { name: '‹ Analysis' }))
+        expect(title()).toBe('Analysis')
     })
 
     it('a company opens its story — the forecast, the list\'s timing, how it moves; back to its industry at once', async () => {

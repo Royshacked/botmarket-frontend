@@ -417,7 +417,7 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
                 isTranscribing={isTranscribing}
                 micDisabled={busy || isTranscribing}
                 textareaDisabled={isRecording}
-                leading={scope === 'main' ? <ModePicker mode={mode} pending={pendingMode} onPick={pickMode} disabled={!session.sessionId} /> : null}
+                leading={scope === 'main' ? <ModePicker mode={mode} pending={pendingMode} onPick={pickMode} disabled={!session.sessionId} isAdmin={user?.role === 'admin'} /> : null}
             />
             {behind && (
                 <div className="chat-timeline__behind" role="status">

@@ -165,7 +165,7 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
         meta = hasTrade && here.data.trade ? <HouseTradeMeta trade={here.data.trade} /> : null
         actions = (
             <div className="cal-nav">
-                {view.from ? back(view.from.name ?? 'Industry', { level: 'industry', code: view.from.code }) : back('Forecast', TOP)}
+                {view.from ? back(view.from.name ?? 'Industry', { level: 'industry', code: view.from.code }) : back('Analysis', TOP)}
             </div>
         )
         // Its place on the lists is the lists' read (the client has it).
@@ -181,11 +181,11 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
         // The name while it loads: the tile it was opened from (the view's read has it), or the company's way back.
         const known = [...(d?.industries ?? []), ...(d?.themes ?? []), ...(d?.sector_rows ?? []).map(r => ({ ...r, name: `${r.name} as a whole` }))].find(r => r.code === view.code)?.name ?? null
         title = here.data?.row?.name ?? known ?? 'Industry'
-        actions = <div className="cal-nav">{windows}{back('Forecast', TOP)}</div>
+        actions = <div className="cal-nav">{windows}{back('Analysis', TOP)}</div>
         body = <IndustryStory story={here} win={win} onRetry={() => setRetry(n => n + 1)}
             onPick={sym => setView({ level: 'company', symbol: sym, from: { code: view.code, name: here.data?.row?.name ?? null } })} />
     } else {
-        title = 'Forecast view'
+        title = 'Analysis'
         meta = d?.run ? <span>as of {d.run.as_of}</span> : null
         actions = (
             <div className="cal-nav">
@@ -201,7 +201,7 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
         const toCompany = sym => setView({ level: 'company', symbol: sym })
         body = (
             <>
-                <div className="fv-tabs" role="tablist" aria-label="Forecast view">
+                <div className="fv-tabs" role="tablist" aria-label="Analysis">
                     {TABS.map(t => (
                         <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`cal-nav__btn${tab === t.key ? ' cal-nav__btn--on' : ''}`}
                             onClick={() => setTab(t.key)}>{t.label}</button>
@@ -221,7 +221,7 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
     }
 
     return (
-        <DetailPanel id={FORECAST_PANEL_ID} kicker="Forecast view" title={title} meta={meta} actions={actions} className="cal-panel fm-panel fv-panel" container bare>
+        <DetailPanel id={FORECAST_PANEL_ID} kicker="Analysis" title={title} meta={meta} actions={actions} className="cal-panel fm-panel fv-panel" container bare>
             <div ref={bodyRef}>{body}</div>
         </DetailPanel>
     )
@@ -612,7 +612,7 @@ function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel 
         : <p className="fv-call">Near (0–6 months): {leadText(s.lead?.near, s.odds?.near)} · Far (6–24 months): {leadText(s.lead?.far, s.odds?.far)}</p>
     return (
         <div className="fm-industry">
-            <Section head="The forecast">{forecast}</Section>
+            <Section head="The outlook">{forecast}</Section>
             {/* The house's trade leads, right under the forecast it rests on; the analyst's old thesis stays last. */}
             {hasTrade && thesis}
             {s?.story && <StoryOf story={s.story} symbol={s.symbol} />}

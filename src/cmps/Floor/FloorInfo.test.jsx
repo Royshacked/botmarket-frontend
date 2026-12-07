@@ -24,7 +24,7 @@ describe('FloorInfo', () => {
         expect(screen.getByRole('heading', { name: 'How the trader builds a trade' })).toBeTruthy()
         expect(screen.queryByText(/what is going on in the app/i)).toBeNull()
         act(() => openPanel('forecasts'))
-        expect(screen.getByRole('region', { name: 'Forecast view' })).toBeTruthy()
+        expect(screen.getByRole('region', { name: 'Analysis' })).toBeTruthy()
         expect(screen.queryByRole('heading', { name: 'How the trader builds a trade' })).toBeNull()
     })
 
@@ -41,7 +41,7 @@ describe('FloorInfo', () => {
         expect(container.querySelectorAll('.flow-diagram__step--done')).toHaveLength(2)
         expect(container.querySelector('details.floor-info__more > summary').textContent).toBe('More')
         act(() => openPanel('forecasts'))
-        expect(screen.getByRole('region', { name: 'Forecast view' })).toBeTruthy()
+        expect(screen.getByRole('region', { name: 'Analysis' })).toBeTruthy()
         expect(container.querySelector('[aria-current="step"]')).toBeNull()   // a list: what it holds, nothing lit
     })
 

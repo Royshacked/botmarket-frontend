@@ -167,7 +167,7 @@ describe('FloorLists', () => {
         it('never dims the uncounted desks — Calendar and the Forecast view', () => {
             render(<FloorLists />)
             expect(deskOf('Calendar').className).not.toMatch(/floor-desk--empty/)
-            expect(deskOf('Forecast view').className).not.toMatch(/floor-desk--empty/)
+            expect(deskOf('Analysis').className).not.toMatch(/floor-desk--empty/)
         })
 
         it('says who fills an empty desk', () => {
@@ -189,7 +189,7 @@ describe('FloorLists', () => {
             expect(desks.some(d => d.className.includes('floor-desk--folded'))).toBe(false)
             expect(desks.map(d => d.querySelector('.floor-desk__label').textContent))
                 .toEqual(['Positions', 'Awaiting orders', 'Your trades', 'Your portfolios',
-                          'Calendar', 'Forecast view'])
+                          'Calendar', 'Analysis'])
         })
 
         // The admin's Research queue went 2026-10-31; Events radar was deleted with the Aether event board 2026-11-18.
@@ -198,7 +198,7 @@ describe('FloorLists', () => {
             const labels = [...container.querySelectorAll('.floor-desk__label')].map(l => l.textContent)
             expect(labels).not.toContain('Events radar')
             expect(labels).not.toContain('Research queue')
-            expect(labels.at(-1)).toBe('Forecast view')
+            expect(labels.at(-1)).toBe('Analysis')
         })
 
         // A request for a desk that is not on screen must not fold the column around nothing.
@@ -370,11 +370,11 @@ describe('FloorLists', () => {
     // chat, and a covered name is reached through it (ForecastViewPanel.test).
     it('the Forecast view header opens the view in the panel, not a list in the column', async () => {
         const { container } = render(<FloorLists />)
-        const head = deskBtn('Forecast view')
+        const head = deskBtn('Analysis')
         expect(head.getAttribute('aria-haspopup')).toBe('dialog')
         fireEvent.click(head)
         await act(async () => { await Promise.resolve() })
-        expect(screen.getByRole('dialog', { name: 'Forecast view' })).toBeTruthy()
+        expect(screen.getByRole('dialog', { name: 'Analysis' })).toBeTruthy()
         expect(container.querySelector('.floor-desk--open')).toBeNull()
         expect(head.getAttribute('aria-expanded')).toBe('true')
     })
@@ -383,7 +383,7 @@ describe('FloorLists', () => {
     // in forecast-view.md step 5): the view has no Board button.
     it('the Forecast view has no Board button — Pythia’s board is not reached from it', async () => {
         render(<FloorLists assessments={{ assessments: [], record: null }} />)
-        fireEvent.click(deskBtn('Forecast view'))
+        fireEvent.click(deskBtn('Analysis'))
         await act(async () => { await Promise.resolve() })
         expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Board' })).toBeNull()
     })
@@ -453,10 +453,10 @@ describe('FloorLists', () => {
         // authoring them — Pythia's desk — is admin-only.
         it('shows the Forecast view to everyone, trader and admin alike', () => {
             const { unmount } = render(<FloorLists />)
-            expect(deskBtn('Forecast view')).toBeTruthy()
+            expect(deskBtn('Analysis')).toBeTruthy()
             unmount()
             render(<FloorLists isAdmin />)
-            expect(deskBtn('Forecast view')).toBeTruthy()
+            expect(deskBtn('Analysis')).toBeTruthy()
         })
 
         // One flat run of desks — no "Admin" / "Calendar" captions (Roy, 2026-10-14).
@@ -469,7 +469,7 @@ describe('FloorLists', () => {
         // The board carries its own answered count; a desk count beside it would read as a second one.
         it('puts no count on the Forecast view', () => {
             render(<FloorLists isAdmin industries={[]} />)
-            expect(within(deskBtn('Forecast view')).queryByText(/\(/)).toBeNull()
+            expect(within(deskBtn('Analysis')).queryByText(/\(/)).toBeNull()
             expect(within(deskBtn('Calendar')).queryByText(/\(/)).toBeNull()
         })
     })

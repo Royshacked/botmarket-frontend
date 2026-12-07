@@ -9,8 +9,14 @@ export const MODE_OPTIONS = Object.freeze([
     { mode: 'portfolio', label: 'Portfolio manager', short: 'Portfolio', hint: 'Build or review a portfolio' },
     // The Analyst mode (coverage) left on 2026-12-05 with his desk (prometheus-company-layer.md §11).
     // The Forecast mode (backend docs/design/forecast-questions.md, Roy 2026-11-29): a question to the house's forecast.
-    { mode: 'forecast',  label: 'Forecast',          short: 'Forecast',  hint: "Ask the house's forecast a question — what could happen, or how a company could do" },
+    // ADMIN ONLY since 2026-12-07 (axl-analysis-offer.md §2 4): a user asks Axl, who offers our analysis department.
+    { mode: 'forecast',  label: 'Forecast',          short: 'Forecast',  hint: "Ask the house's forecast a question — what could happen, or how a company could do", admin: true },
 ])
+
+/** The modes a user may pick: an admin-only one only for the admin. */
+export function modeOptionsFor(isAdmin) {
+    return MODE_OPTIONS.filter(o => !o.admin || isAdmin)
+}
 
 const BUILDERS = new Set(['mentor', 'portfolio', 'forecast'])
 
