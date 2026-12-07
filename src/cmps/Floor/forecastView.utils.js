@@ -112,7 +112,13 @@ export function sectorsByNote(rows = []) {
 }
 
 /** A flag's kind in words. */
-export const FLAG_WORDS = Object.freeze({ move: 'Moving', jump: 'Odds jumped', woken: 'Early warning', heat: 'Heating up', below: 'From the companies', crisis: 'Crisis possible', upside: 'Upside building' })
+export const FLAG_WORDS = Object.freeze({ move: 'Moving', jump: 'Odds jumped', woken: 'Early warning', heat: 'Heating up', below: 'From the companies', crisis: 'Crisis possible', upside: 'Upside building', building: 'Building' })
+
+/** A flag's kind in words — what is building says which way and on what (backend building.js, 2026-12-07). Pure. */
+export function flagWord(f) {
+    if (f?.kind !== 'building') return FLAG_WORDS[f?.kind] ?? f?.kind ?? ''
+    return `Building ${f.direction === 'down' ? 'down' : 'up'}${f.target ? ` · ${f.target}` : ''}${f.real === 'noise' ? ' · maybe noise' : f.real === 'unclear' ? ' · unclear' : ''}`
+}
 
 /** "If …" options of a question on the table: "Hikes 40% · Holds 60%". Pure. */
 export function optionsText(q) {

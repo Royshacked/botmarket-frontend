@@ -91,3 +91,11 @@ test("pathMeta: a story's path in one line — its chance, size, timing and date
     assert.equal(pathMeta({ p: 0.3, size: 'small', window: 'near' }), '30% likely · a small move · within 6 months')
     assert.equal(pathMeta({}), '— likely')
 })
+
+test('a building flag says which way, on what, and when it may be noise (backend building.js, 2026-12-07)', async () => {
+    const { flagWord } = await import('./forecastView.utils.js')
+    assert.equal(flagWord({ kind: 'building', direction: 'up', target: 'industry', real: 'real' }), 'Building up · industry')
+    assert.equal(flagWord({ kind: 'building', direction: 'down', target: 'trade', real: 'noise' }), 'Building down · trade · maybe noise')
+    assert.equal(flagWord({ kind: 'crisis' }), 'Crisis possible')
+    assert.equal(flagWord({ kind: 'new_kind' }), 'new_kind')
+})

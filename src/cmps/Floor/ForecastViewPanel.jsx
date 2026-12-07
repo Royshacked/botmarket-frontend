@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, pageRow, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { headVerdict } from './houseTrade.utils.js'
-import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
+import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote, flagWord } from './forecastView.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { HouseTrade, HouseTradeMeta } from './HouseTrade.jsx'
@@ -346,7 +346,7 @@ function TheView({ d, onIndustry, onCompany }) {
                     <ul className="fv-flags" aria-label="Moving this week">
                         {bigFirst(d.flags).map((f, i) => (
                             <li key={i} className={`fv-flag fv-flag--${f.kind}`}>
-                                <span className="fv-flag__kind">{FLAG_WORDS[f.kind] ?? f.kind}</span>
+                                <span className="fv-flag__kind">{flagWord(f)}</span>
                                 <span className="fv-flag__line">{f.line ?? f.name}</span>
                             </li>
                         ))}
