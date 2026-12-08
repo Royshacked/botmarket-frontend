@@ -389,7 +389,10 @@ describe('ForecastViewPanel — an industry and a company', () => {
         const at = (s) => { const i = text.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i }
         const order = [at('Near term:'), at('Long term:'), at('QUBT is a small quantum firm.'), at('The odds day by day'), at('The house’s trade'), at('The setup'), at('What could lift it')]
         expect([...order].sort((a, b) => a - b)).toEqual(order)
-        expect(within(panel()).getByRole('img', { name: /The odds day by day, Dec 1 to Dec 7\. On Dec 7: Near term · win 60%, Near term · lose 20%/ })).toBeTruthy()
+        // Two small charts: near term (win minus lose) and long term (none on record here).
+        expect(within(panel()).getByRole('img', { name: /^Near term: the odds to win minus the odds to lose, Dec 1 to Dec 7\. On Dec 7: win 60%, lose 20%\.$/ })).toBeTruthy()
+        expect(within(panel()).getByText('Long term')).toBeTruthy()
+        expect(within(panel()).getByText('No odds on record yet.')).toBeTruthy()
         expect(within(panel()).getByText('No setup on it yet.')).toBeTruthy()
     })
 

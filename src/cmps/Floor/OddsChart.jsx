@@ -1,58 +1,73 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import PropTypes from 'prop-types'
-import { layoutOdds, nearestDay, valuesOn, dayLabel, pctText, SERIES } from './oddsChart.utils.js'
+import { layoutNet, nearestPoint, dayLabel, pctText, netText } from './oddsChart.utils.js'
 
-// THE ODDS DAY BY DAY (Roy, 2026-12-08) — the company page's chart under its story: the odds to beat (win) or trail (lose)
-// the S&P 500, near term and long term, a point a day the network read it. Hover a day for its numbers.
+// THE ODDS DAY BY DAY (Roy, 2026-12-08) — two small charts, near term left, long term right: one line each, the odds to
+// win minus the odds to lose, green above zero (leaning to win) and red below (leaning to lose). Hover a day for its odds.
 
-const SIZE = { width: 640, height: 220, pad: { l: 38, r: 128, t: 12, b: 26 } }
+// Drawn at about the size it shows at on a desktop panel, so the axis text stays small.
+const SIZE = { width: 440, height: 190, pad: { l: 44, r: 12, t: 10, b: 24 } }
 
-export function OddsChart({ path }) {
+function NetChart({ title, points }) {
+    const id = useId().replace(/:/g, '')
     const [hover, setHover] = useState(null)
-    const L = layoutOdds(path, SIZE)
-    if (!L) return <p className="fm-note">No odds on record yet.</p>
+    const L = layoutNet(points, SIZE)
+    if (!L) return <figure className="fv-odds__chart"><figcaption className="fv-odds__title">{title}</figcaption><p className="fm-note">No odds on record yet.</p></figure>
     const { width, height, pad } = SIZE
+    const last = L.points.at(-1)
     const onMove = (e) => {
         const box = e.currentTarget.getBoundingClientRect()
-        const x = ((e.clientX - box.left) / box.width) * width
-        setHover(nearestDay(L.days, x, L.x))
+        setHover(nearestPoint(L.points, ((e.clientX - box.left) / box.width) * width))
     }
-    const vals = hover ? valuesOn(L.lines, hover) : []
-    const last = L.days.at(-1)
-    const summary = valuesOn(L.lines, last).map(v => `${v.label} ${pctText(v.p)}`).join(', ')
+    const line = L.points.map(p => `${p.x},${p.y}`).join(' ')
+    const dots = (cls) => L.points.map(p => <circle key={p.on} cx={p.x} cy={p.y} r={hover?.on === p.on || L.points.length === 1 ? 4 : 2.5} className={`fv-odds__dot fv-odds__dot--${cls}`} />)
     return (
-        <div className="fv-odds">
-            <ul className="fv-odds__legend" aria-hidden="true">
-                {SERIES.filter(s => L.lines.some(l => l.key === s.key)).map(s => (
-                    <li key={s.key}><svg width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" className={`fv-odds__line fv-odds__line--${s.cls}`} strokeDasharray={s.dash ? '5 4' : undefined} /></svg>{s.label}</li>
-                ))}
-            </ul>
+        <figure className="fv-odds__chart">
+            <figcaption className="fv-odds__title">{title}</figcaption>
             <div className="fv-odds__plot">
-                <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`The odds day by day, ${dayLabel(L.days[0])} to ${dayLabel(last)}. On ${dayLabel(last)}: ${summary}.`}
+                <svg viewBox={`0 0 ${width} ${height}`} role="img"
+                    aria-label={`${title}: the odds to win minus the odds to lose, ${dayLabel(L.points[0].on)} to ${dayLabel(last.on)}. On ${dayLabel(last.on)}: win ${pctText(last.p_win)}, lose ${pctText(last.p_lose)}.`}
                     onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-                    {L.yTicks.map(t => (
-                        <g key={t.p}>
-                            <line x1={pad.l} x2={width - pad.r} y1={t.y} y2={t.y} className="fv-odds__grid" />
-                            <text x={pad.l - 6} y={t.y + 4} textAnchor="end" className="fv-odds__tick">{pctText(t.p)}</text>
+                    <defs>
+                        <clipPath id={`${id}-up`}><rect x={0} y={0} width={width} height={L.zeroY} /></clipPath>
+                        <clipPath id={`${id}-down`}><rect x={0} y={L.zeroY} width={width} height={height - L.zeroY} /></clipPath>
+                    </defs>
+                    {L.yTicks.map(tk => (
+                        <g key={tk.v}>
+                            <line x1={pad.l} x2={width - pad.r} y1={tk.y} y2={tk.y} className={tk.v === 0 ? 'fv-odds__zero' : 'fv-odds__grid'} />
+                            <text x={pad.l - 6} y={tk.y + 4} textAnchor="end" className="fv-odds__tick">{tk.text}</text>
                         </g>
                     ))}
-                    {L.xTicks.map(t => <text key={t.on} x={t.x} y={height - 6} textAnchor="middle" className="fv-odds__tick">{t.text}</text>)}
-                    {hover && <line x1={L.x(hover)} x2={L.x(hover)} y1={pad.t} y2={height - pad.b} className="fv-odds__cross" />}
-                    {L.lines.map(l => (
-                        <g key={l.key}>
-                            {l.points.length > 1 && <polyline points={l.points.map(p => `${p.x},${p.y}`).join(' ')} fill="none" className={`fv-odds__line fv-odds__line--${l.cls}`} strokeDasharray={l.dash ? '5 4' : undefined} />}
-                            {l.points.map(p => <circle key={p.on} cx={p.x} cy={p.y} r={hover === p.on || l.points.length === 1 ? 4 : 2.5} className={`fv-odds__dot fv-odds__dot--${l.cls}`} />)}
-                        </g>
-                    ))}
-                    {L.ends.map(e => <text key={e.key} x={width - pad.r + 8} y={e.y + 4} className="fv-odds__end">{e.text}</text>)}
+                    {L.xTicks.map(tk => <text key={tk.on} x={tk.x} y={height - 6} textAnchor="middle" className="fv-odds__tick">{tk.text}</text>)}
+                    {hover && <line x1={hover.x} x2={hover.x} y1={L.top} y2={L.bottom} className="fv-odds__cross" />}
+                    {/* The same line twice, each clipped to its side of zero: green above, red below. */}
+                    <g clipPath={`url(#${id}-up)`}>
+                        {L.points.length > 1 && <polyline points={line} fill="none" className="fv-odds__line fv-odds__line--win" />}
+                        {dots('win')}
+                    </g>
+                    <g clipPath={`url(#${id}-down)`}>
+                        {L.points.length > 1 && <polyline points={line} fill="none" className="fv-odds__line fv-odds__line--lose" />}
+                        {dots('lose')}
+                    </g>
                 </svg>
-                {hover && vals.length > 0 && (
-                    <div className="fv-odds__tip" role="status" style={{ left: `${(L.x(hover) / width) * 100}%` }}>
-                        <b>{dayLabel(hover)}</b>
-                        {vals.map(v => <span key={v.key}>{v.label}: {pctText(v.p)}</span>)}
+                {hover && (
+                    <div className="fv-odds__tip" role="status" style={{ left: `${(hover.x / width) * 100}%` }}>
+                        <b>{dayLabel(hover.on)}</b>
+                        <span>Win {pctText(hover.p_win)} · lose {pctText(hover.p_lose)}</span>
+                        <span>{netText(hover.net)}</span>
                     </div>
                 )}
             </div>
+        </figure>
+    )
+}
+NetChart.propTypes = { title: PropTypes.string.isRequired, points: PropTypes.array }
+
+export function OddsChart({ path }) {
+    return (
+        <div className="fv-odds">
+            <NetChart title="Near term" points={path?.near} />
+            <NetChart title="Long term" points={path?.far} />
         </div>
     )
 }
