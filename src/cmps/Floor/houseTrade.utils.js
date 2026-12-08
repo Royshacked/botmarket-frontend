@@ -43,10 +43,75 @@ export function scenarioLine(s) {
     return `${label} — ${chanceText(s?.p)}${price}`
 }
 
-/** The verdict chip on the page's header: his nearest call that is not a hold, else hold. Pure. */
+/**
+ * The verdict chip on the page's header: his nearest call that is not a hold, else hold. `later` when a nearer horizon
+ * is a hold — the page then says WAIT first, never a bare BUY (Roy, 2026-12-08, QUBT: "hard to understand if to buy or
+ * not and when"). Pure.
+ */
 export function headVerdict(trade) {
-    const h = (trade?.horizons ?? []).find(x => x.verdict !== 'hold') ?? trade?.horizons?.[0]
-    return h ? { verdict: h.verdict, ends_on: h.ends_on } : null
+    const hs = trade?.horizons ?? []
+    const i = hs.findIndex(x => x.verdict !== 'hold')
+    const h = i >= 0 ? hs[i] : hs[0]
+    return h ? { verdict: h.verdict, ends_on: h.ends_on, later: i > 0 } : null
+}
+
+/** A horizon's chance to rise and to fall: the backend's, else summed from its paths. Pure. */
+export function horizonChances(h) {
+    const sum = (d) => (h?.scenarios ?? []).filter(s => s.direction === d).reduce((t, s) => t + (Number.isFinite(s.p) ? s.p : 0), 0)
+    return { rise: Number.isFinite(h?.rise) ? h.rise : sum('up'), fall: Number.isFinite(h?.fall) ? h.fall : sum('down') }
+}
+
+const pctN = (p) => `${Math.round((p ?? 0) * 100)}%`
+
+/**
+ * THE OPENING LINES on a company with the house's trade (Roy, 2026-12-08): the analyst's own odds per horizon — the one
+ * result, the network's odds being what he worked from. "Until Mar 8, 2027: rise 30%, fall 45%". Pure.
+ */
+export function tradeTermLines(trade) {
+    return (trade?.horizons ?? []).map(h => h.scenarios?.length
+        ? `Until ${dayText(h.ends_on)}: rise ${pctN(horizonChances(h).rise)}, fall ${pctN(horizonChances(h).fall)}`
+        : `Until ${dayText(h.ends_on)}: nothing should decide it before then`)
+}
+
+// His words as he wrote them — a company's name keeps its capital ("Alphabet's results"); only the end stop goes.
+const lc = (s) => String(s ?? '').trim().replace(/[.!]+$/, '')
+
+/**
+ * THE BOTTOM LINE at the top of a company page (Roy, 2026-12-08): what to do now, and when that changes — from the trade
+ * and its setup alone, so it never says other than they do. → `{ head, lines: [...] }`, or null without a trade. Pure.
+ */
+export function bottomLine(trade, setups = null) {
+    const hs = trade?.horizons ?? []
+    if (!hs.length) return null
+    const i = hs.findIndex(h => h.verdict !== 'hold')
+    const lines = []
+    if (i < 0) {
+        lines.push(`We see no trade on it until ${dayText(hs[hs.length - 1].ends_on)}.`)
+        if (hs[0].decided_by) lines.push(`What could change that: ${lc(hs[0].decided_by)}.`)
+        return { head: 'Don’t buy now.', lines }
+    }
+    const h = hs[i], { rise, fall } = horizonChances(h)
+    const buy = h.verdict === 'buy'
+    const odds = buy ? `${pctN(rise)} chance it rises, ${pctN(fall)} it falls` : `${pctN(fall)} chance it falls, ${pctN(rise)} it rises`
+    const move = Number.isFinite(h.implied_pct) ? ` (${h.implied_pct >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(h.implied_pct))}%)` : ''
+    const target = h.pt ? `about ${moneyText(h.pt)}${move} by ${dayText(h.ends_on)}` : `by ${dayText(h.ends_on)}`
+    const low = h.conviction === 'low' ? ' Low confidence.' : ''
+    if (i > 0) {
+        const wait = hs[i - 1]
+        lines.push(`When: after ${dayText(wait.ends_on)}.${wait.decided_by ? ` What decides it: ${lc(wait.decided_by)}.` : ''}`)
+        lines.push(`Then we would ${buy ? 'buy' : 'sell (bet on a fall)'}: ${target}; ${odds}.${low}`)
+        return { head: `Don’t ${buy ? 'buy' : 'sell'} now — wait.`, lines }
+    }
+    lines.push(`We see ${target}; ${odds}.${low}`)
+    // The entry is the setup's (its first plan), or said missing — never a bare "buy now" with no way in.
+    const s = setupFor(setups, h.ends_on)
+    const act = buy ? 'Buy' : 'Sell (bet on a fall)'
+    if (s?.setup && s.scenarios?.length) lines.push(`Entry: ${planLine(s.scenarios[0], s.side)}`)
+    else if (s) {
+        lines.push('Entry: the chart offers no good entry yet — we will show one when it does.')
+        return { head: `${act} — but wait for an entry.`, lines }
+    }
+    return { head: `${act} now.`, lines }
 }
 
 // ─── THE HOUSE'S SETUP (backend services/proteus/view.setupsView; proteus-setup-layer.md §6 6) ───

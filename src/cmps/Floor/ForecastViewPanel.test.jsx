@@ -378,16 +378,19 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(p).queryByText('Yes 30% · No 70% · decided by 2027-06-30')).toBeNull()
     })
 
-    it("the company page's order (Roy, 2026-12-08): the two lines · the story · the odds chart · the trade · the setup · lift / sink", async () => {
+    it("the company page's order (Roy, 2026-12-08): the bottom line · his odds · the story · the odds chart · the trade · the setup · lift / sink", async () => {
         const story = { text: 'QUBT is a small quantum firm.', written_on: '2026-12-01', about: [], questions: [],
             up: [{ node_id: 'm1', question: 'Q up?', answer: 'Yes', p: 0.4, size: 'large', window: 'far', why: 'lift', decided_by: '2027-06-30' }], down: [] }
-        const trade = { has_trade: true, why: 'A buy.', made_at: '2026-12-07T10:00:00Z', horizons: [{ key: 'h1', ends_on: '2027-03-01', verdict: 'buy', pt: 12, implied_pct: 20, scenarios: [] }] }
+        const trade = { has_trade: true, why: 'A buy.', made_at: '2026-12-07T10:00:00Z', horizons: [{ key: 'h1', ends_on: '2027-03-01', verdict: 'buy', pt: 12, implied_pct: 20,
+            scenarios: [{ key: 'u', label: 'Up', direction: 'up', p: 0.6, price: 14 }, { key: 'd', label: 'Down', direction: 'down', p: 0.4, price: 8 }] }] }
         const odds_path = { near: [{ on: '2026-12-01', p_win: 0.5, p_lose: 0.3 }, { on: '2026-12-07', p_win: 0.6, p_lose: 0.2 }], far: [] }
         forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story, trade, setups: null, odds_path })
         await open({ focus: { symbol: 'qubt' } })
         const text = panel().textContent
         const at = (s) => { const i = text.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i }
-        const order = [at('Near term:'), at('Long term:'), at('QUBT is a small quantum firm.'), at('The odds day by day'), at('The house’s trade'), at('The setup'), at('What could lift it')]
+        const order = [at('Buy now.'), at('Until Mar 1, 2027: rise 60%, fall 40%'), at('QUBT is a small quantum firm.'), at('The odds day by day'), at('The house’s trade'), at('The setup'), at('What could lift it')]
+        // His odds are the one result up top: the network's lines are not shown beside them.
+        expect(text.includes('Near term: win')).toBe(false)
         expect([...order].sort((a, b) => a - b)).toEqual(order)
         // Two small charts: near term (win minus lose) and long term (none on record here).
         expect(within(panel()).getByRole('img', { name: /^Near term: the odds to win minus the odds to lose, Dec 1 to Dec 7\. On Dec 7: win 60%, lose 20%\.$/ })).toBeTruthy()

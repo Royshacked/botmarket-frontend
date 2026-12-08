@@ -5,15 +5,30 @@ import PropTypes from 'prop-types'
 // markets (Roy, 2026-12-04: "most users bad with numbers"): what we would do, until when, the price we see, the few ways
 // it could go — each a short picture with its chance — and what would prove it wrong. No question ids, no machinery.
 
-import { VERDICT_LABEL, dayText, horizonLine, headVerdict, scenarioLine, planLine, planName, whenText, relationText, setupFor } from './houseTrade.utils.js'
+import { VERDICT_LABEL, dayText, horizonLine, headVerdict, scenarioLine, planLine, planName, whenText, relationText, setupFor, bottomLine } from './houseTrade.utils.js'
+
+/** THE BOTTOM LINE, the top of a company page (Roy, 2026-12-08): what to do now and when that changes. */
+export function BottomLine({ trade, setups = null }) {
+    const b = bottomLine(trade, setups)
+    if (!b) return null
+    return (
+        <div className="fv-bottom" role="note" aria-label="The bottom line">
+            <p className="fv-bottom__head">{b.head}</p>
+            {b.lines.map(l => <p key={l} className="fv-call">{l}</p>)}
+        </div>
+    )
+}
+BottomLine.propTypes = { trade: PropTypes.object, setups: PropTypes.object }
 
 export function HouseTradeMeta({ trade }) {
     const v = headVerdict(trade)
     if (!v) return null
+    // A call that comes only after a hold reads WAIT first (Roy, 2026-12-08, QUBT).
     return (
         <>
-            <span className={`floor-row__rating floor-row__rating--${v.verdict}`}>{VERDICT_LABEL[v.verdict] ?? v.verdict}</span>
-            <span className="fv-dim">until {dayText(v.ends_on)}</span>
+            {v.later
+                ? <><span className="floor-row__rating floor-row__rating--hold">wait</span><span className="fv-dim">then {VERDICT_LABEL[v.verdict] ?? v.verdict} until {dayText(v.ends_on)}</span></>
+                : <><span className={`floor-row__rating floor-row__rating--${v.verdict}`}>{VERDICT_LABEL[v.verdict] ?? v.verdict}</span><span className="fv-dim">until {dayText(v.ends_on)}</span></>}
             {trade.illiquid && <span className="floor-row__status" title="A small or thinly traded company: harder to buy and sell">thinly traded</span>}
         </>
     )
@@ -67,7 +82,9 @@ export function HouseTrade({ trade, unread = false }) {
                     {h.breaks && <p className="fv-dim">What would prove it wrong: {h.breaks}</p>}
                 </div>
             ))}
-            <p className="fv-dim">From the house’s analyst, {dayText(String(trade.modeled_at ?? trade.made_at).slice(0, 10))}{trade.by === 'repriced' ? `; prices updated ${dayText(String(trade.made_at).slice(0, 10))} as the odds moved` : ''}. Not advice.</p>
+            <p className="fv-dim">From the house’s analyst, {dayText(String(trade.modeled_at ?? trade.made_at).slice(0, 10))}{trade.by !== 'repriced' ? '' : trade.trigger === 'rule_changed'
+                ? `; re-rated ${dayText(String(trade.made_at).slice(0, 10))}: we buy only when a rise is likelier than a fall (and sell only on the reverse)`
+                : `; prices updated ${dayText(String(trade.made_at).slice(0, 10))} as the odds moved`}. Not advice.</p>
         </>
     )
 }

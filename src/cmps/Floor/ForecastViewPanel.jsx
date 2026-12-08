@@ -6,13 +6,13 @@ import { forecastService } from '../../services/forecast/forecast.service.remote
 import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, pageRow, bookHandoff, BOOK_LABEL } from './book.utils.js'
-import { headVerdict } from './houseTrade.utils.js'
+import { headVerdict, tradeTermLines } from './houseTrade.utils.js'
 import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, oddsText, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD, termLines } from './forecastView.utils.js'
 import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow, companiesTable } from './companyTable.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
-import { HouseTrade, HouseTradeMeta, HouseSetups } from './HouseTrade.jsx'
+import { HouseTrade, HouseTradeMeta, HouseSetups, BottomLine } from './HouseTrade.jsx'
 import { OddsChart } from './OddsChart.jsx'
 import '../Radar/IndustryView.scss'
 
@@ -653,11 +653,15 @@ function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel 
             : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
     }
     const setups = hasTrade && s.trade ? <HouseSetups trade={s.trade} setups={s.setups ?? null} /> : null
-    // THE ORDER (Roy, 2026-12-08): the two lines · the story · the odds chart · the trade · the setup · what could lift /
-    // sink it. No questions.
+    // THE ORDER (Roy, 2026-12-08): the bottom line · the lines · the story · the odds chart · the trade · the setup · what
+    // could lift / sink it. No questions. With the house's trade the lines are HIS odds per horizon — the one result; the
+    // network's odds were what he worked from (Roy: "there should be one result"). Without one, the network's.
     return (
         <div className="fm-industry">
-            <TermLines near={s.odds?.near} far={s.odds?.far} />
+            {hasTrade && s.trade && <BottomLine trade={s.trade} setups={s.setups ?? null} />}
+            {hasTrade && s.trade?.horizons?.length
+                ? <div className="fv-terms">{tradeTermLines(s.trade).map(l => <p key={l} className="fv-call fv-term">{l}</p>)}</div>
+                : <TermLines near={s.odds?.near} far={s.odds?.far} />}
             {s.story && <StoryText story={s.story} name={s.symbol} />}
             <Section head="The odds day by day"><OddsChart path={s.odds_path} /></Section>
             {hasTrade && <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} /></Section>}

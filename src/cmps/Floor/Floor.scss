@@ -1918,6 +1918,14 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 .co-table__up { text-align: right; font-family: var(--font-mono); white-space: nowrap; color: var(--color-long); &--down { color: var(--color-short); } }
 .fv-terms { margin-bottom: 6px; .fv-term { margin: 0 0 2px; } }
 
+// THE BOTTOM LINE (HouseTrade BottomLine — Roy, 2026-12-08): the top of a company page, what to do now and when.
+.fv-bottom {
+    margin-bottom: 10px; padding: 10px 12px; border-left: 3px solid var(--accent, currentColor); border-radius: 4px;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+    .fv-bottom__head { margin: 0 0 4px; font-size: 1.15em; font-weight: 700; }
+    .fv-call { margin: 0 0 2px; }
+}
+
 // THE ODDS DAY BY DAY (OddsChart.jsx) — two small charts side by side (near term left, long term right), one line each:
 // win minus lose, green above zero, red below (the app's long / short colours, as the table's upside).
 .fv-odds {

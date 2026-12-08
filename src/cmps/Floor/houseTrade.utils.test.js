@@ -1,7 +1,7 @@
 // The house's trade in plain words (houseTrade.utils.js). Node's built-in harness.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dayText, moneyText, chanceText, horizonLine, headVerdict, scenarioLine } from './houseTrade.utils.js'
+import { dayText, moneyText, chanceText, horizonLine, headVerdict, scenarioLine, bottomLine, tradeTermLines, horizonChances } from './houseTrade.utils.js'
 import { bookOrigin, bookHandoff } from './book.utils.js'
 
 test('dates, prices and chances the way a person says them', () => {
@@ -18,7 +18,7 @@ test('a horizon in one sentence: what we would do, until when, the price and the
     assert.equal(horizonLine({ ends_on: '2027-10-15', verdict: 'sell', pt: 80, implied_pct: -7.7 }), 'Until Oct 15, 2027 — we would sell (bet on a fall). We see the price at about $80 (down 8% from today).')
     assert.equal(horizonLine({ ends_on: '2027-10-15', verdict: 'hold', pt: null }), 'Until Oct 15, 2027 — we would stay out for now. Nothing should decide it before then.')
     assert.equal(horizonLine({ ends_on: '2027-02-18', verdict: 'hold', pt: 658, implied_pct: 0.2 }), 'Until Feb 18, 2027 — we would stay out for now. We see the price at about $658 (about today’s price).')
-    assert.deepEqual(headVerdict({ horizons: [{ ends_on: 'a', verdict: 'hold' }, { ends_on: 'b', verdict: 'buy' }] }), { verdict: 'buy', ends_on: 'b' })
+    assert.deepEqual(headVerdict({ horizons: [{ ends_on: 'a', verdict: 'hold' }, { ends_on: 'b', verdict: 'buy' }] }), { verdict: 'buy', ends_on: 'b', later: true })
     assert.equal(headVerdict({ horizons: [] }), null)
 })
 
@@ -52,4 +52,46 @@ test('the house\'s setup in plain words: the entry, the plan, when it starts, ho
     assert.equal(setupFor({ horizons: [{ ends_on: '2027-03-31', x: 1 }] }, '2027-03-31').x, 1)
     assert.equal(setupFor(null, '2027-03-31'), null)
     assert.equal(planName(1), 'Plan B')
+})
+
+// ─── THE BOTTOM LINE and his odds up top (Roy, 2026-12-08, QUBT) ───
+
+const H = (ends_on, verdict, scen, extra = {}) => ({ ends_on, verdict, scenarios: scen, ...extra })
+const UPDOWN = (u, d) => [{ key: 'u', direction: 'up', p: u }, { key: 'd', direction: 'down', p: d }, { key: 'f', direction: 'flat', p: Math.round((1 - u - d) * 100) / 100 }]
+
+test('the header: a call after a hold reads WAIT first', () => {
+    assert.deepEqual(headVerdict({ horizons: [H('2027-03-08', 'hold', []), H('2027-06-30', 'buy', [])] }), { verdict: 'buy', ends_on: '2027-06-30', later: true })
+    assert.equal(headVerdict({ horizons: [H('2027-03-08', 'buy', [])] }).later, false)
+})
+
+test('his odds per horizon are the opening lines; a quiet horizon says so', () => {
+    const t = { horizons: [H('2027-03-08', 'hold', UPDOWN(0.3, 0.45)), H('2027-06-30', 'hold', [])] }
+    assert.deepEqual(tradeTermLines(t), ['Until Mar 8, 2027: rise 30%, fall 45%', 'Until Jun 30, 2027: nothing should decide it before then'])
+    assert.deepEqual(horizonChances({ rise: 0.6, fall: 0.2, scenarios: UPDOWN(0.1, 0.1) }), { rise: 0.6, fall: 0.2 }, 'the backend\'s numbers first')
+})
+
+test('the bottom line: no trade → don\'t buy, and what could change it', () => {
+    const b = bottomLine({ horizons: [H('2027-03-08', 'hold', UPDOWN(0.3, 0.45), { decided_by: 'QUBT\'s March 1 quarterly results.' }), H('2027-06-30', 'hold', UPDOWN(0.25, 0.4))] })
+    assert.equal(b.head, 'Don’t buy now.')
+    assert.deepEqual(b.lines, ['We see no trade on it until Jun 30, 2027.', 'What could change that: QUBT\'s March 1 quarterly results.'], 'a ticker keeps its capitals')
+})
+
+test('the bottom line: a buy after a hold → wait, when, then the buy with its odds', () => {
+    const b = bottomLine({ horizons: [H('2027-03-08', 'hold', UPDOWN(0.3, 0.45), { decided_by: 'The March 1 report' }),
+        H('2027-06-30', 'buy', UPDOWN(0.55, 0.3), { pt: 6.92, implied_pct: 23, conviction: 'low' })] })
+    assert.equal(b.head, 'Don’t buy now — wait.')
+    assert.deepEqual(b.lines, ['When: after Mar 8, 2027. What decides it: The March 1 report.', 'Then we would buy: about $6.92 (up 23%) by Jun 30, 2027; 55% chance it rises, 30% it falls. Low confidence.'])
+})
+
+test('the bottom line: a buy now with its entry from the setup — or waiting for one', () => {
+    const t = { horizons: [H('2027-06-30', 'buy', UPDOWN(0.6, 0.25), { pt: 130, implied_pct: 18, conviction: 'medium' })] }
+    const plan = { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [{ entry: { kind: 'limit', price: 104 }, stop: 96, targets: [128] }] }] }
+    const b = bottomLine(t, plan)
+    assert.equal(b.head, 'Buy now.')
+    assert.deepEqual(b.lines, ['We see about $130 (up 18%) by Jun 30, 2027; 60% chance it rises, 25% it falls.', 'Entry: Buy at about $104 or lower; stop at $96; take profit at $128.'])
+    const none = bottomLine(t, { horizons: [{ ends_on: '2027-06-30', setup: null, why: 'too extended' }] })
+    assert.equal(none.head, 'Buy — but wait for an entry.')
+    assert.match(none.lines[1], /no good entry yet/)
+    assert.equal(bottomLine(t).lines.length, 1, 'no setup read: no entry line')
+    assert.equal(bottomLine({ horizons: [] }), null)
 })
