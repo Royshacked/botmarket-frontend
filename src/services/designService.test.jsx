@@ -14,8 +14,9 @@ describe('loadDesign', () => {
         localStorage.setItem('design', 'ocean-trial')
         expect(loadDesign()).toBe('floor')
     })
-    it('a user who picked the Axl look keeps it', () => {
+    // Retired 2026-12-08 (Roy): an account still on it had no lists in the phone's menu and no For today.
+    it('the old Axl look is retired: a stored pick opens on the Floor', () => {
         localStorage.setItem('design', 'current')
-        expect(loadDesign()).toBe('current')
+        expect(loadDesign()).toBe('floor')
     })
 })

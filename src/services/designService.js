@@ -11,14 +11,15 @@ import { initTheme, initAccent } from './themeService'
 // Every trial here is STRUCTURAL: it keeps the live Axl palette and changes layout
 // instead of colour (palette trials were removed — see git history if we want one back).
 //   • floor — the whole workspace becomes three columns: book + calendar | chat | desks.
+//
+// "AXL (CURRENT)" RETIRED 2026-12-08 (Roy): the old layout had no Menu, so an account still on it got no lists in the
+// phone's menu and no For today. A stored 'current' is no longer a design, so it opens on the Floor (loadDesign).
 export const DESIGNS = [
     { id: 'floor',   label: 'Floor (3-col)' },
-    { id: 'current', label: 'Axl (current)' },
 ]
 
-// THE FLOOR IS THE DEFAULT (Roy, 2026-10-29: "make floor the default"): no stored choice — or one that no longer
-// exists (a retired trial, or one synced from another device) — opens on the Floor. A user who picked "Axl (current)"
-// in the profile keeps it: that is a stored choice.
+// THE FLOOR IS THE DEFAULT (Roy, 2026-10-29: "make floor the default") — and since 2026-12-08 the only one: no stored
+// choice, or one that no longer exists (a retired layout, or one synced from another device), opens on the Floor.
 export const DEFAULT_DESIGN = 'floor'
 
 export function loadDesign() {

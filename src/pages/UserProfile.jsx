@@ -10,9 +10,7 @@ import { ModeSwitcher }        from '../cmps/ModeSwitcher/ModeSwitcher'
 import { loadAppearance }      from '../services/themeService.js'
 import { PaceSlider }          from '../cmps/PaceSlider.jsx'
 import { MODEL_OPTIONS, DEFAULT_MODEL, TALOS_MODEL_OPTIONS, TALOS_DEFAULT_MODEL } from '../cmps/modelOptions.js'
-import { DESIGNS, loadDesign, saveDesign, applyDesign } from '../services/designService.js'
 import { BACKDROPS, useAxlBackdrop } from '../customHooks/useAxlBackdrop.js'
-import { queuePrefSync } from '../services/preferences.service.js'
 import { PaperTradingSection } from '../cmps/PaperTrading/PaperTradingSection.jsx'
 import { ManualTradingSection } from '../cmps/ManualTrading/ManualTradingSection.jsx'
 import { PushAlertsSection } from '../cmps/PushAlerts/PushAlertsSection.jsx'
@@ -98,18 +96,11 @@ export function UserProfile() {
 
     const [tokenUsage, setTokenUsage] = useState({ month: '', totalCost: 0, budgetUsd: 20, percentUsed: 0 })
 
-    const [design, setDesign] = useState(loadDesign())
     // The photo behind Axl's chat (Roy, 2026-12-03: "make the img a choice in user preferences").
     const { backdrop, setBackdrop } = useAxlBackdrop()
     // The theme (black / grey / white). Held here so the accent picker re-keys on a switch: its first
     // choice is the theme's own accent, white on the dark two and teal on White.
     const [appearance, setAppearance] = useState(loadAppearance)
-    function handleDesign(id) {
-        setDesign(id)
-        saveDesign(id)
-        applyDesign(id)
-        queuePrefSync()
-    }
 
     // The house models — server state, not a preference: read on load (admin only), written per
     // change. An unset id shows as the server's default for that registry, which is what an unset
@@ -333,17 +324,6 @@ export function UserProfile() {
                             <div className="user-profile__row user-profile__row--inline">
                                 <span className="user-profile__label">Candles</span>
                                 <CandleColorPicker />
-                            </div>
-                            <div className="user-profile__row user-profile__row--inline">
-                                <span className="user-profile__label">Design</span>
-                                <select
-                                    className="user-profile__select"
-                                    style={{ width: 'auto', minWidth: '9rem' }}
-                                    value={design}
-                                    onChange={e => handleDesign(e.target.value)}
-                                >
-                                    {DESIGNS.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
-                                </select>
                             </div>
                             <div className="user-profile__row user-profile__row--inline">
                                 <span className="user-profile__label">Chat backdrop</span>
