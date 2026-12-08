@@ -507,7 +507,8 @@ describe('ForecastViewPanel — Heating up · Cooling down', () => {
 describe('ForecastViewPanel — the company table and a group\'s story (Roy, 2026-12-08)', () => {
     it('an industry: its written story with lift / sink, its companies with the house\'s trade; each header sorts, again reverses', async () => {
         const up = { node_id: 'n1', question: 'Does the Fed hike in January?', answer: 'Hikes', p: 0.4, size: 'medium', window: 'near', why: 'wider margins', watch: null, decided_by: '2027-01-31', under: null, source: 'network' }
-        forecastService.getIndustry.mockResolvedValueOnce({ ...INDUSTRY, story: { text: 'Banks lean to win.', written_on: '2026-12-07', up: [up], down: [], questions: [] } })
+        forecastService.getIndustry.mockResolvedValueOnce({ ...INDUSTRY, story: { text: 'Banks lean to win.', written_on: '2026-12-07', up: [up], down: [], questions: [] },
+            odds_path: { near: [{ on: '2026-12-01', p_win: 0.5, p_lose: 0.3 }, { on: '2026-12-07', p_win: 0.6, p_lose: 0.2 }], far: [{ on: '2026-12-07', p_win: 0.3, p_lose: 0.5 }] } })
         forecastService.getBook.mockResolvedValue({ ...BOOK, swing: [{ ...BOOK.swing[0], odds: 0.65, target_date: '2027-03-31' }],
             long_term: [{ symbol: 'WFC', name: 'Wells Fargo', rating: 'sell', odds: 0.55, target_date: '2027-09-30', upside_pct: -12 }] })
         await open({ focus: { code: '40101010' } })
@@ -515,6 +516,12 @@ describe('ForecastViewPanel — the company table and a group\'s story (Roy, 202
         const p = panel()
         expect(within(p).getByText('Banks lean to win.')).toBeTruthy()
         expect(within(p).getByText('What could lift it')).toBeTruthy()
+        // The odds charts, as a company page's: the story · the charts · lift / sink.
+        expect(within(p).getByRole('img', { name: /^Near term: .* Dec 1 to Dec 7\. On Dec 7: win 60%, lose 20%\.$/ })).toBeTruthy()
+        expect(within(p).getByRole('img', { name: /^Long term: .*On Dec 7: win 30%, lose 50%\.$/ })).toBeTruthy()
+        const text = p.textContent
+        expect(text.indexOf('Banks lean to win.')).toBeLessThan(text.indexOf('The odds day by day'))
+        expect(text.indexOf('The odds day by day')).toBeLessThan(text.indexOf('What could lift it'))
         const t = within(p).getByRole('table', { name: 'Companies' })
         const syms = () => within(t).getAllByRole('row').slice(1).map(r => r.querySelector('.co-table__sym').textContent)
         expect(syms()).toEqual(['JPM', 'BAC', 'WFC'])

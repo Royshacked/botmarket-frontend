@@ -586,7 +586,10 @@ function IndustryStory({ story, book, onRetry, onPick }) {
     return (
         <div className="fm-industry">
             <TermLines near={s.row.near} far={s.row.far} />
-            {s.story ? <StoryOf story={s.story} name={s.row.name} /> : <Section head="The story"><p className="fm-note">Its story comes with the network’s next weekly read.</p></Section>}
+            {/* As a company page (Roy, 2026-12-08): the story, the odds day by day, then what could lift / sink it. */}
+            {s.story ? <StoryText story={s.story} name={s.row.name} /> : <Section head="The story"><p className="fm-note">Its story comes with the network’s next weekly read.</p></Section>}
+            <Section head="The odds day by day"><OddsChart path={s.odds_path} /></Section>
+            {s.story && <StoryPaths story={s.story} name={s.row.name} />}
             <Section head="Companies">
                 {!s.companies?.length ? <p className="fm-note">No companies on file here.</p>
                     : <CompanyTable rows={companiesTable(s.companies, coveredRows(book?.data))} label="Companies" onPick={onPick} />}
@@ -597,17 +600,10 @@ function IndustryStory({ story, book, onRetry, onPick }) {
 IndustryStory.propTypes = { story: PropTypes.object.isRequired, book: PropTypes.object, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
 /**
- * THE STORY of a company as the network tells it (backend forecast.companyStory `story`; forecast-view.md §2b — Roy,
- * 2026-12-03: "what can develop for the good and what can develop for the bad"): the week's written paragraph, then what
- * could lift it and what could sink it — each answer with its chance, size, timing, date and why — and the open questions.
- * Shown only on the company's own page (a row's click).
+ * THE STORY as the network tells it (forecast-view.md §2b — Roy, 2026-12-03: "what can develop for the good and what can
+ * develop for the bad"), in two pieces so a page can put its charts (and a company its trade and setup) between them:
+ * the written paragraph (StoryText), then what could lift it and what could sink it (StoryPaths). No open questions.
  */
-function StoryOf({ story, name }) {
-    return <><StoryText story={story} name={name} /><StoryPaths story={story} name={name} /></>
-}
-StoryOf.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
-
-/** The written paragraph alone (the company page puts the chart, the trade and the setup between it and the paths). */
 function StoryText({ story, name }) {
     return (
         <Section head="The story">
