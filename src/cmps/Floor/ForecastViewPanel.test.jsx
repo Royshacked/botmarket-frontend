@@ -135,6 +135,22 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(within(p).queryByRole('button', { name: 'Far' })).toBeNull()
     })
 
+    it('Moving this week grouped by kind: a group shows five, "show all" the rest; building real first, maybe noise last', async () => {
+        const b = (n, real, direction = 'up') => ({ kind: 'building', direction, target: 'industry', real, code: `B${n}`, line: `B${n} building` })
+        forecastService.getForecast.mockResolvedValue({ ...VIEW,
+            flags: [b(1, 'noise'), b(2, 'real'), b(3, 'real'), b(4, 'unclear'), b(5, 'real'), b(6, 'real'), b(7, 'real'), b(8, 'real', 'down'), { kind: 'move', line: 'Banks moved.' }] })
+        await open()
+        tab('The view')
+        const p = panel()
+        expect([...p.querySelectorAll('.fv-flag-group__head')].map(x => x.textContent)).toEqual(['Building up 7', 'Building down 1', 'Moving 1'])
+        const up = p.querySelector('.fv-flag-group--building-up')
+        expect([...up.querySelectorAll('.fv-flag__line')].map(x => x.textContent)).toEqual(['B2 building', 'B3 building', 'B5 building', 'B6 building', 'B7 building'])
+        fireEvent.click(within(up).getByRole('button', { name: 'Show all 7' }))
+        expect([...up.querySelectorAll('.fv-flag__line')].map(x => x.textContent).slice(5)).toEqual(['B4 building', 'B1 building'])
+        expect(up.querySelector('.fv-flag--noise .fv-flag__kind').textContent).toBe('industry · maybe noise')
+        expect(within(p.querySelector('.fv-flag-group--move')).queryByRole('button')).toBeNull()
+    })
+
     it('The view: crisis, upside and heating up lead what is moving; each index shows both windows, its chance of a large move and its flag; the sectors as a whole, open one', async () => {
         forecastService.getForecast.mockResolvedValue({ ...VIEW,
             flags: [{ kind: 'move', code: '40101010', name: 'Banks', line: 'Banks: win 40% → 70%.' }, { kind: 'crisis', code: 'M_IWM', name: 'Russell 2000', window: 'near', line: 'A 69% chance of a large fall.' }],
@@ -145,8 +161,8 @@ describe('ForecastViewPanel — the four tabs', () => {
         await open()
         tab('The view')
         const p = panel()
-        const kinds = [...p.querySelectorAll('.fv-flag__kind')].map(x => x.textContent)
-        expect(kinds).toEqual(['Crisis possible', 'Moving'])
+        const heads = [...p.querySelectorAll('.fv-flag-group__head')].map(x => x.textContent)
+        expect(heads).toEqual(['Crisis possible 1', 'Moving 1'])
         const iwm = p.querySelector('[data-code="M_IWM"]')
         expect(iwm.textContent).toMatch(/Next 6 months: up 1% · down 99% · large fall 69%/)
         expect(iwm.textContent).toMatch(/6–24 months: up 12% · down 64% · large fall 32% · large rise 2%/)

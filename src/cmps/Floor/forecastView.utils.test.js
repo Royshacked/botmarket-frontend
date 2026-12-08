@@ -1,7 +1,7 @@
 // The Forecast view's arithmetic and words (forecastView.utils.js; forecast-view.md §2, 2026-11-28).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pct, heatClass, callBadge, callText, bySector, marketText, optionsText, pathText, focusView, WINDOWS, bigFirst, indexText, sectorsByNote } from './forecastView.utils.js'
+import { pct, heatClass, callBadge, callText, bySector, marketText, optionsText, pathText, focusView, WINDOWS, indexText, sectorsByNote } from './forecastView.utils.js'
 
 test('pct, the colour class and the call letter', () => {
     assert.deepEqual([pct(0.684), pct(0), pct(null)], ['68%', '0%', '—'])
@@ -67,12 +67,6 @@ test('leadText: a call as before; with no call, its odds all the same and whose 
     assert.equal(leadText(null, null), 'no call')
 })
 
-test('bigFirst: crisis, upside, heating up first, the rest in their order', () => {
-    const f = [{ kind: 'move', n: 1 }, { kind: 'heat' }, { kind: 'jump' }, { kind: 'crisis' }, { kind: 'move', n: 2 }, { kind: 'upside' }]
-    assert.deepEqual(bigFirst(f).map(x => x.kind + (x.n ?? '')), ['crisis', 'upside', 'heat', 'move1', 'jump', 'move2'])
-    assert.deepEqual(bigFirst(), [])
-})
-
 test('indexText: up and down (of the market, or a window view), then a large fall or rise when there is one', () => {
     assert.equal(indexText({ up: 0.01, down: 0.99 }, { up: 0, down: 0.69 }), 'up 1% · down 99% · large fall 69%')
     assert.equal(indexText({ p_win: 0.3, p_lose: 0.2 }, { up: 0.1, down: 0.05 }), 'up 30% · down 20% · large fall 5% · large rise 10%')
@@ -92,10 +86,18 @@ test("pathMeta: a story's path in one line — its chance, size, timing and date
     assert.equal(pathMeta({}), '— likely')
 })
 
-test('a building flag says which way, on what, and when it may be noise (backend building.js, 2026-12-07)', async () => {
-    const { flagWord } = await import('./forecastView.utils.js')
-    assert.equal(flagWord({ kind: 'building', direction: 'up', target: 'industry', real: 'real' }), 'Building up · industry')
-    assert.equal(flagWord({ kind: 'building', direction: 'down', target: 'trade', real: 'noise' }), 'Building down · trade · maybe noise')
-    assert.equal(flagWord({ kind: 'crisis' }), 'Crisis possible')
-    assert.equal(flagWord({ kind: 'new_kind' }), 'new_kind')
+test('groupFlags: by kind in the fixed order, empty groups out, an unknown kind last; building real first, noise last; nothing dropped', async () => {
+    const { groupFlags, flagTag } = await import('./forecastView.utils.js')
+    const f = [{ kind: 'move', n: 1 }, { kind: 'building', direction: 'down', real: 'real', n: 2 }, { kind: 'new_kind' }, { kind: 'building', direction: 'up', real: 'noise', n: 3 },
+        { kind: 'crisis' }, { kind: 'building', direction: 'up', real: 'real', n: 4 }, { kind: 'move', n: 5 }]
+    const g = groupFlags(f)
+    assert.deepEqual(g.map(x => [x.key, x.head, x.flags.length]), [['crisis', 'Crisis possible', 1], ['building-up', 'Building up', 2], ['building-down', 'Building down', 1], ['move', 'Moving', 2], ['new_kind', 'new_kind', 1]])
+    assert.deepEqual(g[1].flags.map(x => x.n), [4, 3])
+    assert.deepEqual(g[3].flags.map(x => x.n), [1, 5])
+    assert.equal(g.reduce((n, x) => n + x.flags.length, 0), f.length)
+    assert.deepEqual(groupFlags(), [])
+    assert.equal(flagTag({ kind: 'building', target: 'industry', real: 'real' }), 'industry')
+    assert.equal(flagTag({ kind: 'building', target: 'trade', real: 'noise' }), 'trade · maybe noise')
+    assert.equal(flagTag({ kind: 'crisis', window: 'far' }), '6–24 months')
+    assert.equal(flagTag({ kind: 'move' }), '')
 })

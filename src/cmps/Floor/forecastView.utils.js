@@ -87,13 +87,6 @@ export function marketText(m, win = 'near') {
     return w ? `pushed up ${pct(w.up)} · down ${pct(w.down)}` : 'not scored'
 }
 
-/** The flags that say the most come first: crisis, upside, heating up; then the rest in their order. Pure. */
-export const BIG_FLAGS = Object.freeze(['crisis', 'upside', 'heat'])
-export function bigFirst(flags = []) {
-    const rank = (f) => { const i = BIG_FLAGS.indexOf(f.kind); return i === -1 ? BIG_FLAGS.length : i }
-    return flags.map((f, i) => [f, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([f]) => f)
-}
-
 /**
  * An index's or a sector's window as a line: "up 1% · down 99% · large fall 69%" (the large rise too when it is there).
  * `w`: `{ up, down }` (the market) or a windowView (`p_win`, `p_lose`); `t`: its tail. Pure.
@@ -111,13 +104,41 @@ export function sectorsByNote(rows = []) {
     return [...rows].sort((a, b) => (b.flags?.length ? 1 : 0) - (a.flags?.length ? 1 : 0) || big(b) - big(a))
 }
 
-/** A flag's kind in words. */
+/** A flag's kind in words (an index's badge; a kind "Moving this week" has no group for). */
 export const FLAG_WORDS = Object.freeze({ move: 'Moving', jump: 'Odds jumped', woken: 'Early warning', heat: 'Heating up', below: 'From the companies', crisis: 'Crisis possible', upside: 'Upside building', building: 'Building' })
 
-/** A flag's kind in words — what is building says which way and on what (backend building.js, 2026-12-07). Pure. */
-export function flagWord(f) {
-    if (f?.kind !== 'building') return FLAG_WORDS[f?.kind] ?? f?.kind ?? ''
-    return `Building ${f.direction === 'down' ? 'down' : 'up'}${f.target ? ` · ${f.target}` : ''}${f.real === 'noise' ? ' · maybe noise' : f.real === 'unclear' ? ' · unclear' : ''}`
+/** The groups of "Moving this week", in order (Roy, 2026-12-08: grouped by kind, nothing dropped). */
+export const FLAG_GROUPS = Object.freeze([
+    { key: 'crisis', head: 'Crisis possible' }, { key: 'upside', head: 'Upside building' }, { key: 'heat', head: 'Heating up' },
+    { key: 'building-up', head: 'Building up' }, { key: 'building-down', head: 'Building down' },
+    { key: 'jump', head: 'Odds jumped' }, { key: 'woken', head: 'Early warning' }, { key: 'below', head: 'From the companies' },
+    { key: 'move', head: 'Moving' },
+])
+/** How many of a group show before "show all". */
+export const FLAG_GROUP_SHOWN = 5
+
+const REAL_RANK = { real: 0, unclear: 1, noise: 2 }
+const groupKey = (f) => (f?.kind === 'building' ? `building-${f.direction === 'down' ? 'down' : 'up'}` : f?.kind)
+
+/**
+ * The week's flags grouped by kind → `[{ key, head, flags }]`, in FLAG_GROUPS' order, empty groups left out; a kind the
+ * list does not know goes last under its own name. Within Building, real first, "maybe noise" last; otherwise the order
+ * they came in. Every flag is kept. Pure.
+ */
+export function groupFlags(flags = []) {
+    const by = new Map()
+    for (const f of flags ?? []) { const k = groupKey(f); if (!by.has(k)) by.set(k, []); by.get(k).push(f) }
+    const known = FLAG_GROUPS.filter(g => by.has(g.key)).map(g => ({ ...g, flags: by.get(g.key) }))
+    const other = [...by.keys()].filter(k => !FLAG_GROUPS.some(g => g.key === k)).map(k => ({ key: String(k), head: FLAG_WORDS[k] ?? String(k), flags: by.get(k) }))
+    return [...known, ...other].map(g => (g.key.startsWith('building-')
+        ? { ...g, flags: g.flags.map((f, i) => [f, i]).sort(([a, i], [b, j]) => (REAL_RANK[a.real] ?? 1) - (REAL_RANK[b.real] ?? 1) || i - j).map(([f]) => f) }
+        : g))
+}
+
+/** A flag's tag inside its group (the group says its kind): what it is on, and for what is building how sure. Pure. */
+export function flagTag(f) {
+    if (f?.kind === 'building') return [f.target, f.real === 'noise' ? 'maybe noise' : f.real === 'unclear' ? 'unclear' : null].filter(Boolean).join(' · ')
+    return f?.window === 'far' ? '6–24 months' : f?.window === 'near' ? 'next 6 months' : ''
 }
 
 /** "If …" options of a question on the table: "Hikes 40% · Holds 60%". Pure. */

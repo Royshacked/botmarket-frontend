@@ -1712,9 +1712,23 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
     &__kind { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .6px; }
     &__line { color: var(--text-secondary); }
 }
-    // The big signals (coverage §6): a crisis in the short colour, an upside or a theme heating up in the long one.
-.fv-flag--crisis .fv-flag__kind { color: var(--color-short); font-weight: 600; }
-.fv-flag--upside .fv-flag__kind, .fv-flag--heat .fv-flag__kind { color: var(--color-long); font-weight: 600; }
+// "Moving this week" grouped by kind (2026-12-08): a head with its count, the first five, "show all".
+.fv-flag-group {
+    margin-top: 12px;
+    &__head { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    &__n { margin-left: 4px; font-family: var(--font-mono); font-weight: 400; color: var(--text-dim); }
+    &__more {
+        margin-top: 4px; padding: 2px 0; border: 0; background: none; cursor: pointer;
+        color: var(--text-dim); font-size: 11.5px;
+        &:hover { color: var(--text-primary); }
+    }
+}
+// The big signals (coverage §6): a crisis in the short colour, an upside, a theme heating up or building up in the long one.
+.fv-flag-group--crisis .fv-flag-group__head, .fv-flag-group--building-down .fv-flag-group__head { color: var(--color-short); }
+.fv-flag-group--upside .fv-flag-group__head, .fv-flag-group--heat .fv-flag-group__head, .fv-flag-group--building-up .fv-flag-group__head { color: var(--color-long); }
+.fv-flag--noise .fv-flag__line { opacity: .6; }
+// A group with nothing to tag (odds jumped, moving): the line takes the whole row.
+.fv-flags--plain .fv-flag { grid-template-columns: minmax(0, 1fr); }
 
 // An index or a sector as a whole (coverage §7): its two windows, its chance of a large move, its flags with their line.
 .fv-indexes {

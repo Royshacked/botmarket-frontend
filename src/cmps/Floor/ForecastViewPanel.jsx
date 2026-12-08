@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, pageRow, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { headVerdict } from './houseTrade.utils.js'
-import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, bigFirst, indexText, sectorsByNote, flagWord } from './forecastView.utils.js'
+import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN } from './forecastView.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { HouseTrade, HouseTradeMeta } from './HouseTrade.jsx'
@@ -343,14 +343,7 @@ function TheView({ d, onIndustry, onCompany }) {
             </Section>
             {d.flags?.length > 0 && (
                 <Section head="Moving this week">
-                    <ul className="fv-flags" aria-label="Moving this week">
-                        {bigFirst(d.flags).map((f, i) => (
-                            <li key={i} className={`fv-flag fv-flag--${f.kind}`}>
-                                <span className="fv-flag__kind">{flagWord(f)}</span>
-                                <span className="fv-flag__line">{f.line ?? f.name}</span>
-                            </li>
-                        ))}
-                    </ul>
+                    {groupFlags(d.flags).map(g => <FlagGroup key={g.key} group={g} />)}
                 </Section>
             )}
             {d.asked?.length > 0 && (
@@ -463,6 +456,34 @@ function BookList({ lists, book, onRetry, onPick }) {
     )
 }
 BookList.propTypes = { lists: PropTypes.object.isRequired, book: PropTypes.string.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
+
+/**
+ * One kind of "Moving this week" (Roy, 2026-12-08): its head with the count, the first FLAG_GROUP_SHOWN, "show all" for the
+ * rest — nothing dropped.
+ */
+function FlagGroup({ group }) {
+    const [all, setAll] = useState(false)
+    const shown = all ? group.flags : group.flags.slice(0, FLAG_GROUP_SHOWN)
+    const more = group.flags.length - shown.length
+    const plain = group.flags.every(f => !flagTag(f))
+    return (
+        <div className={`fv-flag-group fv-flag-group--${group.key}`}>
+            <h4 className="fv-flag-group__head">{group.head} <span className="fv-flag-group__n">{group.flags.length}</span></h4>
+            <ul className={`fv-flags${plain ? ' fv-flags--plain' : ''}`} aria-label={group.head}>
+                {shown.map((f, i) => (
+                    <li key={i} className={`fv-flag fv-flag--${f.kind}${f.real === 'noise' ? ' fv-flag--noise' : ''}`}>
+                        {!plain && <span className="fv-flag__kind">{flagTag(f)}</span>}
+                        <span className="fv-flag__line">{f.line ?? f.name}</span>
+                    </li>
+                ))}
+            </ul>
+            {(more > 0 || all) && group.flags.length > FLAG_GROUP_SHOWN && (
+                <button type="button" className="fv-flag-group__more" onClick={() => setAll(a => !a)}>{all ? 'Show fewer' : `Show all ${group.flags.length}`}</button>
+            )}
+        </div>
+    )
+}
+FlagGroup.propTypes = { group: PropTypes.shape({ key: PropTypes.string, head: PropTypes.string, flags: PropTypes.array }).isRequired }
 
 function Section({ head, line = null, children }) {
     return (
