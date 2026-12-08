@@ -46,7 +46,7 @@ export function HouseSetup({ setup }) {
 }
 HouseSetup.propTypes = { setup: PropTypes.object }
 
-export function HouseTrade({ trade, unread = false, setups = null }) {
+export function HouseTrade({ trade, unread = false }) {
     // A read that failed is said as one — never as "has not looked" (CR 2026-12-04).
     if (!trade && unread) return <p className="fm-note">The house’s trade could not be read just now — try again in a moment.</p>
     if (!trade) return <p className="fm-note">No trade on it yet — the house’s analyst has not looked at this company.</p>
@@ -65,11 +65,32 @@ export function HouseTrade({ trade, unread = false, setups = null }) {
                     )}
                     {h.decided_by && <p className="fv-dim">What decides it: {h.decided_by}</p>}
                     {h.breaks && <p className="fv-dim">What would prove it wrong: {h.breaks}</p>}
-                    {h.verdict !== 'hold' && <HouseSetup setup={setupFor(setups, h.ends_on)} />}
                 </div>
             ))}
             <p className="fv-dim">From the house’s analyst, {dayText(String(trade.modeled_at ?? trade.made_at).slice(0, 10))}{trade.by === 'repriced' ? `; prices updated ${dayText(String(trade.made_at).slice(0, 10))} as the odds moved` : ''}. Not advice.</p>
         </>
     )
 }
-HouseTrade.propTypes = { trade: PropTypes.object, unread: PropTypes.bool, setups: PropTypes.object }
+HouseTrade.propTypes = { trade: PropTypes.object, unread: PropTypes.bool }
+
+/**
+ * THE SETUP, its own section under the trade (Roy, 2026-12-08: "then the trade, then the setup"): for each BUY / SELL
+ * horizon of the trade, how we would trade it. → null when the trade has no BUY / SELL horizon.
+ */
+export function HouseSetups({ trade, setups = null }) {
+    const hs = (trade?.horizons ?? []).filter(h => h.verdict !== 'hold')
+    if (!hs.length) return null
+    return (
+        <>
+            {hs.map(h => (
+                <div key={h.ends_on} className="fv-sec">
+                    {hs.length > 1 && <p className="fv-call"><b>{VERDICT_LABEL[h.verdict] ?? h.verdict} until {dayText(h.ends_on)}</b></p>}
+                    {setupFor(setups, h.ends_on)
+                        ? <HouseSetup setup={setupFor(setups, h.ends_on)} />
+                        : <p className="fv-dim">No setup on it yet.</p>}
+                </div>
+            ))}
+        </>
+    )
+}
+HouseSetups.propTypes = { trade: PropTypes.object, setups: PropTypes.object }

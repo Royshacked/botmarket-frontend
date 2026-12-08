@@ -12,7 +12,8 @@ import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow, companiesTable } from './companyTable.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
-import { HouseTrade, HouseTradeMeta } from './HouseTrade.jsx'
+import { HouseTrade, HouseTradeMeta, HouseSetups } from './HouseTrade.jsx'
+import { OddsChart } from './OddsChart.jsx'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -602,6 +603,25 @@ IndustryStory.propTypes = { story: PropTypes.object.isRequired, book: PropTypes.
  * Shown only on the company's own page (a row's click).
  */
 function StoryOf({ story, name }) {
+    return <><StoryText story={story} name={name} /><StoryPaths story={story} name={name} /></>
+}
+StoryOf.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
+
+/** The written paragraph alone (the company page puts the chart, the trade and the setup between it and the paths). */
+function StoryText({ story, name }) {
+    return (
+        <Section head="The story">
+            {story.text
+                ? <><p className="fv-call">{story.text}</p>{story.written_on && <p className="fv-dim">Written {story.written_on} {story.by === 'prometheus' ? 'by the house’s analyst' : 'from the network’s questions'}.</p>}</>
+                : <p className="fm-note">The written story comes with the network’s next weekly read of {name}.</p>}
+            {story.about?.[0]?.exposure && <p className="fv-dim">How the network reads it: {story.about[0].exposure}</p>}
+        </Section>
+    )
+}
+StoryText.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
+
+/** What could lift it and what could sink it. No open questions (Roy, 2026-12-08: "no questions"). */
+function StoryPaths({ story, name }) {
     const symbol = name
     const line = (l) => (
         <li key={`${l.node_id}|${l.answer}`}>
@@ -619,50 +639,34 @@ function StoryOf({ story, name }) {
     )
     return (
         <>
-            <Section head="The story">
-                {story.text
-                    ? <><p className="fv-call">{story.text}</p>{story.written_on && <p className="fv-dim">Written {story.written_on} {story.by === 'prometheus' ? 'by the house’s analyst' : 'from the network’s questions'}.</p>}</>
-                    : <p className="fm-note">The written story comes with the network’s next weekly read of {symbol}.</p>}
-                {story.about?.[0]?.exposure && <p className="fv-dim">How the network reads it: {story.about[0].exposure}</p>}
-            </Section>
             {side('What could lift it', story.up, 'fv-story-up', `Nothing the network asks would lift ${symbol} yet.`)}
             {side('What could sink it', story.down, 'fv-story-down', `Nothing the network asks would sink ${symbol} yet.`)}
-            {story.questions?.length > 0 && (
-                <Section head="The open questions">
-                    <ul className="fv-list">
-                        {story.questions.map(q => (
-                            <li key={q.node_id}>
-                                <span className="fv-q">{q.question}</span>
-                                <br /><span className="fv-dim">{q.options.map(o => `${o.label} ${pct(o.p)}`).join(' · ')}{q.decided_by ? ` · decided by ${q.decided_by}` : ''}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </Section>
-            )}
         </>
     )
 }
-StoryOf.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
+StoryPaths.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
 
 function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel = null }) {
     const s = story.data
     // The house's trade, once the read has it (it carries `trade`, null when the house has none).
     const hasTrade = Boolean(s && Object.prototype.hasOwnProperty.call(s, 'trade'))
-    const thesis = hasTrade
-        ? <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} setups={s.setups ?? null} /></Section>
-        : null
     const t = list ? bookTiming(list) : null
-    const forecast = !s
-        ? (story.status === 'loading'
+    if (!s) {
+        return story.status === 'loading'
             ? <p className="fm-note" role="status">Loading…</p>
-            : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>)
-        : <TermLines near={s.odds?.near} far={s.odds?.far} />
+            : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
+    }
+    const setups = hasTrade && s.trade ? <HouseSetups trade={s.trade} setups={s.setups ?? null} /> : null
+    // THE ORDER (Roy, 2026-12-08): the two lines · the story · the odds chart · the trade · the setup · what could lift /
+    // sink it. No questions.
     return (
         <div className="fm-industry">
-            <Section head="The outlook">{forecast}</Section>
-            {/* The house's trade leads, right under the forecast it rests on; the analyst's old thesis stays last. */}
-            {hasTrade && thesis}
-            {s?.story && <StoryOf story={s.story} name={s.symbol} />}
+            <TermLines near={s.odds?.near} far={s.odds?.far} />
+            {s.story && <StoryText story={s.story} name={s.symbol} />}
+            <Section head="The odds day by day"><OddsChart path={s.odds_path} /></Section>
+            {hasTrade && <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} /></Section>}
+            {setups && <Section head="The setup">{setups}</Section>}
+            {s.story && <StoryPaths story={s.story} name={s.symbol} />}
             {list && (
                 <Section head={list.book === 'swing' ? 'On the Swing list' : 'On the Long term list'}>
                     <p className="fv-call">{t ? t.line : 'No timing read yet.'}</p>
@@ -674,7 +678,6 @@ function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel 
                     {s.measured.long && <p className="fv-call"><b>Long term.</b> {s.measured.long}</p>}
                 </Section>
             )}
-            {!hasTrade && thesis}
             {onBuild && (
                 <div className="fv-actions">
                     <button type="button" className="floor-queued__btn" onClick={onBuild} title="Build the trade with the trader, in the chat">{buildLabel ?? 'Build a setup'}</button>

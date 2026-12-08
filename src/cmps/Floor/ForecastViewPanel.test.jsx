@@ -373,8 +373,24 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(p).getByText('What could sink it')).toBeTruthy()
         expect(within(p).getByText(/\(if "Does the US fund a quantum program above \$2B\?" → No\)/)).toBeTruthy()
         expect(within(p).getByText('Watch: an S-3 filing')).toBeTruthy()
-        expect(within(p).getByText('The open questions')).toBeTruthy()
-        expect(within(p).getByText('Yes 30% · No 70% · decided by 2027-06-30')).toBeTruthy()
+        // No questions (Roy, 2026-12-08).
+        expect(within(p).queryByText('The open questions')).toBeNull()
+        expect(within(p).queryByText('Yes 30% · No 70% · decided by 2027-06-30')).toBeNull()
+    })
+
+    it("the company page's order (Roy, 2026-12-08): the two lines · the story · the odds chart · the trade · the setup · lift / sink", async () => {
+        const story = { text: 'QUBT is a small quantum firm.', written_on: '2026-12-01', about: [], questions: [],
+            up: [{ node_id: 'm1', question: 'Q up?', answer: 'Yes', p: 0.4, size: 'large', window: 'far', why: 'lift', decided_by: '2027-06-30' }], down: [] }
+        const trade = { has_trade: true, why: 'A buy.', made_at: '2026-12-07T10:00:00Z', horizons: [{ key: 'h1', ends_on: '2027-03-01', verdict: 'buy', pt: 12, implied_pct: 20, scenarios: [] }] }
+        const odds_path = { near: [{ on: '2026-12-01', p_win: 0.5, p_lose: 0.3 }, { on: '2026-12-07', p_win: 0.6, p_lose: 0.2 }], far: [] }
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story, trade, setups: null, odds_path })
+        await open({ focus: { symbol: 'qubt' } })
+        const text = panel().textContent
+        const at = (s) => { const i = text.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i }
+        const order = [at('Near term:'), at('Long term:'), at('QUBT is a small quantum firm.'), at('The odds day by day'), at('The house’s trade'), at('The setup'), at('What could lift it')]
+        expect([...order].sort((a, b) => a - b)).toEqual(order)
+        expect(within(panel()).getByRole('img', { name: /The odds day by day, Dec 1 to Dec 7\. On Dec 7: Near term · win 60%, Near term · lose 20%/ })).toBeTruthy()
+        expect(within(panel()).getByText('No setup on it yet.')).toBeTruthy()
     })
 
     it("a company's story with no written text yet (a new part): said, the lists still show, an empty side said plainly", async () => {

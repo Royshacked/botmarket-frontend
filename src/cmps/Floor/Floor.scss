@@ -1917,6 +1917,27 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 .co-table__none { color: var(--text-dim); font-size: 11.5px; }
 .co-table__up { text-align: right; font-family: var(--font-mono); white-space: nowrap; color: var(--color-long); &--down { color: var(--color-short); } }
 .fv-terms { margin-bottom: 6px; .fv-term { margin: 0 0 2px; } }
+
+// THE ODDS DAY BY DAY (OddsChart.jsx) — near term blue, long term orange (validated on the dark surface: CVD ΔE 27.5);
+// win solid, lose dashed; lines end in their own labels (text in text inks, never the series colour).
+.fv-odds {
+    --odds-near: #338ced;
+    --odds-far: #e76624;
+    &__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0 0 6px; padding: 0; font-size: 0.75rem; color: var(--text-secondary);
+        li { display: inline-flex; align-items: center; gap: 6px; } }
+    &__plot { position: relative; svg { display: block; width: 100%; height: auto; overflow: visible; } }
+    &__grid { stroke: var(--border-subtle, rgba(255, 255, 255, 0.08)); stroke-width: 1; }
+    &__tick { fill: var(--text-muted); font-size: 11px; }
+    &__end { fill: var(--text-secondary); font-size: 11px; }
+    &__cross { stroke: var(--text-muted); stroke-width: 1; }
+    &__line { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+        &--near { stroke: var(--odds-near); } &--far { stroke: var(--odds-far); } }
+    &__dot { stroke: var(--bg-base); stroke-width: 2;
+        &--near { fill: var(--odds-near); } &--far { fill: var(--odds-far); } }
+    &__tip { position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; display: flex; flex-direction: column; gap: 2px;
+        padding: 6px 8px; border-radius: 6px; background: var(--bg-elevated, #15181d); border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+        font-size: 0.75rem; color: var(--text-primary); white-space: nowrap; z-index: 2; }
+}
 @media (max-width: 560px) {
     .co-table__name { display: none; }
     .co-table__trade { white-space: normal; }
