@@ -924,3 +924,28 @@ $box-gap: clamp(40px, 6vh, 72px);
 @media (min-width: 768px) {
     .chat-input-row--empty + .chat-timeline__behind { height: calc(clamp(24px, 15vh, 150px) - 6px); margin-top: calc(6px - clamp(24px, 15vh, 150px)); }
 }
+
+// THE "TODAY" BUTTON (TodayButton.jsx): its count, and a soft pulse while the day's list is unopened.
+.chat-timeline__today {
+    gap: 6px;
+    &.is-new {
+        color: var(--accent-light);
+        animation: chat-today-pulse 1.8s ease-in-out infinite;
+    }
+}
+.chat-timeline__today-n {
+    min-width: 1.3em;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 0.75em;
+    line-height: 1.5;
+    text-align: center;
+    background: var(--bg-hover);
+}
+@keyframes chat-today-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+    50%      { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .chat-timeline__today.is-new { animation: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+}

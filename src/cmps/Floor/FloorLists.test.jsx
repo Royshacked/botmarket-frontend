@@ -167,7 +167,7 @@ describe('FloorLists', () => {
         it('never dims the uncounted desks — Calendar and the Forecast view', () => {
             render(<FloorLists />)
             expect(deskOf('Calendar').className).not.toMatch(/floor-desk--empty/)
-            expect(deskOf('Analysis').className).not.toMatch(/floor-desk--empty/)
+            expect(deskOf('Analysis department').className).not.toMatch(/floor-desk--empty/)
         })
 
         it('says who fills an empty desk', () => {
@@ -188,8 +188,8 @@ describe('FloorLists', () => {
             const desks = [...container.querySelectorAll('.floor-desk')]
             expect(desks.some(d => d.className.includes('floor-desk--folded'))).toBe(false)
             expect(desks.map(d => d.querySelector('.floor-desk__label').textContent))
-                .toEqual(['Positions', 'Awaiting orders', 'Your trades', 'Your portfolios',
-                          'Calendar', 'Analysis'])
+                .toEqual(['Today', 'Positions', 'Awaiting orders', 'Your trades', 'Your portfolios',
+                          'Calendar', 'Analysis department'])
         })
 
         // The admin's Research queue went 2026-10-31; Events radar was deleted with the Aether event board 2026-11-18.
@@ -198,7 +198,7 @@ describe('FloorLists', () => {
             const labels = [...container.querySelectorAll('.floor-desk__label')].map(l => l.textContent)
             expect(labels).not.toContain('Events radar')
             expect(labels).not.toContain('Research queue')
-            expect(labels.at(-1)).toBe('Analysis')
+            expect(labels.at(-1)).toBe('Analysis department')
         })
 
         // A request for a desk that is not on screen must not fold the column around nothing.
@@ -370,7 +370,7 @@ describe('FloorLists', () => {
     // chat, and a covered name is reached through it (ForecastViewPanel.test).
     it('the Forecast view header opens the view in the panel, not a list in the column', async () => {
         const { container } = render(<FloorLists />)
-        const head = deskBtn('Analysis')
+        const head = deskBtn('Analysis department')
         expect(head.getAttribute('aria-haspopup')).toBe('dialog')
         fireEvent.click(head)
         await act(async () => { await Promise.resolve() })
@@ -383,7 +383,7 @@ describe('FloorLists', () => {
     // in forecast-view.md step 5): the view has no Board button.
     it('the Forecast view has no Board button — Pythia’s board is not reached from it', async () => {
         render(<FloorLists assessments={{ assessments: [], record: null }} />)
-        fireEvent.click(deskBtn('Analysis'))
+        fireEvent.click(deskBtn('Analysis department'))
         await act(async () => { await Promise.resolve() })
         expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Board' })).toBeNull()
     })
@@ -453,10 +453,10 @@ describe('FloorLists', () => {
         // authoring them — Pythia's desk — is admin-only.
         it('shows the Forecast view to everyone, trader and admin alike', () => {
             const { unmount } = render(<FloorLists />)
-            expect(deskBtn('Analysis')).toBeTruthy()
+            expect(deskBtn('Analysis department')).toBeTruthy()
             unmount()
             render(<FloorLists isAdmin />)
-            expect(deskBtn('Analysis')).toBeTruthy()
+            expect(deskBtn('Analysis department')).toBeTruthy()
         })
 
         // One flat run of desks — no "Admin" / "Calendar" captions (Roy, 2026-10-14).
@@ -469,7 +469,7 @@ describe('FloorLists', () => {
         // The board carries its own answered count; a desk count beside it would read as a second one.
         it('puts no count on the Forecast view', () => {
             render(<FloorLists isAdmin industries={[]} />)
-            expect(within(deskBtn('Analysis')).queryByText(/\(/)).toBeNull()
+            expect(within(deskBtn('Analysis department')).queryByText(/\(/)).toBeNull()
             expect(within(deskBtn('Calendar')).queryByText(/\(/)).toBeNull()
         })
     })

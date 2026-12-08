@@ -24,6 +24,8 @@ export const ENTRY_CONFIRM_DISMISS     = 'entry-confirm-dismiss'
 // Industry-view card "Open industry" → open the calendar on its Forecasts tab (the house answer is
 // a STATE, so the card opens the board rather than a chat — there is nothing to revise from here).
 export const OPEN_SECTOR_VIEW          = 'open-sector-view'
+// The Today list (today-list.md §5): its card, its header button — opens the list's window.
+export const OPEN_TODAY_LIST           = 'open-today-list'
 // Daily market-brief card "Get the brief" → route to Axl and stream the brief into his thread,
 // rather than posting a wall of market prose back into the social chat.
 export const MARKET_BRIEF_OPEN         = 'market-brief-open'

@@ -30,7 +30,7 @@ import { apiError } from '../services/http.service.js'
 import { tradeIdeasService } from '../services/tradeIdeas/tradeIdeas.service.remote.js'
 import { portfolioService }  from '../services/portfolio/portfolio.service.remote.js'
 import { resolveEntity, resolveForEdit } from '../services/entityResolve.js'
-import { showErrorMsg, showSuccessMsg, showUserMsg, eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, MANUAL_PORTFOLIO_ACTIVATE, MANUAL_PORTFOLIO_EXIT, ENTRY_CONFIRM_OPEN, ENTRY_CONFIRM_DISMISS, SETUP_CONFIRM_OPEN, SETUP_INVALIDATION_EDIT, OPEN_SECTOR_VIEW, MARKET_BRIEF_OPEN, OPEN_QUEUED_LIST, RESUME_BUILD, SETUP_SHARED_OPEN } from '../services/event-bus.service'
+import { showErrorMsg, showSuccessMsg, showUserMsg, eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, MANUAL_PORTFOLIO_ACTIVATE, MANUAL_PORTFOLIO_EXIT, ENTRY_CONFIRM_OPEN, ENTRY_CONFIRM_DISMISS, SETUP_CONFIRM_OPEN, SETUP_INVALIDATION_EDIT, OPEN_SECTOR_VIEW, OPEN_TODAY_LIST, MARKET_BRIEF_OPEN, OPEN_QUEUED_LIST, RESUME_BUILD, SETUP_SHARED_OPEN } from '../services/event-bus.service'
 import { manualService } from '../services/manual/manual.service.remote.js'
 import { mentorService } from '../services/mentor/mentor.service.remote.js'
 import { isSetupAwaitingConfirm } from '../cmps/TradeIdeas/setupStatus.js'
@@ -604,9 +604,11 @@ export function MainPage() {
         // Pythia's "industry changed" card names its industry (`code`): the map opens ON it, not on the bare map.
         return eventBus.on(OPEN_SECTOR_VIEW, (payload) => {
             setNewsTab('forecasts')
-            setDeskRequest({ key: 'forecasts', code: payload?.code ?? null })
+            setDeskRequest({ key: 'forecasts', code: payload?.code ?? null, symbol: payload?.symbol ?? null })
         })
     }, [])
+    // Today's list (today-list.md §5): its morning card and the chat header's button open its window.
+    useEffect(() => eventBus.on(OPEN_TODAY_LIST, () => setDeskRequest({ key: 'today' })), [])
 
 
     // A Talos entry card routes here: social-chat card → Confirm → the order dialog. The setups

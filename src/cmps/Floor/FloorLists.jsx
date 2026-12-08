@@ -13,6 +13,7 @@ import { actionLine, originLine, actionVerb } from './queuedAction.contract.js'
 import { RowHost } from './RowHost.jsx'
 import { CalendarPanel, CALENDAR_PANEL_ID } from './CalendarPanel.jsx'
 import { ForecastViewPanel, FORECAST_PANEL_ID } from './ForecastViewPanel.jsx'
+import { TodayPanel, TODAY_PANEL_ID } from './TodayPanel.jsx'
 import { SituationPanel, SITUATION_PANEL_ID } from './SituationPanel.jsx'
 import { useSituationAccess } from '../../customHooks/useSituationAccess.js'
 import { IndustryView } from '../Radar/IndustryView.jsx'
@@ -49,6 +50,9 @@ const DESKS = [
     // opens its list's window (ListPanel) and the column stays as it is, like the Calendar's always did.
     // POSITIONS — the book, first in the Menu (Roy, 2026-10-23: the left column is the Menu, every list in it, Positions
     // included); it opens in the detail window over the chat like the rest.
+    // TODAY — the companies worth a look today (docs/design/today-list.md; Roy, 2026-12-08: "an accessible list of
+    // companies every day"), first in the Menu; also the chat header's pulsing button and the morning card.
+    { key: 'today',          label: 'Today',           panel: TODAY_PANEL_ID },
     { key: 'positions',      label: 'Positions',       panel: 'floor:positions' },
     { key: 'queued',         label: 'Awaiting orders', panel: 'floor:queued' },
     { key: 'trade',          label: 'Your trades',     panel: 'floor:trade' },
@@ -72,7 +76,8 @@ const DESKS = [
     // reads. Only authoring them — Pythia's desk — is admin-only.
     // THE FORECAST VIEW since 2026-11-28 (docs/design/forecast-view.md §2; Roy): the situation network's results, read-only,
     // for every user — it replaced the heat map of Pythia's verdicts under the same key and panel (ForecastViewPanel).
-    { key: 'forecasts', label: 'Analysis', panel: FORECAST_PANEL_ID },
+    // "Analysis department" (Roy, 2026-12-08: "only change the menu item name") — the panel itself is unchanged.
+    { key: 'forecasts', label: 'Analysis department', panel: FORECAST_PANEL_ID },
     // PYTHIA'S BOARD — the Assessed / Themes / Structure tabs, with the track record, the week and the
     // admin's Assess now and theme approval. Reached from the map's "Board" button, not from a header of
     // its own: an `onRequest` desk is listed only while it is open (Roy, 2026-10-14). It lives in the
@@ -751,6 +756,8 @@ export function FloorLists({
             <CalendarPanel onEarningSelect={onEarningSelect} onIpoSelect={onIpoSelect} onSymbolClick={onSymbolClick} />
             {situation && <SituationPanel />}
             <ForecastViewPanel focus={forecastFocus} onBuild={onBookBuild} />
+            {/* A row of today's list opens the company's page in the Analysis department. */}
+            <TodayPanel onCompany={sym => { setForecastFocus({ symbol: sym }); openPanel(FORECAST_PANEL_ID) }} />
             {shown.filter(d => d.panel?.startsWith('floor:')).map(desk => (
                 <ListPanel key={desk.key} desk={desk} actions={sortBar(desk, true)}>{deskBody(desk, { inPanel: true })}</ListPanel>
             ))}

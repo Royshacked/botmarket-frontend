@@ -6,7 +6,7 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/forecast'
 
-export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook }
+export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getToday }
 
 /** The whole view → `{ run, note, flags, market, industries, sectors, themes, questions }`. */
 async function getForecast() {
@@ -41,6 +41,16 @@ async function writeNote() {
 async function getBook() {
     const data = await httpService.get(`${BASE}/book`)
     return { asof: data?.asof ?? null, swing: data?.swing ?? [], long_term: data?.long_term ?? [], picks: data?.picks ?? null, record: data?.record ?? {} }
+}
+
+/**
+ * TODAY'S LIST (botmarket-backend services/today; docs/design/today-list.md §5) — the companies worth a look today →
+ * `{ date, made_at, none_why, picks: [{ rank, symbol, name, line, verdict, ends_on, price, pt, gain_pct, odds, plans }] }`
+ * (`date: null` before the first list).
+ */
+async function getToday() {
+    const data = await httpService.get(`${BASE}/today`)
+    return { date: data?.date ?? null, made_at: data?.made_at ?? null, none_why: data?.none_why ?? null, picks: data?.picks ?? [] }
 }
 
 // getEcho / getEchoEvent (/api/forecast/echo — the Event driven tab) went with Echo, 2026-11-30.

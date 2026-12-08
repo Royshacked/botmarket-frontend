@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { openSetupPopup } from '../TradeIdeas/tradeIdea.utils.js'
 import { manageVerb } from '../TradeIdeas/setupManage.js'
-import { eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, ENTRY_CONFIRM_OPEN, ENTRY_CONFIRM_DISMISS, SETUP_CONFIRM_OPEN, SETUP_INVALIDATION_EDIT, OPEN_SECTOR_VIEW, MARKET_BRIEF_OPEN, OPEN_QUEUED_LIST, RESUME_BUILD, SETUP_SHARED_OPEN } from '../../services/event-bus.service'
+import { eventBus, PORTFOLIO_REVIEW, MANUAL_FILLED, ENTRY_CONFIRM_OPEN, ENTRY_CONFIRM_DISMISS, SETUP_CONFIRM_OPEN, SETUP_INVALIDATION_EDIT, OPEN_SECTOR_VIEW, OPEN_TODAY_LIST, MARKET_BRIEF_OPEN, OPEN_QUEUED_LIST, RESUME_BUILD, SETUP_SHARED_OPEN } from '../../services/event-bus.service'
 import { manualService } from '../../services/manual/manual.service.remote'
 import { mentorService } from '../../services/mentor/mentor.service.remote'
 import { marketService } from '../../services/market/market.service.remote'
@@ -147,6 +147,7 @@ export function CardBubble({ msg, mine = false, onClose = () => {}, onResolve, f
         case 'industry_view':      return msg.payload ? <IndustryViewBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'sleeve_sourced':     return msg.payload ? <SleeveSourcedBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'market_brief_offer': return <MarketBriefOfferBubble msg={msg} onClose={onClose} onResolve={onResolve} />
+        case 'today_list':         return <TodayListBubble msg={msg} onClose={onClose} onResolve={onResolve} />
         case 'setup_shared':       return msg.payload?.blueprint ? <SetupSharedBubble msg={msg} mine={mine} onClose={onClose} onResolve={onResolve} /> : fallback
         default:                   return fallback
     }
@@ -815,6 +816,26 @@ export function MarketBriefOfferBubble({ msg, onClose, onResolve }) {
         />
     )
 }
+
+/** The morning card of TODAY'S LIST (today-list.md §8 4): "3 companies for today: …" — opens the list's window. */
+export function TodayListBubble({ msg, onClose, onResolve }) {
+    function handlePrimary() {
+        eventBus.emit(OPEN_TODAY_LIST)
+        onClose?.()
+    }
+    return (
+        <NotificationCard
+            agent={AGENTS.axl} kind="info" heading="Today"
+            body={msg.content}
+            primaryLabel={msg.actions?.primary?.label ?? 'Open the list'}
+            onPrimary={handlePrimary}
+            onResolve={onResolve} msg={msg}
+            resolvedLabels={{ opened: '✓ Opened' }}
+        />
+    )
+}
+
+TodayListBubble.propTypes = { msg: PropTypes.object.isRequired, onClose: PropTypes.func, onResolve: PropTypes.func.isRequired }
 
 /**
  * Atlas: a sleeve the build asked for has been screened and researched (sleeveSource, server-side),

@@ -28,6 +28,7 @@ import { tradeChartSetup, tradeChartReady } from '../MentorSurface/mentorSurface
 import { useReturnTo, openPanel, setReturnTo, panelMounted, nextReturnTo } from '../DetailPanel/detailPanel.store.js'
 import { OPENING_QUESTION } from './openingOptions.js'
 import { ModePicker } from './ModePicker.jsx'
+import { TodayButton } from './TodayButton.jsx'
 import { QuestionCard } from './QuestionCard.jsx'
 import { openCard, openMidCard } from './questionCard.utils.js'
 import { BuildBar, BuildSummary } from './BuildSummary.jsx'
@@ -259,6 +260,7 @@ function TimelineView({ scope = 'main', accounts = [], allAccounts = null, onPic
             <div className="panel-header chat-timeline__header">
                 <span className="chat-timeline__title">{empty ? 'Chat' : <><span className="chat-timeline__title-lead">Talking with </span>{floorName}</>}</span>
                 <span className="chat-timeline__actions">
+                    <TodayButton />
                     {paneSurfaces && <PaneToggle floor={floor} surfaces={paneSurfaces} agentState={session.agentState} />}
                     <button type="button" className={`chat-timeline__action chat-timeline__info-btn${infoOpen ? ' is-open' : ''}`} aria-expanded={infoOpen} onClick={() => setInfoOpen(true)}>Info</button>
                     <button type="button" className={`chat-timeline__action${historyOpen ? ' is-open' : ''}`} aria-expanded={historyOpen} onClick={() => setHistoryOpen(true)}>History</button>

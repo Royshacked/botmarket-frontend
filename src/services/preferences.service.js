@@ -38,6 +38,9 @@ const PREF_KEYS = [
     // of the desk setting: it decides how hard the background monitor thinks, has no profile card,
     // and nothing in the UI writes it (services/aiPrefKeys.js MONITOR_REASONING_KEY).
     MONITOR_REASONING_KEY,
+    // Today's list's morning card + push (today-list.md §8 4): 'false' switches it off, read SERVER-SIDE
+    // (services/today/deliver.js). Missing is on.
+    'todayList',
 ]
 
 function loggedinUserId() {

@@ -16,6 +16,7 @@ import { queuePrefSync } from '../services/preferences.service.js'
 import { PaperTradingSection } from '../cmps/PaperTrading/PaperTradingSection.jsx'
 import { ManualTradingSection } from '../cmps/ManualTrading/ManualTradingSection.jsx'
 import { PushAlertsSection } from '../cmps/PushAlerts/PushAlertsSection.jsx'
+import { TodayListSection } from '../cmps/PushAlerts/TodayListSection.jsx'
 import { useWorkspaceMode } from '../customHooks/useWorkspaceMode'
 import { initials } from '../services/util.service.js'
 import { NAV, VENUE_OF_WORKSPACE, tabFromHash } from './profileTabs.js'
@@ -359,7 +360,7 @@ export function UserProfile() {
                         </section>
                     )}
 
-                    {tab === 'alerts' && <PushAlertsSection />}
+                    {tab === 'alerts' && <><PushAlertsSection /><TodayListSection /></>}
 
                     {tab === 'ai' && (
                         <section className="user-profile__section">
