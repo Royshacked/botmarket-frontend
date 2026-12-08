@@ -10,7 +10,7 @@ export function TodayButton() {
     return (
         <button type="button" className={`chat-timeline__action chat-timeline__today${unseen ? ' is-new' : ''}`}
             onClick={() => eventBus.emit(OPEN_TODAY_LIST)} title={n ? `${n} ${n === 1 ? 'company' : 'companies'} for today` : 'Nothing for today'}>
-            Today{n ? <span className="chat-timeline__today-n">{n}</span> : null}
+            For today{n ? <span className="chat-timeline__today-n">{n}</span> : null}
         </button>
     )
 }

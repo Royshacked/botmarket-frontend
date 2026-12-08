@@ -18,12 +18,12 @@ export function TodayListSection() {
         try { localStorage.setItem(KEY, next ? 'true' : 'false') } catch { /* private mode: this session only */ }
         setOn(next)
         queuePrefSync()
-        showSuccessMsg(next ? 'Today’s list: on' : 'Today’s list: off')
+        showSuccessMsg(next ? 'For today: on' : 'For today: off')
     }
 
     return (
         <section className="user-profile__section">
-            <h2 className="user-profile__section-title">Today’s list</h2>
+            <h2 className="user-profile__section-title">For today</h2>
             <div className="user-profile__row">
                 <span className="user-profile__label">Each trading morning</span>
                 <span className="user-profile__value">{on ? 'On' : 'Off'}</span>

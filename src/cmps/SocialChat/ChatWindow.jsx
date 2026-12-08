@@ -825,7 +825,7 @@ export function TodayListBubble({ msg, onClose, onResolve }) {
     }
     return (
         <NotificationCard
-            agent={AGENTS.axl} kind="info" heading="Today"
+            agent={AGENTS.axl} kind="info" heading="For today"
             body={msg.content}
             primaryLabel={msg.actions?.primary?.label ?? 'Open the list'}
             onPrimary={handlePrimary}

@@ -188,7 +188,7 @@ describe('FloorLists', () => {
             const desks = [...container.querySelectorAll('.floor-desk')]
             expect(desks.some(d => d.className.includes('floor-desk--folded'))).toBe(false)
             expect(desks.map(d => d.querySelector('.floor-desk__label').textContent))
-                .toEqual(['Today', 'Positions', 'Awaiting orders', 'Your trades', 'Your portfolios',
+                .toEqual(['For today', 'Positions', 'Awaiting orders', 'Your trades', 'Your portfolios',
                           'Calendar', 'Analysis department'])
         })
 

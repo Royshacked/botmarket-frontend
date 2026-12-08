@@ -24,8 +24,8 @@ export function TodayPanel({ onCompany }) {
 
     const meta = list?.date ? dayText(list.date) : null
     return (
-        <DetailPanel id={TODAY_PANEL_ID} kicker="Today" title={list?.date ? titleText(list) : 'Today'} meta={meta} className="cal-panel today-panel" container bare>
-            {status === 'error' && !list && <p className="today-panel__note">Today’s list couldn’t load just now.</p>}
+        <DetailPanel id={TODAY_PANEL_ID} kicker="For today" title={list?.date ? titleText(list) : 'For today'} meta={meta} className="cal-panel today-panel" container bare>
+            {status === 'error' && !list && <p className="today-panel__note">The list couldn’t load just now.</p>}
             {(status === 'idle' || (status !== 'error' && !list)) && <p className="today-panel__note">Loading…</p>}
             {list && !list.date && <p className="today-panel__note">The first list comes out on the next trading morning.</p>}
             {list?.date && !list.picks.length && <p className="today-panel__note">{list.none_why ?? 'Nothing stands out today.'}</p>}

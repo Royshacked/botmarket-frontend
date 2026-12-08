@@ -51,8 +51,8 @@ const DESKS = [
     // POSITIONS — the book, first in the Menu (Roy, 2026-10-23: the left column is the Menu, every list in it, Positions
     // included); it opens in the detail window over the chat like the rest.
     // TODAY — the companies worth a look today (docs/design/today-list.md; Roy, 2026-12-08: "an accessible list of
-    // companies every day"), first in the Menu; also the chat header's pulsing button and the morning card.
-    { key: 'today',          label: 'Today',           panel: TODAY_PANEL_ID },
+    // companies every day"), first in the Menu as "For today" (Roy's name, 2026-12-08); also the chat header's pulsing button and the morning card.
+    { key: 'today',          label: 'For today',       panel: TODAY_PANEL_ID },
     { key: 'positions',      label: 'Positions',       panel: 'floor:positions' },
     { key: 'queued',         label: 'Awaiting orders', panel: 'floor:queued' },
     { key: 'trade',          label: 'Your trades',     panel: 'floor:trade' },
