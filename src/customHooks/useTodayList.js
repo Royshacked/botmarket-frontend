@@ -62,13 +62,17 @@ export function useTodayList() {
         }
     }, [])
 
-    /** The day's list was opened: the button stops pulsing (on every reader of the hook). */
+    /** The day's list was opened: the button stops pulsing — here at once (every reader of the hook), and on the
+     *  account, so the user's other devices stop on their next read (Roy, 2026-12-08). Once per day per browser. */
     const markSeen = useCallback(() => {
         const day = cache.data?.date
-        if (!day) return
-        try { localStorage.setItem(SEEN_KEY, day) } catch { /* private mode: it pulses again next load */ }
+        if (!day || readSeen() === day) return
+        try { localStorage.setItem(SEEN_KEY, day) } catch { /* private mode: the account still keeps it */ }
         window.dispatchEvent(new Event('today-list-seen'))
+        Promise.resolve().then(() => forecastService.markTodaySeen(day)).catch(() => { /* best effort: this browser knows */ })
     }, [])
 
-    return { status: state.status, list: state.data, unseen: isUnseen(state.data, seen), markSeen, reload: load }
+    // Seen here OR on the account (another device opened it).
+    const unseen = isUnseen(state.data, seen) && !state.data?.seen
+    return { status: state.status, list: state.data, unseen, markSeen, reload: load }
 }

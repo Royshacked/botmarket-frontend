@@ -6,7 +6,7 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/forecast'
 
-export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getToday }
+export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getToday, markTodaySeen }
 
 /** The whole view → `{ run, note, flags, market, industries, sectors, themes, questions }`. */
 async function getForecast() {
@@ -50,7 +50,12 @@ async function getBook() {
  */
 async function getToday() {
     const data = await httpService.get(`${BASE}/today`)
-    return { date: data?.date ?? null, made_at: data?.made_at ?? null, none_why: data?.none_why ?? null, picks: data?.picks ?? [] }
+    return { date: data?.date ?? null, made_at: data?.made_at ?? null, none_why: data?.none_why ?? null, picks: data?.picks ?? [], seen: data?.seen === true }
+}
+
+/** This user opened the day's list `date` — kept on the account, so every device stops pulsing. */
+async function markTodaySeen(date) {
+    return httpService.post(`${BASE}/today/seen`, { date })
 }
 
 // getEcho / getEchoEvent (/api/forecast/echo — the Event driven tab) went with Echo, 2026-11-30.

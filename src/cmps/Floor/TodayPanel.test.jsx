@@ -10,7 +10,7 @@ import { verdictText, priceText, oddsText, planText, planOddsText, stateText, ti
 
 // Today's list (docs/design/today-list.md §5, §8 4): the window's rows, the chat header's pulsing button, the words.
 
-vi.mock('../../services/forecast/forecast.service.remote.js', () => ({ forecastService: { getToday: vi.fn() } }))
+vi.mock('../../services/forecast/forecast.service.remote.js', () => ({ forecastService: { getToday: vi.fn(), markTodaySeen: vi.fn() } }))
 
 const PICK = { rank: 1, symbol: 'COHR', name: 'Coherent Corp.', line: 'The report decides the AI-optics story, and the shares are near where we want to buy.',
     verdict: 'buy', ends_on: '2027-02-10', price: 238.95, pt: 331.63, gain_pct: 38.8, odds: 0.7,
@@ -55,6 +55,9 @@ describe('TodayPanel', () => {
         fireEvent.click(screen.getByText(PICK.line))
         expect(onCompany).toHaveBeenCalledWith('COHR')
         expect(localStorage.getItem(SEEN_KEY)).toBe('2026-12-08')
+        await flush()
+        expect(forecastService.markTodaySeen).toHaveBeenCalledWith('2026-12-08')
+        expect(forecastService.markTodaySeen).toHaveBeenCalledTimes(1)
     })
     it('an empty day says why', async () => {
         forecastService.getToday.mockResolvedValue({ ...LIST, picks: [], none_why: 'Nothing is near its moment.' })
@@ -78,6 +81,12 @@ describe('TodayButton', () => {
         act(() => { localStorage.setItem(SEEN_KEY, '2026-12-08'); window.dispatchEvent(new Event('today-list-seen')) })
         expect(screen.getByRole('button', { name: /For today/ }).className).not.toContain('is-new')
         off()
+    })
+    it('no pulse when the list was opened on another device (the account says seen)', async () => {
+        forecastService.getToday.mockResolvedValue({ ...LIST, seen: true })
+        render(<TodayButton />)
+        await flush()
+        expect(screen.getByRole('button', { name: /For today/ }).className).not.toContain('is-new')
     })
     it('hidden before the first list', async () => {
         forecastService.getToday.mockResolvedValue({ date: null, picks: [] })
