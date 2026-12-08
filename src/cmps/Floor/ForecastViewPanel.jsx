@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, pageRow, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { headVerdict, tradeTermLines } from './houseTrade.utils.js'
-import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, oddsText, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD, termLines } from './forecastView.utils.js'
+import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD, termLines } from './forecastView.utils.js'
 import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow, companiesTable } from './companyTable.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
@@ -468,13 +468,6 @@ function HeatList({ heat, dir, onRetry, onCompany, onGroup }) {
 }
 HeatList.propTypes = { heat: PropTypes.object.isRequired, dir: PropTypes.oneOf(['heating', 'cooling']).isRequired, onRetry: PropTypes.func.isRequired,
     onCompany: PropTypes.func.isRequired, onGroup: PropTypes.func.isRequired }
-
-/** The network's odds on a row (its book's window) — "win 72%", or both when nothing is called. */
-function Odds({ f }) {
-    const o = oddsText(f)
-    return <span className={o?.cls ?? 'fm-co__none'} title={o?.title}>{o?.text ?? ''}</span>
-}
-Odds.propTypes = { f: PropTypes.object }
 
 /** C / D. A list — the names, the network's odds, the upside to the analyst's target, the timing. */
 function BookList({ lists, book, onRetry, onPick }) {

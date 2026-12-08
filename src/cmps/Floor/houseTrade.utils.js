@@ -55,9 +55,10 @@ export function headVerdict(trade) {
     return h ? { verdict: h.verdict, ends_on: h.ends_on, later: i > 0 } : null
 }
 
-/** A horizon's chance to rise and to fall: the backend's, else summed from its paths. Pure. */
+/** A horizon's chance to rise and to fall: the backend's, else summed from its paths; null when neither is there. Pure. */
 export function horizonChances(h) {
-    const sum = (d) => (h?.scenarios ?? []).filter(s => s.direction === d).reduce((t, s) => t + (Number.isFinite(s.p) ? s.p : 0), 0)
+    const has = (h?.scenarios ?? []).length > 0
+    const sum = (d) => (has ? (h.scenarios).filter(s => s.direction === d).reduce((t, s) => t + (Number.isFinite(s.p) ? s.p : 0), 0) : null)
     return { rise: Number.isFinite(h?.rise) ? h.rise : sum('up'), fall: Number.isFinite(h?.fall) ? h.fall : sum('down') }
 }
 
@@ -68,9 +69,12 @@ const pctN = (p) => `${Math.round((p ?? 0) * 100)}%`
  * result, the network's odds being what he worked from. "Until Mar 8, 2027: rise 30%, fall 45%". Pure.
  */
 export function tradeTermLines(trade) {
-    return (trade?.horizons ?? []).map(h => h.scenarios?.length
-        ? `Until ${dayText(h.ends_on)}: rise ${pctN(horizonChances(h).rise)}, fall ${pctN(horizonChances(h).fall)}`
-        : `Until ${dayText(h.ends_on)}: nothing should decide it before then`)
+    return (trade?.horizons ?? []).map(h => {
+        const { rise, fall } = horizonChances(h)
+        return rise != null && fall != null
+            ? `Until ${dayText(h.ends_on)}: rise ${pctN(rise)}, fall ${pctN(fall)}`
+            : `Until ${dayText(h.ends_on)}: nothing should decide it before then`
+    })
 }
 
 // His words as he wrote them — a company's name keeps its capital ("Alphabet's results"); only the end stop goes.
@@ -92,23 +96,30 @@ export function bottomLine(trade, setups = null) {
     }
     const h = hs[i], { rise, fall } = horizonChances(h)
     const buy = h.verdict === 'buy'
-    const odds = buy ? `${pctN(rise)} chance it rises, ${pctN(fall)} it falls` : `${pctN(fall)} chance it falls, ${pctN(rise)} it rises`
-    const move = Number.isFinite(h.implied_pct) ? ` (${h.implied_pct >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(h.implied_pct))}%)` : ''
+    // No odds known (no paths, none sent): said as nothing, never "0% / 0%" (CR 2026-12-08).
+    const odds = rise == null || fall == null ? '' : buy ? `; ${pctN(rise)} chance it rises, ${pctN(fall)} it falls` : `; ${pctN(fall)} chance it falls, ${pctN(rise)} it rises`
+    // Rounded BEFORE its direction: −0.3% is "about today's price", never "down 0%" (as horizonLine says it).
+    const n = Number.isFinite(h.implied_pct) ? Math.round(h.implied_pct) : null
+    const move = n == null ? '' : n === 0 ? ' (about today’s price)' : ` (${n > 0 ? 'up' : 'down'} ${Math.abs(n)}%)`
     const target = h.pt ? `about ${moneyText(h.pt)}${move} by ${dayText(h.ends_on)}` : `by ${dayText(h.ends_on)}`
     const low = h.conviction === 'low' ? ' Low confidence.' : ''
     if (i > 0) {
         const wait = hs[i - 1]
         lines.push(`When: after ${dayText(wait.ends_on)}.${wait.decided_by ? ` What decides it: ${lc(wait.decided_by)}.` : ''}`)
-        lines.push(`Then we would ${buy ? 'buy' : 'sell (bet on a fall)'}: ${target}; ${odds}.${low}`)
+        lines.push(`Then we would ${buy ? 'buy' : 'sell (bet on a fall)'}: ${target}${odds}.${low}`)
         return { head: `Don’t ${buy ? 'buy' : 'sell'} now — wait.`, lines }
     }
-    lines.push(`We see ${target}; ${odds}.${low}`)
-    // The entry is the setup's (its first plan), or said missing — never a bare "buy now" with no way in.
+    lines.push(`We see ${target}${odds}.${low}`)
+    // The entry is the setup's (its first plan), or said missing — never a bare "buy now" with no way in: no setup read
+    // yet is a wait too (CR 2026-12-08). A plan already filled says we are in.
     const s = setupFor(setups, h.ends_on)
     const act = buy ? 'Buy' : 'Sell (bet on a fall)'
-    if (s?.setup && s.scenarios?.length) lines.push(`Entry: ${planLine(s.scenarios[0], s.side)}`)
-    else if (s) {
-        lines.push('Entry: the chart offers no good entry yet — we will show one when it does.')
+    const side = s?.side ?? (buy ? 'long' : 'short')
+    const filled = (s?.scenarios ?? []).find(x => x.filled)
+    if (s?.setup && filled) lines.push(`We are in: ${side === 'short' ? 'sold short' : 'bought'} ${dayText(filled.filled.date)} at ${moneyText(filled.filled.price)}.`)
+    else if (s?.setup && s.scenarios?.length) lines.push(`Entry: ${planLine(s.scenarios[0], side)}`)
+    else {
+        lines.push(s ? 'Entry: the chart offers no good entry yet — we will show one when it does.' : 'Entry: no plan on it yet — we will show one when there is.')
         return { head: `${act} — but wait for an entry.`, lines }
     }
     return { head: `${act} now.`, lines }

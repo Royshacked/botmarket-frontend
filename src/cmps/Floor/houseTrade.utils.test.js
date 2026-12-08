@@ -92,6 +92,21 @@ test('the bottom line: a buy now with its entry from the setup — or waiting fo
     const none = bottomLine(t, { horizons: [{ ends_on: '2027-06-30', setup: null, why: 'too extended' }] })
     assert.equal(none.head, 'Buy — but wait for an entry.')
     assert.match(none.lines[1], /no good entry yet/)
-    assert.equal(bottomLine(t).lines.length, 1, 'no setup read: no entry line')
+    assert.equal(bottomLine(t).head, 'Buy — but wait for an entry.', 'no setup read: a wait too')
     assert.equal(bottomLine({ horizons: [] }), null)
+})
+
+test('the bottom line (CR 2026-12-08): no setup read is a wait too; a near-zero move is today\'s price; no odds is said as none; a sell\'s entry is a short; a filled plan says we are in', () => {
+    const buyNow = (extra = {}) => ({ horizons: [H('2027-06-30', 'buy', UPDOWN(0.6, 0.25), { pt: 100, implied_pct: -0.3, ...extra })] })
+    const none = bottomLine(buyNow())
+    assert.equal(none.head, 'Buy — but wait for an entry.')
+    assert.deepEqual(none.lines, ['We see about $100 (about today’s price) by Jun 30, 2027; 60% chance it rises, 25% it falls.', 'Entry: no plan on it yet — we will show one when there is.'])
+    const noOdds = bottomLine({ horizons: [H('2027-06-30', 'buy', [], { pt: 120, implied_pct: 20 })] })
+    assert.equal(noOdds.lines[0], 'We see about $120 (up 20%) by Jun 30, 2027.')
+    assert.deepEqual(tradeTermLines({ horizons: [H('2027-06-30', 'buy', [], { rise: 0.5, fall: 0.3 })] }), ['Until Jun 30, 2027: rise 50%, fall 30%'], 'the backend\'s odds without paths')
+    const sell = { horizons: [H('2027-06-30', 'sell', UPDOWN(0.2, 0.6), { pt: 80, implied_pct: -20 })] }
+    const plan = { horizons: [{ ends_on: '2027-06-30', setup: true, scenarios: [{ entry: { kind: 'limit', price: 104 }, stop: 110, targets: [85] }] }] }
+    assert.match(bottomLine(sell, plan).lines[1], /^Entry: Sell short at about \$104 or higher/)
+    const inIt = { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [{ entry: { kind: 'now', price: 98 }, stop: 90, targets: [120], filled: { date: '2026-12-02', price: 98.5 } }] }] }
+    assert.equal(bottomLine(buyNow(), inIt).lines[1], 'We are in: bought Dec 2, 2026 at $98.5.')
 })

@@ -82,7 +82,7 @@ export function HouseTrade({ trade, unread = false }) {
                     {h.breaks && <p className="fv-dim">What would prove it wrong: {h.breaks}</p>}
                 </div>
             ))}
-            <p className="fv-dim">From the house’s analyst, {dayText(String(trade.modeled_at ?? trade.made_at).slice(0, 10))}{trade.by !== 'repriced' ? '' : trade.trigger === 'rule_changed'
+            <p className="fv-dim">From the house’s analyst, {dayText(String(trade.modeled_at ?? trade.made_at).slice(0, 10))}{trade.by !== 'repriced' && trade.by !== 'rerated' ? '' : trade.by === 'rerated' || trade.trigger === 'rule_changed'
                 ? `; re-rated ${dayText(String(trade.made_at).slice(0, 10))}: we buy only when a rise is likelier than a fall (and sell only on the reverse)`
                 : `; prices updated ${dayText(String(trade.made_at).slice(0, 10))} as the odds moved`}. Not advice.</p>
         </>

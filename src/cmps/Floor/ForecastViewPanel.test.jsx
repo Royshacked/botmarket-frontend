@@ -388,7 +388,7 @@ describe('ForecastViewPanel — an industry and a company', () => {
         await open({ focus: { symbol: 'qubt' } })
         const text = panel().textContent
         const at = (s) => { const i = text.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i }
-        const order = [at('Buy now.'), at('Until Mar 1, 2027: rise 60%, fall 40%'), at('QUBT is a small quantum firm.'), at('The odds day by day'), at('The house’s trade'), at('The setup'), at('What could lift it')]
+        const order = [at('Buy — but wait for an entry.'), at('Until Mar 1, 2027: rise 60%, fall 40%'), at('QUBT is a small quantum firm.'), at('The odds day by day'), at('The house’s trade'), at('The setup'), at('What could lift it')]
         // His odds are the one result up top: the network's lines are not shown beside them.
         expect(text.includes('Near term: win')).toBe(false)
         expect([...order].sort((a, b) => a - b)).toEqual(order)
