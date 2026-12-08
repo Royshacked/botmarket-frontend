@@ -13,7 +13,7 @@ vi.mock('../../context/AuthContext.jsx', async (orig) => {
     return authModule(await orig())
 })
 vi.mock('../../services/forecast/forecast.service.remote.js', () => ({
-    forecastService: { getForecast: vi.fn(), getLists: vi.fn(), getIndustry: vi.fn(), getCompany: vi.fn(), writeNote: vi.fn(), getBook: vi.fn() },
+    forecastService: { getForecast: vi.fn(), getLists: vi.fn(), getIndustry: vi.fn(), getCompany: vi.fn(), writeNote: vi.fn(), getBook: vi.fn(), getHeat: vi.fn() },
 }))
 
 const w = (p_win, p_lose, call = null) => ({ p_win, p_lose, call, heat: p_win - p_lose, settled: 0 })
@@ -46,6 +46,13 @@ const COMPANY = {
 const BOOK = { asof: '2026-11-27', swing: [{ symbol: 'JPM', name: 'JPMorgan', rating: 'buy', target: 260, upside_pct: 18, origin: { source: 'desk' } }],
     long_term: [{ symbol: 'GEV', name: 'GE Vernova', rating: 'strong_buy', target: 900, upside_pct: 32, origin: { source: 'network', kind: 'company', subject: 'GEV', verdict: 'long_term', p: 0.75 } }], picks: null, record: {} }
 
+// Heating up · Cooling down (backend heating-cooling.md §5): one mixed list per direction.
+const HEAT = { date: '2026-12-08', groups_as_of: '2026-12-07', none_why: null,
+    heating: [
+        { dir: 'heating', rank: 1, kind: 'industry', key: '10101010', name: 'Oil & Gas Drilling', window: 'far', side: 'win', line: 'Supply worries keep lifting drillers.', move: { then: 0.45, now: 0.59, since: '2026-11-30' } },
+        { dir: 'heating', rank: 1, kind: 'company', key: 'HVT', symbol: 'HVT', name: 'Haverty', horizon: 'h1', what: 'trade', verdict: 'sell', ends_on: '2027-02-28', pt: 17.5, price: 21.04, line: 'The case to sell is getting stronger: demand is weak.', move: { then: 0.3, now: 0.8, since: '2026-12-07', setup: null } },
+    ],
+    cooling: [] }
 const flush = () => act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve() })
 const panel = () => screen.getByRole('dialog')
 const title = () => panel().querySelector('.detail-panel__title').textContent
@@ -58,6 +65,7 @@ beforeEach(() => {
     forecastService.getCompany.mockResolvedValue(COMPANY)
     forecastService.writeNote.mockResolvedValue({ ok: true })
     forecastService.getBook.mockResolvedValue(BOOK)
+    forecastService.getHeat.mockResolvedValue(HEAT)
 })
 afterEach(() => { cleanup(); closePanel(); vi.clearAllMocks() })
 
@@ -76,7 +84,7 @@ describe('ForecastViewPanel — the four tabs', () => {
         act(() => openPanel(FORECAST_PANEL_ID))
         await flush()
         expect(title()).toBe('Analysis')
-        expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', 'Swing', 'Long term', 'Covered'])
+        expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', 'Heating up', 'Cooling down', 'Swing', 'Long term', 'Covered'])
         expect(within(panel()).getByRole('tab', { name: 'Heat map' }).getAttribute('aria-selected')).toBe('true')
         expect(forecastService.getForecast).toHaveBeenCalledTimes(1)
         expect(forecastService.getLists).toHaveBeenCalledTimes(1)
@@ -423,5 +431,47 @@ describe('ForecastViewPanel — an industry and a company', () => {
         fireEvent.click(within(panel()).getByText('JPMorgan').closest('button'))
         await flush()
         expect(title()).toBe('JPM')
+    })
+})
+
+describe('ForecastViewPanel — Heating up · Cooling down', () => {
+    it('a mixed list: groups and companies, the base row, what moved, the line; a row opens its page', async () => {
+        await open()
+        expect(forecastService.getHeat).toHaveBeenCalledTimes(1)
+        tab('Heating up')
+        const list = within(panel()).getByRole('list', { name: 'Heating up' })
+        const rows = within(list).getAllByRole('button')
+        expect(rows).toHaveLength(2)
+        expect(rows[0].textContent).toContain('Oil & Gas Drilling')
+        expect(rows[0].textContent).toContain('To win · 6–24 months')
+        expect(rows[0].textContent).toContain('odds 45% → 59% since Nov 30')
+        expect(rows[1].textContent).toContain('SELL to Feb 28 · $21.04 → $17.50')
+        expect(rows[1].textContent).toContain('odds 30% → 80% since Dec 7')
+        expect(rows[1].textContent).toContain('The case to sell is getting stronger')
+        fireEvent.click(rows[1])
+        await flush()
+        expect(forecastService.getCompany).toHaveBeenCalledWith('HVT')
+    })
+
+    it('a group row opens its industry page; an empty direction says so', async () => {
+        await open()
+        tab('Cooling down')
+        expect(within(panel()).getByText('Nothing is cooling down today.')).toBeTruthy()
+        tab('Heating up')
+        fireEvent.click(within(within(panel()).getByRole('list', { name: 'Heating up' })).getAllByRole('button')[0])
+        await flush()
+        expect(forecastService.getIndustry).toHaveBeenCalledWith('10101010')
+    })
+
+    it('not judged yet; a failed read offers a retry', async () => {
+        forecastService.getHeat.mockResolvedValueOnce({ date: null, heating: [], cooling: [], none_why: null })
+        await open()
+        tab('Heating up')
+        expect(within(panel()).getByText(/Not judged yet/)).toBeTruthy()
+        cleanup(); closePanel()
+        forecastService.getHeat.mockRejectedValueOnce(new Error('down'))
+        await open()
+        tab('Heating up')
+        expect(within(panel()).getByText(/Couldn’t load heating up/)).toBeTruthy()
     })
 })

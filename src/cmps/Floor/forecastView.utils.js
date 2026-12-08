@@ -171,3 +171,38 @@ export function leadText(lead, odds = null) {
     const on = lead.on === 'company' ? 'on the company itself' : `on its ${lead.on} ${lead.name}`
     return `called to ${lead.call}, ${pct(lead.p)} — ${on}`
 }
+
+// ─── HEATING UP · COOLING DOWN (backend docs/design/heating-cooling.md §5): a row's base and what moved ───
+
+const DAY_FMT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+/** "Dec 1" from "2026-12-01". */
+export const shortDay = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(String(d ?? '')) ? DAY_FMT.format(new Date(`${d}T12:00:00Z`)) : '')
+
+/** What moved: "62% → 74% since Dec 1", "now 55%" with nothing to compare, '' with nothing. */
+export function moveText(m) {
+    if (!m) return ''
+    if (m.then != null && m.now != null) return `${pct(m.then)} → ${pct(m.now)}${m.since ? ` since ${shortDay(m.since)}` : ''}`
+    return m.now != null ? `now ${pct(m.now)}` : ''
+}
+
+export const KIND_WORD = Object.freeze({ industry: 'Industry', theme: 'Theme', sector: 'Sector' })
+const HORIZON_WINDOW = Object.freeze({ near: 'next 6 months', far: '6–24 months' })
+
+/**
+ * A heat row → `{ base, odds, setup }`: the base (a company's "SELL to Mar 31 · $310 → $345", a group's "To win · next 6
+ * months"), the odds that moved (the setup's chance for a setup row) and, on a company whose setup also moved, the
+ * setup's. The direction is the CASE's: a SELL heating is the case to sell getting stronger.
+ */
+export function heatRow(x) {
+    if (x.kind === 'company') {
+        const money = (v) => (typeof v === 'number' ? `$${v >= 100 ? Math.round(v) : v.toFixed(2)}` : null)
+        const to = [money(x.price), money(x.pt)].filter(Boolean).join(' → ')
+        const base = [`${String(x.verdict ?? '').toUpperCase()}${x.ends_on ? ` to ${shortDay(x.ends_on)}` : ''}`, to].filter(Boolean).join(' · ')
+        const trade = moveText(x.move), setup = moveText(x.move?.setup)
+        if (x.what === 'setup') return { base, odds: setup ? `setup ${setup}` : '', setup: null }
+        return { base, odds: trade ? `odds ${trade}` : '', setup: x.what === 'both' && setup ? `setup ${setup}` : null }
+    }
+    const base = `To ${x.side === 'lose' ? 'lose' : 'win'} · ${HORIZON_WINDOW[x.window] ?? ''}`
+    const m = moveText(x.move)
+    return { base, odds: m ? `odds ${m}` : '', setup: null }
+}

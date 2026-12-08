@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { bookTiming, coveredRows, pageRow, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { headVerdict } from './houseTrade.utils.js'
-import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN } from './forecastView.utils.js'
+import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD } from './forecastView.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { HouseTrade, HouseTradeMeta } from './HouseTrade.jsx'
@@ -28,10 +28,11 @@ import '../Radar/IndustryView.scss'
 
 export const FORECAST_PANEL_ID = 'forecasts'
 const TOP = { level: 'view' }
-/** The view's tabs (Roy, 2026-11-28; Covered from the Hotlist, 2026-11-29; Event driven gone with Echo, 2026-11-30), the map first. */
+/** The view's tabs (Roy, 2026-11-28; Covered from the Hotlist, 2026-11-29; Event driven gone with Echo, 2026-11-30; Heating up ·
+ * Cooling down, 2026-12-08), the map first. */
 export const TABS = Object.freeze([
-    { key: 'map', label: 'Heat map' }, { key: 'view', label: 'The view' }, { key: 'swing', label: 'Swing' }, { key: 'long_term', label: 'Long term' },
-    { key: 'covered', label: 'Covered' },
+    { key: 'map', label: 'Heat map' }, { key: 'view', label: 'The view' }, { key: 'heating', label: 'Heating up' }, { key: 'cooling', label: 'Cooling down' },
+    { key: 'swing', label: 'Swing' }, { key: 'long_term', label: 'Long term' }, { key: 'covered', label: 'Covered' },
 ])
 
 export function ForecastViewPanel({ focus = null, onBuild = null }) {
@@ -89,6 +90,20 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
         forecastService.getLists().then(
             d => { if (live) setLists({ status: 'ok', data: d }) },
             () => { if (live) setLists(l => ({ status: 'error', data: l.data })) },
+        )
+        return () => { live = false }
+    }, [isOpen, retry])
+
+    // HEATING UP · COOLING DOWN (backend heating-cooling.md §5): a small read, on every open like the lists.
+    const [heat, setHeat] = useState({ status: 'idle', data: null })
+    useEffect(() => {
+        if (!isOpen) return
+        let live = true
+        setHeat(h => ({ status: 'loading', data: h.data }))
+        // Wrapped: a reader that throws before its promise only fails this read, never the panel.
+        Promise.resolve().then(() => forecastService.getHeat()).then(
+            d => { if (live) setHeat({ status: 'ok', data: d }) },
+            () => { if (live) setHeat(h => ({ status: 'error', data: h.data })) },
         )
         return () => { live = false }
     }, [isOpen, retry])
@@ -207,7 +222,9 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
                             onClick={() => setTab(t.key)}>{t.label}</button>
                     ))}
                 </div>
-                {tab === 'swing' || tab === 'long_term'
+                {tab === 'heating' || tab === 'cooling'
+                    ? <HeatList heat={heat} dir={tab} onRetry={retryAll} onCompany={toCompany} onGroup={code => setView({ level: 'industry', code })} />
+                    : tab === 'swing' || tab === 'long_term'
                     ? <BookList lists={lists} book={tab} onRetry={retryAll} onPick={toCompany} />
                     : tab === 'covered' ? <CoveredList book={book} onRetry={retryAll} onPick={toCompany} />
                     : (
@@ -379,6 +396,8 @@ function TheView({ d, onIndustry, onCompany }) {
                     <li><b>Heat map</b> — each industry and theme, coloured by how the events ahead lean for it: green for, red against. W or L marks a
                         call: 60% or more to win or to lose. Near is the next 6 months, Far 6 to 24 months. The first tile of each sector is the sector
                         as a whole: what would move all of it. Open a tile for what drives it and its companies.</li>
+                    <li><b>Heating up</b> and <b>Cooling down</b> — whose case is getting stronger or weaker, judged each day over its
+                        last reads: industries, themes, sectors and companies, with the odds then and now and why. A sell getting stronger is heating up.</li>
                     <li><b>Swing</b> — the analyst’s Buys for the coming months; <b>Long term</b> — for the coming years. Beside each, the timing:
                         now, wait for a price, wait for the forecast to turn, or against.</li>
                     <li><b>Covered</b> — every company the analyst covers, with his rating and the upside to his target.</li>
@@ -419,6 +438,48 @@ function CoveredList({ book, onRetry, onPick }) {
     )
 }
 CoveredList.propTypes = { book: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
+
+/**
+ * Heating up / Cooling down (heating-cooling.md §5; one mixed list per direction, Roy 2026-12-08): each row the base row, what
+ * moved and the house's line; a company opens its page, a group its industry / theme page.
+ */
+function HeatList({ heat, dir, onRetry, onCompany, onGroup }) {
+    const head = dir === 'heating' ? 'Heating up' : 'Cooling down'
+    if (!heat.data) {
+        return heat.status === 'error'
+            ? <p className="fm-note">Couldn’t load {head.toLowerCase()}. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
+            : <p className="fm-note" role="status">Loading…</p>
+    }
+    const rows = heat.data[dir] ?? []
+    if (!heat.data.date) return <p className="fm-note">Not judged yet — the first read comes with the next trading morning.</p>
+    if (!rows.length) return <p className="fm-note">{heat.data.none_why ?? `Nothing is ${head.toLowerCase()} today.`}</p>
+    return (
+        <>
+            <p className="fv-dim fv-heat__as-of">Judged {shortDay(heat.data.date)}</p>
+            <ul className="fm-cos fv-heat" aria-label={head}>
+                {rows.map(x => {
+                    const r = heatRow(x)
+                    const co = x.kind === 'company'
+                    return (
+                        <li key={`${x.kind}:${x.key}`}>
+                            <button type="button" className={`fm-co fm-co--covered fv-heat__row fv-heat__row--${dir}`} onClick={() => (co ? onCompany(x.symbol) : onGroup(x.key))} title="Open">
+                                {co
+                                    ? <span className="fm-co__sym"><CompanyLogo symbol={x.symbol} size={44} />{x.symbol}<OwnedBadge symbol={x.symbol} /></span>
+                                    : <span className="fm-co__sym fv-heat__kind">{KIND_WORD[x.kind] ?? 'Group'}</span>}
+                                <span className="fm-co__name">{x.name ?? ''}</span>
+                                <span className="fm-co__cov">{r.base}</span>
+                                <span className={`fv-heat__odds fv-heat__odds--${dir}`}>{r.odds}{r.setup ? ` · ${r.setup}` : ''}</span>
+                                <span className="fv-heat__line">{x.line}</span>
+                            </button>
+                        </li>
+                    )
+                })}
+            </ul>
+        </>
+    )
+}
+HeatList.propTypes = { heat: PropTypes.object.isRequired, dir: PropTypes.oneOf(['heating', 'cooling']).isRequired, onRetry: PropTypes.func.isRequired,
+    onCompany: PropTypes.func.isRequired, onGroup: PropTypes.func.isRequired }
 
 /** The network's odds on a row (its book's window) — "win 72%", or both when nothing is called. */
 function Odds({ f }) {

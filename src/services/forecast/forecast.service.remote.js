@@ -6,7 +6,7 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/forecast'
 
-export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getToday, markTodaySeen }
+export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getToday, markTodaySeen, getHeat }
 
 /** The whole view → `{ run, note, flags, market, industries, sectors, themes, questions }`. */
 async function getForecast() {
@@ -48,6 +48,13 @@ async function getBook() {
  * `{ date, made_at, none_why, picks: [{ rank, symbol, name, line, verdict, ends_on, price, pt, gain_pct, odds, plans }] }`
  * (`date: null` before the first list).
  */
+/** Heating up · Cooling down (heating-cooling.md §5) → `{ date, made_at, groups_as_of, heating, cooling, none_why }`. */
+async function getHeat() {
+    const data = await httpService.get(`${BASE}/heat`)
+    return { date: data?.date ?? null, made_at: data?.made_at ?? null, groups_as_of: data?.groups_as_of ?? null,
+        heating: data?.heating ?? [], cooling: data?.cooling ?? [], none_why: data?.none_why ?? null }
+}
+
 async function getToday() {
     const data = await httpService.get(`${BASE}/today`)
     return { date: data?.date ?? null, made_at: data?.made_at ?? null, none_why: data?.none_why ?? null, picks: data?.picks ?? [], seen: data?.seen === true }

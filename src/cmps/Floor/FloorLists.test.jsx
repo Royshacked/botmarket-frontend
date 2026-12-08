@@ -14,7 +14,7 @@ vi.mock('../../context/AuthContext.jsx', async (orig) => {
 
 // The Forecast view desk mounts ForecastViewPanel, which reads the view when it opens — mocked for the same reason.
 vi.mock('../../services/forecast/forecast.service.remote.js', () => ({
-    forecastService: { getForecast: vi.fn(async () => ({ run: null })), getLists: vi.fn(async () => ({ swing: [], long_term: [] })), getIndustry: vi.fn(async () => null), getCompany: vi.fn(async () => null), writeNote: vi.fn(), getBook: vi.fn(async () => ({ asof: null, swing: [], long_term: [], picks: null, record: {} })), getEcho: vi.fn(async () => ({ events: [], report: null })), getEchoEvent: vi.fn(async () => null) },
+    forecastService: { getForecast: vi.fn(async () => ({ run: null })), getLists: vi.fn(async () => ({ swing: [], long_term: [] })), getIndustry: vi.fn(async () => null), getCompany: vi.fn(async () => null), writeNote: vi.fn(), getBook: vi.fn(async () => ({ asof: null, swing: [], long_term: [], picks: null, record: {} })), getEcho: vi.fn(async () => ({ events: [], report: null })), getEchoEvent: vi.fn(async () => null), getHeat: vi.fn(async () => ({ date: null, heating: [], cooling: [], none_why: null })) },
 }))
 // Pythia's board (still mounted until her sleep, forecast-view.md step 5) reads the strategy service.
 vi.mock('../../services/strategy/strategy.service.remote.js', () => ({
