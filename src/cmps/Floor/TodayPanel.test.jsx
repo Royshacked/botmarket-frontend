@@ -86,3 +86,17 @@ describe('TodayButton', () => {
         expect(screen.queryByRole('button', { name: /For today/ })).toBeNull()
     })
 })
+
+describe('useTodayList — one poll for every reader', () => {
+    it('runs while any reader is mounted, and stops with the last', async () => {
+        const { _polling } = await import('../../customHooks/useTodayList.js')
+        const a = render(<TodayButton />)
+        const b = render(<TodayButton />)
+        await flush()
+        expect(_polling()).toBe(true)
+        a.unmount()
+        expect(_polling()).toBe(true)
+        b.unmount()
+        expect(_polling()).toBe(false)
+    })
+})

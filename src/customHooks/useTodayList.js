@@ -24,8 +24,25 @@ async function load() {
     return inflight
 }
 
+// ONE poll for every reader (review 2026-12-08: each mounted hook ran its own timer): started with the first listener,
+// stopped with the last.
+let timer = null
+const onVisible = () => { if (document.visibilityState === 'visible') load() }
+function startPoll() {
+    if (timer) return
+    timer = setInterval(load, POLL_MS)
+    document.addEventListener('visibilitychange', onVisible)
+}
+function stopPoll() {
+    clearInterval(timer)
+    timer = null
+    document.removeEventListener('visibilitychange', onVisible)
+}
+
 /** Test seam. */
-export function _resetTodayCache() { cache = { status: 'idle', data: null }; inflight = null; listeners.clear() }
+export function _resetTodayCache() { cache = { status: 'idle', data: null }; inflight = null; listeners.clear(); stopPoll() }
+/** Test seam: whether the one poll is running. */
+export const _polling = () => timer !== null
 
 export function useTodayList() {
     const [state, setState] = useState(cache)
@@ -37,10 +54,12 @@ export function useTodayList() {
         listeners.add(onChange)
         window.addEventListener('today-list-seen', onSeen)
         if (cache.status === 'idle') load()
-        const t = setInterval(load, POLL_MS)
-        const onVisible = () => { if (document.visibilityState === 'visible') load() }
-        document.addEventListener('visibilitychange', onVisible)
-        return () => { listeners.delete(onChange); window.removeEventListener('today-list-seen', onSeen); clearInterval(t); document.removeEventListener('visibilitychange', onVisible) }
+        startPoll()
+        return () => {
+            listeners.delete(onChange)
+            window.removeEventListener('today-list-seen', onSeen)
+            if (!listeners.size) stopPoll()
+        }
     }, [])
 
     /** The day's list was opened: the button stops pulsing (on every reader of the hook). */

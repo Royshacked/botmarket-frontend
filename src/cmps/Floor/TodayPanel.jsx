@@ -54,7 +54,7 @@ function TodayRow({ pick, onOpen }) {
                 </span>
                 <span className="today-row__line">{pick.line}</span>
                 {pick.plans.map(x => (
-                    <span key={`${x.way}-${x.entry}`} className="today-row__plan">
+                    <span key={x.id ?? `${x.way}-${x.entry}-${x.stop}`} className="today-row__plan">
                         <span className="today-row__plan-what">{planText(x, pick.verdict)}</span>
                         <span className="today-row__plan-odds">{[planOddsText(x), stateText(x.state)].filter(Boolean).join(' · ')}</span>
                     </span>

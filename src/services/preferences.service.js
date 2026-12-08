@@ -43,6 +43,12 @@ const PREF_KEYS = [
     'todayList',
 ]
 
+// The keys the SERVER reads for this account (not just how this browser looks): at sign-in the account's copy wins
+// outright — one missing there is removed here, so a browser shared by two users never carries one's choice onto the
+// other's account on the next sync (review 2026-12-08: A switched "For today" off, B signed in on the same browser,
+// and B's next sync switched B's off too).
+const ACCOUNT_KEYS = [MONITOR_REASONING_KEY, 'todayList']
+
 function loggedinUserId() {
     try { return JSON.parse(sessionStorage.getItem('loggedinUser'))?._id ?? null }
     catch { return null }
@@ -63,6 +69,9 @@ export function collectPreferences() {
 export function applyPreferences(prefs) {
     if (!prefs || typeof prefs !== 'object') return
     let changed = false
+    for (const key of ACCOUNT_KEYS) {
+        if ((prefs[key] === undefined || prefs[key] === null) && localStorage.getItem(key) !== null) { localStorage.removeItem(key); changed = true }
+    }
     // The legacy per-agent AI keys are hydrated too — not because anything reads them, but so
     // migrateAiPrefs can adopt a choice made before the one-key change when the account copy is
     // all a fresh browser has. collectPreferences never sends them back, so the account sheds
