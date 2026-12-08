@@ -1872,3 +1872,52 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
     .fm-co.fv-heat__row .fm-co__name { grid-column: 1 / -1; grid-row: 2; }
     .fm-co.fv-heat__row .fm-co__cov { grid-column: 1; }
 }
+
+// THE COMPANY TABLE (CompanyTable.jsx; Roy 2026-12-08): Company · The trade · Upside / downside — the header sticks to the top
+// of the panel's scroller, each header sorts.
+.co-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12.5px;
+    color: var(--text-primary);
+}
+.co-table__th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0;
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    &--upside { text-align: right; }
+}
+.co-table__sort {
+    display: inline-flex; align-items: center; gap: 4px; width: 100%; padding: 8px 6px;
+    border: 0; background: none; font: inherit; font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--text-dim); cursor: pointer; text-align: inherit;
+    .co-table__th--upside & { justify-content: flex-end; }
+    &:hover { color: var(--text-primary); }
+}
+[aria-sort='ascending'] > .co-table__sort, [aria-sort='descending'] > .co-table__sort { color: var(--text-primary); }
+.co-table__arrow { font-size: 8px; min-width: 8px; }
+.co-table__row { cursor: pointer; }
+.co-table__row:hover td { background: var(--bg-hover); }
+.co-table td { padding: 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.co-table__co { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.co-table__open {
+    display: inline-flex; align-items: center; gap: 9px; min-width: 0; padding: 0; border: 0; background: none;
+    font: inherit; color: inherit; cursor: pointer; text-align: left;
+}
+.co-table__sym { font-family: var(--font-mono); }
+.co-table__name { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26ch; }
+.co-table__trade { white-space: nowrap; > * + * { margin-left: 8px; } }
+.co-table__verdict { font-weight: 600; &--buy { color: var(--color-long); } &--sell { color: var(--color-short); } &--hold { color: var(--text-secondary); } }
+.co-table__odds, .co-table__book { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+.co-table__none { color: var(--text-dim); font-size: 11.5px; }
+.co-table__up { text-align: right; font-family: var(--font-mono); white-space: nowrap; color: var(--color-long); &--down { color: var(--color-short); } }
+.fv-terms { margin-bottom: 6px; .fv-term { margin: 0 0 2px; } }
+@media (max-width: 560px) {
+    .co-table__name { display: none; }
+    .co-table__trade { white-space: normal; }
+}

@@ -206,3 +206,12 @@ export function heatRow(x) {
     const m = moveText(x.move)
     return { base, odds: m ? `odds ${m}` : '', setup: null }
 }
+
+// ─── THE OPENING LINES (Roy, 2026-12-08: everywhere a group or a company opens) ───
+
+/** "Near term: win 53%, lose 33%" — a window's odds in one line; "Near term: not scored" without them. Pure. */
+export function termLine(label, w) {
+    return w && (w.p_win != null || w.p_lose != null) ? `${label}: win ${pct(w.p_win)}, lose ${pct(w.p_lose)}` : `${label}: not scored`
+}
+/** The two opening lines: near (0–6 months) and long (6–24 months) term. Pure. */
+export const termLines = (near, far) => [termLine('Near term', near), termLine('Long term', far)]

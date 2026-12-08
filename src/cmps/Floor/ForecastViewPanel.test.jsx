@@ -29,7 +29,7 @@ const VIEW = {
     sectors: { 40: 'Financials', 60: 'Real Estate' },
     themes: [{ code: 'T_q', name: 'Quantum', near: w(0.4, 0.1), far: w(0.62, 0.1, 'win') }],
 }
-const LISTS = { swing: [{ symbol: 'JPM', name: 'JPMorgan', upside_pct: 18, timing: { verdict: 'now', why: 'a base that held' }, forecast: { window: 'near', on: 'industry', name: 'Diversified Banks', call: 'win', p_win: 0.7, p_lose: 0.1 } }], long_term: [], timing_record: null }
+const LISTS = { swing: [{ symbol: 'JPM', name: 'JPMorgan', rating: 'buy', odds: 0.65, target_date: '2027-03-31', upside_pct: 18, timing: { verdict: 'now', why: 'a base that held' }, forecast: { window: 'near', on: 'industry', name: 'Diversified Banks', call: 'win', p_win: 0.7, p_lose: 0.1 } }], long_term: [], timing_record: null }
 const INDUSTRY = {
     run: { as_of: '2026-11-27' }, row: { code: '40101010', level: 'sub_industry', name: 'Diversified Banks', near: w(0.7, 0.1, 'win'), far: w(0.3, 0.3) },
     paths: { near: [{ question: 'Does the Fed hike in January?', label: 'Hikes', helps: true, why: 'wider margins', resolve_by: '2027-01-31' }], far: [] },
@@ -230,10 +230,14 @@ describe('ForecastViewPanel — the four tabs', () => {
         tab('Covered')
         await flush()
         await flush()
-        const list = within(panel()).getByRole('list', { name: 'Covered companies' })
+        // The one company table (Roy, 2026-12-08): Company · The trade · Upside / downside, no prices.
+        const list = within(panel()).getByRole('table', { name: 'Covered companies' })
+        expect(within(list).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Company', 'The trade', 'Upside / downside'])
         expect(within(list).getByText('JPMorgan')).toBeTruthy()
-        expect(within(list).getByText('strong buy · Long term')).toBeTruthy()
-        expect(within(list).getByText('+32% to target')).toBeTruthy()
+        expect(within(list).getByText('Strong buy')).toBeTruthy()
+        expect(within(list).getByText('Long term')).toBeTruthy()
+        expect(within(list).getByText('+32%')).toBeTruthy()
+        expect(list.textContent).not.toMatch(/\$/)
         fireEvent.click(within(list).getByText('GE Vernova'))
         await flush()
         expect(forecastService.getCompany).toHaveBeenCalledWith('GEV')
@@ -263,11 +267,12 @@ describe('ForecastViewPanel — the four tabs', () => {
     it('Swing and Long term: the names with the upside and the timing; an empty list says so', async () => {
         await open()
         tab('Swing')
-        expect(within(panel()).getByText('JPMorgan')).toBeTruthy()
-        expect(within(panel()).getByText('+18% to target')).toBeTruthy()
-        const odds = within(panel()).getByText('win 70%')
-        expect(odds.getAttribute('title')).toMatch(/on its industry, Diversified Banks, the next 6 months/)
-        expect(within(panel()).getByText('Now')).toBeTruthy()
+        const t = within(panel()).getByRole('table', { name: 'Swing' })
+        expect(within(t).getByText('JPMorgan')).toBeTruthy()
+        expect(within(t).getByText('Buy to Mar 31, 2027')).toBeTruthy()
+        expect(within(t).getByText('65% odds')).toBeTruthy()
+        expect(within(t).getByText('+18%')).toBeTruthy()
+        expect(within(t).getByText('Now')).toBeTruthy()
         tab('Long term')
         expect(within(panel()).getByText('Nothing on this list right now.')).toBeTruthy()
     })
@@ -319,11 +324,14 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(forecastService.getIndustry).toHaveBeenCalledWith('40101010')
         expect(title()).toBe('Diversified Banks')
         const p = panel()
-        expect(within(p).getByText('Near (0–6 months): called to win, 70% · Far (6–24 months): no call — win 30%, lose 30%')).toBeTruthy()
-        expect(within(p).getByText('called to win, 72%')).toBeTruthy()
-        // Under 60% its own odds show all the same (Roy, 2026-11-29); a company with no scores of its own shows none.
-        expect(within(p).getByText('no call — win 30%, lose 40%')).toBeTruthy()
-        expect(within(p).queryByText(/Does the Fed hike/)).toBeNull()
+        // Roy, 2026-12-08: the two lines, the story, then the companies' table.
+        expect(within(p).getByText('Near term: win 70%, lose 10%')).toBeTruthy()
+        expect(within(p).getByText('Long term: win 30%, lose 30%')).toBeTruthy()
+        expect(within(p).getByText(/Its story comes with the network’s next weekly read/)).toBeTruthy()
+        await flush()
+        const t = within(p).getByRole('table', { name: 'Companies' })
+        expect(within(t).getAllByRole('row')).toHaveLength(4)
+        expect(within(t).getAllByText('No trade')).toHaveLength(2)
         fireEvent.click(within(p).getByRole('button', { name: '‹ Analysis' }))
         expect(title()).toBe('Analysis')
     })
@@ -337,7 +345,8 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(forecastService.getCompany).toHaveBeenCalledWith('JPM')
         expect(title()).toBe('JPM')
         const p = panel()
-        expect(within(p).getByText('Near (0–6 months): called to win, 72% — on the company itself · Far (6–24 months): no call — win 30% · lose 30%, on its industry Diversified Banks')).toBeTruthy()
+        expect(within(p).getByText('Near term: win 72%, lose 10%')).toBeTruthy()
+        expect(within(p).getByText('Long term: win 30%, lose 30%')).toBeTruthy()
         expect(within(p).getByText('On the Swing list')).toBeTruthy()
         expect(within(p).getByText(/^Now\. a base that held/)).toBeTruthy()
         expect(within(p).getByText('Leans up: over its averages.')).toBeTruthy()
@@ -473,5 +482,34 @@ describe('ForecastViewPanel — Heating up · Cooling down', () => {
         await open()
         tab('Heating up')
         expect(within(panel()).getByText(/Couldn’t load heating up/)).toBeTruthy()
+    })
+})
+
+describe('ForecastViewPanel — the company table and a group\'s story (Roy, 2026-12-08)', () => {
+    it('an industry: its written story with lift / sink, its companies with the house\'s trade; each header sorts, again reverses', async () => {
+        const up = { node_id: 'n1', question: 'Does the Fed hike in January?', answer: 'Hikes', p: 0.4, size: 'medium', window: 'near', why: 'wider margins', watch: null, decided_by: '2027-01-31', under: null, source: 'network' }
+        forecastService.getIndustry.mockResolvedValueOnce({ ...INDUSTRY, story: { text: 'Banks lean to win.', written_on: '2026-12-07', up: [up], down: [], questions: [] } })
+        forecastService.getBook.mockResolvedValue({ ...BOOK, swing: [{ ...BOOK.swing[0], odds: 0.65, target_date: '2027-03-31' }],
+            long_term: [{ symbol: 'WFC', name: 'Wells Fargo', rating: 'sell', odds: 0.55, target_date: '2027-09-30', upside_pct: -12 }] })
+        await open({ focus: { code: '40101010' } })
+        await flush()
+        const p = panel()
+        expect(within(p).getByText('Banks lean to win.')).toBeTruthy()
+        expect(within(p).getByText('What could lift it')).toBeTruthy()
+        const t = within(p).getByRole('table', { name: 'Companies' })
+        const syms = () => within(t).getAllByRole('row').slice(1).map(r => r.querySelector('.co-table__sym').textContent)
+        expect(syms()).toEqual(['JPM', 'BAC', 'WFC'])
+        expect(within(t).getByText('Buy to Mar 31, 2027')).toBeTruthy()
+        expect(within(t).getByText('−12%')).toBeTruthy()
+        fireEvent.click(within(t).getByRole('button', { name: /Upside/ }))
+        expect(syms()).toEqual(['JPM', 'WFC', 'BAC'])
+        fireEvent.click(within(t).getByRole('button', { name: /Upside/ }))
+        expect(syms()).toEqual(['WFC', 'JPM', 'BAC'], 'reversed; no trade stays last')
+        fireEvent.click(within(t).getByRole('button', { name: /Company/ }))
+        expect(syms()).toEqual(['BAC', 'JPM', 'WFC'])
+        expect(within(t).getByRole('columnheader', { name: /Company/ }).getAttribute('aria-sort')).toBe('ascending')
+        fireEvent.click(within(t).getByText('Wells Fargo'))
+        await flush()
+        expect(forecastService.getCompany).toHaveBeenCalledWith('WFC')
     })
 })

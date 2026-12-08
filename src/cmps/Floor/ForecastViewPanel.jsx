@@ -5,9 +5,11 @@ import { useDetailPanel, closePanel } from '../DetailPanel/detailPanel.store.js'
 import { forecastService } from '../../services/forecast/forecast.service.remote.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
-import { bookTiming, coveredRows, pageRow, ratingText, upsideText, bookOrigin, bookHandoff, BOOK_LABEL } from './book.utils.js'
+import { bookTiming, coveredRows, pageRow, bookHandoff, BOOK_LABEL } from './book.utils.js'
 import { headVerdict } from './houseTrade.utils.js'
-import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, capText, leadText, oddsText, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD } from './forecastView.utils.js'
+import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, oddsText, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD, termLines } from './forecastView.utils.js'
+import { CompanyTable } from './CompanyTable.jsx'
+import { tableRow, companiesTable } from './companyTable.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { HouseTrade, HouseTradeMeta } from './HouseTrade.jsx'
@@ -109,7 +111,8 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
     }, [isOpen, retry])
 
     // The whole book — the Covered tab's, and the company page's Build for a covered name: read once it is wanted.
-    const wantsBook = tab === 'covered' || view.level === 'company'
+    // The industry page too: its companies' trade cells are the book's (Roy, 2026-12-08: the one company table).
+    const wantsBook = tab === 'covered' || view.level === 'company' || view.level === 'industry'
     // Asked once per open (and again on a retry): the ref, not the status, guards it — a status in the effect's own deps
     // would cancel the read it just started.
     const bookAsked = useRef(false)
@@ -196,8 +199,8 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
         // The name while it loads: the tile it was opened from (the view's read has it), or the company's way back.
         const known = [...(d?.industries ?? []), ...(d?.themes ?? []), ...(d?.sector_rows ?? []).map(r => ({ ...r, name: `${r.name} as a whole` }))].find(r => r.code === view.code)?.name ?? null
         title = here.data?.row?.name ?? known ?? 'Industry'
-        actions = <div className="cal-nav">{windows}{back('Analysis', TOP)}</div>
-        body = <IndustryStory story={here} win={win} onRetry={() => setRetry(n => n + 1)}
+        actions = <div className="cal-nav">{back('Analysis', TOP)}</div>
+        body = <IndustryStory story={here} book={book} onRetry={() => setRetry(n => n + 1)}
             onPick={sym => setView({ level: 'company', symbol: sym, from: { code: view.code, name: here.data?.row?.name ?? null } })} />
     } else {
         title = 'Analysis'
@@ -418,24 +421,8 @@ function CoveredList({ book, onRetry, onPick }) {
     }
     const rows = coveredRows(book.data)
     if (!rows.length) return <p className="fm-note">No covered companies yet.</p>
-    return (
-        <ul className="fm-cos" aria-label="Covered companies">
-            {rows.map(r => {
-                const from = bookOrigin(r)
-                return (
-                    <li key={`${r.book}:${r.symbol}`}>
-                        <button type="button" className="fm-co fm-co--covered fv-row fv-row--odds" onClick={() => onPick(r.symbol)} title={from.title}>
-                            <span className="fm-co__sym"><CompanyLogo symbol={r.symbol} size={44} />{r.symbol}</span><OwnedBadge symbol={r.symbol} />
-                            <span className="fm-co__name">{r.name ?? r.industry ?? ''}</span>
-                            <span className="fm-co__cov">{[ratingText(r), BOOK_LABEL[r.book]].filter(Boolean).join(' · ')}</span>
-                            <Odds f={r.forecast} />
-                            <span className="fm-co__cap" title="The analyst's price target against the last close">{upsideText(r) ? `${upsideText(r)} to target` : ''}</span>
-                        </button>
-                    </li>
-                )
-            })}
-        </ul>
-    )
+    // The one company table (Roy, 2026-12-08); both books mixed, so each trade says which.
+    return <CompanyTable rows={rows.map(r => tableRow(r))} label="Covered companies" onPick={onPick} showBook />
 }
 CoveredList.propTypes = { book: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
@@ -497,24 +484,8 @@ function BookList({ lists, book, onRetry, onPick }) {
     }
     const rows = lists.data[book] ?? []
     if (!rows.length) return <p className="fm-note">Nothing on this list right now.</p>
-    return (
-        <ul className="fm-cos">
-            {rows.map(r => {
-                const t = bookTiming(r)
-                return (
-                    <li key={r.symbol}>
-                        <button type="button" className="fm-co fm-co--covered fv-row fv-row--odds" onClick={() => onPick(r.symbol)} title={t?.title ?? 'Open'}>
-                            <span className="fm-co__sym"><CompanyLogo symbol={r.symbol} size={44} />{r.symbol}</span>
-                            <span className="fm-co__name">{r.name ?? r.industry ?? ''}</span>
-                            <Odds f={r.forecast} />
-                            <span className="fm-co__cap" title="The analyst's price target against the last close">{upsideText(r) ? `${upsideText(r)} to target` : ''}</span>
-                            <span className={t?.cls ?? 'fm-co__none'}>{t?.text ?? '—'}</span>
-                        </button>
-                    </li>
-                )
-            })}
-        </ul>
-    )
+    // The one company table (Roy, 2026-12-08): the timing read rides in the trade cell.
+    return <CompanyTable rows={rows.map(r => tableRow({ ...r, book }, { key: r.symbol }))} label={BOOK_LABEL[book]} onPick={onPick} />
 }
 BookList.propTypes = { lists: PropTypes.object.isRequired, book: PropTypes.string.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
@@ -600,36 +571,29 @@ Tile.propTypes = { row: PropTypes.object.isRequired, win: PropTypes.string.isReq
 
 // ─── an industry and a company: simple — the call and what it is made of, no questions (Roy, 2026-11-28) ───
 
-/** "Near (0–6 months): called to win, 70% · Far (6–24 months): no call — win 30%, lose 30%". */
-const callsLine = (near, far) => `Near (0–6 months): ${callText(near)} · Far (6–24 months): ${callText(far)}`
+/** The two opening lines (Roy, 2026-12-08, everywhere): "Near term: win x%, lose y%" / "Long term: win …, lose …". */
+function TermLines({ near, far }) {
+    return <div className="fv-terms">{termLines(near, far).map(l => <p key={l} className="fv-call fv-term">{l}</p>)}</div>
+}
+TermLines.propTypes = { near: PropTypes.object, far: PropTypes.object }
 
-function IndustryStory({ story, win, onRetry, onPick }) {
+/** An industry, a theme or a sector as a whole (Roy, 2026-12-08): the two lines, its story, its companies' table. */
+function IndustryStory({ story, book, onRetry, onPick }) {
     if (story.status === 'error') return <p className="fm-note">Couldn’t load the industry. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
     const s = story.data
     if (!s) return <p className="fm-note" role="status">Loading…</p>
     return (
         <div className="fm-industry">
-            <p className="fv-call">{callsLine(s.row.near, s.row.far)}</p>
+            <TermLines near={s.row.near} far={s.row.far} />
+            {s.story ? <StoryOf story={s.story} name={s.row.name} /> : <Section head="The story"><p className="fm-note">Its story comes with the network’s next weekly read.</p></Section>}
             <Section head="Companies">
-                {!s.companies?.length ? <p className="fm-note">No companies on file here.</p> : (
-                    <ul className="fm-cos">
-                        {s.companies.map(c => (
-                            <li key={c.symbol}>
-                                <button type="button" className="fm-co fm-co--covered" onClick={() => onPick(c.symbol)} title="Open">
-                                    <span className="fm-co__sym"><CompanyLogo symbol={c.symbol} size={44} />{c.symbol}</span><OwnedBadge symbol={c.symbol} />
-                                    <span className="fm-co__name">{c.name ?? ''}</span>
-                                    <span className="fm-co__cap">{capText(c.market_cap)}</span>
-                                    <span className="fm-co__cov">{/* Its own odds, called or not (Roy, 2026-11-29: "I don't see the odds when below 60%"). */}{c.call?.[win] ? callText(c.call[win]) : ''}</span>
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                {!s.companies?.length ? <p className="fm-note">No companies on file here.</p>
+                    : <CompanyTable rows={companiesTable(s.companies, coveredRows(book?.data))} label="Companies" onPick={onPick} />}
             </Section>
         </div>
     )
 }
-IndustryStory.propTypes = { story: PropTypes.object.isRequired, win: PropTypes.string.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
+IndustryStory.propTypes = { story: PropTypes.object.isRequired, book: PropTypes.object, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
 /**
  * THE STORY of a company as the network tells it (backend forecast.companyStory `story`; forecast-view.md §2b — Roy,
@@ -637,7 +601,8 @@ IndustryStory.propTypes = { story: PropTypes.object.isRequired, win: PropTypes.s
  * could lift it and what could sink it — each answer with its chance, size, timing, date and why — and the open questions.
  * Shown only on the company's own page (a row's click).
  */
-function StoryOf({ story, symbol }) {
+function StoryOf({ story, name }) {
+    const symbol = name
     const line = (l) => (
         <li key={`${l.node_id}|${l.answer}`}>
             <span className="fv-q">{l.answer}</span> — {l.question}
@@ -677,7 +642,7 @@ function StoryOf({ story, symbol }) {
         </>
     )
 }
-StoryOf.propTypes = { story: PropTypes.object.isRequired, symbol: PropTypes.string.isRequired }
+StoryOf.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
 
 function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel = null }) {
     const s = story.data
@@ -691,13 +656,13 @@ function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel 
         ? (story.status === 'loading'
             ? <p className="fm-note" role="status">Loading…</p>
             : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>)
-        : <p className="fv-call">Near (0–6 months): {leadText(s.lead?.near, s.odds?.near)} · Far (6–24 months): {leadText(s.lead?.far, s.odds?.far)}</p>
+        : <TermLines near={s.odds?.near} far={s.odds?.far} />
     return (
         <div className="fm-industry">
             <Section head="The outlook">{forecast}</Section>
             {/* The house's trade leads, right under the forecast it rests on; the analyst's old thesis stays last. */}
             {hasTrade && thesis}
-            {s?.story && <StoryOf story={s.story} symbol={s.symbol} />}
+            {s?.story && <StoryOf story={s.story} name={s.symbol} />}
             {list && (
                 <Section head={list.book === 'swing' ? 'On the Swing list' : 'On the Long term list'}>
                     <p className="fv-call">{t ? t.line : 'No timing read yet.'}</p>

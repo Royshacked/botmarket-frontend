@@ -8,7 +8,9 @@ const mentor = (settled = {}, asset = 'NVDA') => ({ draft: { asset, build: { act
 
 test('the Hotlist\'s flow went with it (2026-11-29); the Forecast view\'s list names its five tabs (Event driven went with Echo, 2026-11-30)', () => {
     assert.equal(FLOWS.hotlist, undefined)
-    assert.equal(LIST_FLOWS.forecasts.steps.length, 5)
+    // Heating up · Cooling down joined on 2026-12-08: six steps.
+    assert.equal(LIST_FLOWS.forecasts.steps.length, 6)
+    assert.match(LIST_FLOWS.forecasts.steps.join(' | '), /how to read it \| Heating up and Cooling down: whose case is getting stronger or weaker \| Swing/)
     assert.match(LIST_FLOWS.forecasts.steps.join(' | '), /Covered: every company the analyst covers \| Open an industry or a company/)
 })
 
