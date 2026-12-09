@@ -398,7 +398,7 @@ function TheView({ d, onIndustry, onCompany }) {
             <Section head="How to read it">
                 <ul className="fv-list">
                     <li><b>Heat map</b> — each industry and theme, coloured by how the events ahead lean for it: green for, red against. W or L marks a
-                        call: 60% or more to win or to lose. Near is the next 6 months, Far 6 to 24 months. The first tile of each sector is the sector
+                        call: 60% or more to win or to lose, and 40 points ahead of the other side. Near is the next 6 months, Far 6 to 24 months. The first tile of each sector is the sector
                         as a whole: what would move all of it. Open a tile for what drives it and its companies.</li>
                     <li><b>Heating up</b> and <b>Cooling down</b> — whose case is getting stronger or weaker, judged each day over its
                         last reads: industries, themes, sectors and companies, with the odds then and now and why. A sell getting stronger is heating up.</li>

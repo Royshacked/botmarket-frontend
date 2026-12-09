@@ -51,7 +51,7 @@ export function oddsText(f) {
     const whose = f.on === 'company' ? 'on the company itself' : `on its ${f.on}${f.name ? `, ${f.name}` : ''}`
     const when = f.window === 'far' ? '6–24 months' : 'the next 6 months'
     return { text, cls: `fv-odds fv-odds--${f.call ?? 'none'}`,
-        title: `The house's forecast ${whose}, ${when}: the chance the events ahead make it beat (win) or trail (lose) the S&P 500${f.call ? ' — a call (60% or more)' : ''}. A forecast in test.` }
+        title: `The house's forecast ${whose}, ${when}: the chance the events ahead push it up (win) or down (lose)${f.call ? ' — a call (60% or more, 40 points ahead of the other side)' : ''}. A forecast in test.` }
 }
 
 /** A window in words: "called to win, 68%" / "called to lose, 82%" / "no call — win 40%, lose 30%". Pure. */
@@ -164,7 +164,7 @@ export { capText } from './forecastMap.utils.js'
 
 /** One window of a company's lead call in words: "called to win, 72% — on its industry Oil & Gas…" / "no call". */
 export function leadText(lead, odds = null) {
-    // No call (under 60%): the odds all the same, and whose they are (Roy, 2026-11-29).
+    // No call (under 60%, or not 40 points ahead): the odds all the same, and whose they are (Roy, 2026-11-29).
     if (!lead) return odds && (odds.p_win != null || odds.p_lose != null)
         ? `no call — win ${pct(odds.p_win)} · lose ${pct(odds.p_lose)}, ${odds.on === 'company' ? 'on the company itself' : `on its ${odds.on} ${odds.name ?? ''}`.trim()}`
         : 'no call'

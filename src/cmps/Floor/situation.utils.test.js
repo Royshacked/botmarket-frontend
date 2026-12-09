@@ -154,5 +154,13 @@ test('isCall: the side must hold on the open questions alone; no open question, 
     assert.equal(isCall({ p_win: 0, p_lose: 0.85, open: true, held: { p_win: 0, p_lose: 0.8 } }), true)
     assert.equal(isCall({ p_win: 1, p_lose: 0, open: false }), false)
     assert.equal(isCall({ p_win: 0.7, p_lose: 0 }), true)
+})
+
+test('isCall: 60% AND 40 points ahead of the other side, as the backend (Roy, 2026-12-09)', () => {
+    assert.equal(isCall({ p_win: 0.65, p_lose: 0.35 }), false)
+    assert.equal(isCall({ p_win: 0.7, p_lose: 0.3 }), true)
+    assert.equal(isCall({ p_win: 0.3, p_lose: 0.7 }), true)
+    assert.equal(isCall({ p_win: 0.62, p_lose: 0.25 }), false, 'a flat share: 60% met, the lead not')
+    assert.equal(isCall({ p_win: 0.8, p_lose: 0.2, held: { p_win: 0.65, p_lose: 0.35 } }), false, 'the lead must hold on the open questions too')
     assert.deepEqual(industryTable([{ name: 'Mach', p_win: 1, p_lose: 0, open: true, held: { p_win: 0.25, p_lose: 0 } }]).calls, [])
 })

@@ -154,14 +154,18 @@ export function inWindow(industries = [], w = 'near') {
     return rows.filter(r => r.paths?.length)
 }
 
+/** The call's bar, as the backend's industries.CALL_AT / CALL_GAP (Roy, 2026-12-09): 60%, 40 points ahead of the other side. */
+export const CALL_AT = 0.6, CALL_GAP = 0.4
+const reaches = (x, side) => x[side] >= CALL_AT && x[side] - (x[side === 'p_win' ? 'p_lose' : 'p_win'] ?? 0) >= CALL_GAP - 1e-9
+
 /**
- * A CALL, as the backend's industries.callSide: 60%+ to win or lose, a question still open acting on it (`open`), and the
- * same side at 60%+ on the open questions alone (`held`) — an answered event moves the score but cannot make the call.
- * A row from before the marks is taken as it is. Pure.
+ * A CALL, as the backend's industries.callSide: 60%+ to win or lose AND 40 points ahead of the other side, a question still
+ * open acting on it (`open`), and the same on the open questions alone (`held`) — an answered event moves the score but
+ * cannot make the call. A row from before the marks is taken as it is. Pure.
  */
 export function isCall(r) {
-    const side = r.p_win >= 0.6 ? 'p_win' : r.p_lose >= 0.6 ? 'p_lose' : null
-    return Boolean(side) && r.open !== false && !(r.held && !(r.held[side] >= 0.6))
+    const side = reaches(r, 'p_win') ? 'p_win' : reaches(r, 'p_lose') ? 'p_lose' : null
+    return Boolean(side) && r.open !== false && !(r.held && !reaches(r.held, side))
 }
 
 /**

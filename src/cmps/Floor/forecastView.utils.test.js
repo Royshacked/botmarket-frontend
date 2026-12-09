@@ -51,7 +51,7 @@ test('oddsText: a call as one side, else both; the title says whose odds and the
     const { oddsText } = await import('./forecastView.utils.js')
     const near = oddsText({ window: 'near', on: 'company', name: 'GEV', call: 'win', p_win: 0.75, p_lose: 0.17 })
     assert.deepEqual([near.text, near.cls], ['win 75%', 'fv-odds fv-odds--win'])
-    assert.match(near.title, /on the company itself, the next 6 months[\s\S]*a call \(60% or more\)/)
+    assert.match(near.title, /on the company itself, the next 6 months[\s\S]*a call \(60% or more, 40 points ahead of the other side\)/)
     assert.equal(oddsText({ window: 'far', on: 'industry', name: 'Banks', call: 'lose', p_win: 0.1, p_lose: 0.64 }).text, 'lose 64%')
     const none = oddsText({ window: 'far', on: 'industry', name: 'Banks', call: null, p_win: 0.3, p_lose: 0.2 })
     assert.deepEqual([none.text, none.cls], ['win 30% · lose 20%', 'fv-odds fv-odds--none'])
