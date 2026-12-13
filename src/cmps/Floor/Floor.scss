@@ -1921,27 +1921,7 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
     .fv-call { margin: 0 0 2px; }
 }
 
-// THE ODDS DAY BY DAY (OddsChart.jsx) — two small charts side by side (near term left, long term right), one line each:
-// win minus lose, green above zero, red below (the app's long / short colours, as the table's upside).
-.fv-odds {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
-    &__chart { margin: 0; min-width: 0; }
-    &__title { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 4px; }
-    &__plot { position: relative; svg { display: block; width: 100%; height: auto; overflow: visible; } }
-    &__grid { stroke: var(--border-subtle, rgba(255, 255, 255, 0.08)); stroke-width: 1; }
-    &__zero { stroke: var(--text-muted); stroke-width: 1; opacity: 0.6; }
-    &__tick { fill: var(--text-muted); font-size: 11px; }
-    &__cross { stroke: var(--text-muted); stroke-width: 1; }
-    &__line { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-        &--win { stroke: var(--color-long); } &--lose { stroke: var(--color-short); } }
-    &__dot { stroke: var(--bg-base); stroke-width: 2;
-        &--win { fill: var(--color-long); } &--lose { fill: var(--color-short); } }
-    &__tip { position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; display: flex; flex-direction: column; gap: 2px;
-        padding: 6px 8px; border-radius: 6px; background: var(--bg-elevated, #15181d); border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
-        font-size: 0.75rem; color: var(--text-primary); white-space: nowrap; z-index: 2; }
-}
 @media (max-width: 560px) {
-    .fv-odds { grid-template-columns: 1fr; }
     .co-table__name { display: none; }
     .co-table__trade { white-space: normal; }
 }
@@ -1969,6 +1949,7 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 .fv-timeline__month { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 6px; font-size: 12px; }
 .fv-timeline__by { font-weight: 600; }
 .fv-timeline__odds { font-family: var(--font-mono); font-size: 11px; }
+.fv-timeline__end { font-size: 11px; font-weight: 600; }
 // The company page's setups apart, each with its odds and Build trade (network-ui.md 7, 12), and the form under it.
 .fv-setup-card { border: 1px solid var(--border, rgba(127, 127, 127, .25)); border-radius: 8px; padding: 10px 12px; }
 .fv-setup__odds { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); white-space: nowrap; }

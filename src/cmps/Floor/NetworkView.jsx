@@ -17,6 +17,31 @@ import { coveredRows } from './book.utils.js'
 // an entity's page by its questions' dates (set or assessed), and the company page's setups — each horizon's and the
 // combined plan — each with its odds (win / lose) and its own Build trade.
 
+/**
+ * AN ENTITY'S TIMELINE (network-ui.md 11): a row a month — its chance to rise and to fall by then, and its call — coloured as
+ * the map is. `ends`: dates to mark (the house's horizons on a company): the first month reaching each says so.
+ */
+export function Timeline({ months, ends = [] }) {
+    if (!months?.length) return <p className="fm-note">Not scored yet.</p>
+    const marked = new Map()
+    for (const e of [...ends].filter(Boolean).sort()) {
+        const m = months.find(x => x.by >= e)
+        if (m && !marked.has(m.by)) marked.set(m.by, e)
+    }
+    return (
+        <ol className="fv-timeline" aria-label="The timeline">
+            {months.map(m => (
+                <li key={m.by} className={`fv-timeline__month fm-tile--${heatClass(tileOf({ heat: (m.p_win ?? 0) - (m.p_lose ?? 0) }))}`}>
+                    <span className="fv-timeline__by">{dayText(m.by)}</span>
+                    <span className="fv-timeline__odds">{readingText(m)}</span>
+                    {marked.has(m.by) && <span className="fv-timeline__end">the trade’s horizon ends {dayText(marked.get(m.by))}</span>}
+                </li>
+            ))}
+        </ol>
+    )
+}
+Timeline.propTypes = { months: PropTypes.array, ends: PropTypes.array }
+
 /** The month the map is read at. */
 export function MonthPicker({ month, onChange }) {
     return (
@@ -136,16 +161,7 @@ export function EntityPage({ code, month, retry, book = null, onRetry, onCompany
             </section>
             <section className="fv-sec">
                 <h3 className="fm-sector__head">The timeline</h3>
-                {p.timeline?.length ? (
-                    <ol className="fv-timeline" aria-label="The timeline">
-                        {p.timeline.map(m => (
-                            <li key={m.by} className={`fv-timeline__month fm-tile--${heatClass(tileOf({ heat: (m.p_win ?? 0) - (m.p_lose ?? 0) }))}`}>
-                                <span className="fv-timeline__by">{dayText(m.by)}</span>
-                                <span className="fv-timeline__odds">{readingText(m)}</span>
-                            </li>
-                        ))}
-                    </ol>
-                ) : <p className="fm-note">Not scored yet.</p>}
+                <Timeline months={p.timeline} />
             </section>
             <section className="fv-sec">
                 <h3 className="fm-sector__head">What is decided when</h3>

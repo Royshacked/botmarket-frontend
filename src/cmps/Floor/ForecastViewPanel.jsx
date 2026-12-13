@@ -7,13 +7,12 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { coveredRows } from './book.utils.js'
 import { tradeTermLines } from './houseTrade.utils.js'
-import { pct, pathMeta, heatClass, callText, FLAG_WORDS, focusView, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD, termLines } from './forecastView.utils.js'
+import { pct, pathMeta, heatClass, callText, FLAG_WORDS, focusView, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD } from './forecastView.utils.js'
 import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow } from './companyTable.utils.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { HouseTrade, HouseTradeMeta, BottomLine } from './HouseTrade.jsx'
-import { OddsChart } from './OddsChart.jsx'
-import { NetworkMap, TheList, EntityPage, HouseSetupCards, MonthPicker } from './NetworkView.jsx'
+import { NetworkMap, TheList, EntityPage, HouseSetupCards, MonthPicker, Timeline } from './NetworkView.jsx'
 import { DEFAULT_MONTH } from './networkView.utils.js'
 import '../Radar/IndustryView.scss'
 
@@ -518,10 +517,6 @@ IndexCard.propTypes = { row: PropTypes.object.isRequired, label: PropTypes.strin
 // ─── an industry and a company: simple — the call and what it is made of, no questions (Roy, 2026-11-28) ───
 
 /** The two opening lines (Roy, 2026-12-08, everywhere): "Near term: win x%, lose y%" / "Long term: win …, lose …". */
-function TermLines({ near, far }) {
-    return <div className="fv-terms">{termLines(near, far).map(l => <p key={l} className="fv-call fv-term">{l}</p>)}</div>
-}
-TermLines.propTypes = { near: PropTypes.object, far: PropTypes.object }
 
 
 /**
@@ -545,7 +540,7 @@ StoryText.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.stri
 function StoryPaths({ story, name }) {
     const symbol = name
     const line = (l) => (
-        <li key={`${l.node_id}|${l.answer}`}>
+        <li key={`${l.node_id ?? l.question}|${l.answer}`}>
             <span className="fv-q">{l.answer}</span> — {l.question}
             {l.under && <span className="fv-dim"> ({l.under})</span>}
             <br /><span className="fv-dim">{pathMeta(l)}</span>
@@ -577,17 +572,22 @@ function CompanyStory({ story, symbol, onRetry }) {
             : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
     }
     const setups = hasTrade && s.trade ? <HouseSetupCards symbol={symbol} trade={s.trade} setups={s.setups ?? null} /> : null
-    // THE ORDER (Roy, 2026-12-08): the bottom line · the lines · the story · the odds chart · the trade · the setup · what
-    // could lift / sink it. No questions. With the house's trade the lines are HIS odds per horizon — the one result; the
-    // network's odds were what he worked from (Roy: "there should be one result"). Without one, the network's.
+    // THE ORDER (Roy, 2026-12-08): the bottom line · the lines · the story · the timeline · the trade · the setup · what
+    // could lift / sink it. With the house's trade the lines are HIS odds per horizon — the one result. The TIMELINE replaces
+    // the near / far charts (Roy, 2026-12-13: no near / far any more): the network's read month by month, the house's
+    // horizons marked; a company the gate kept closed shows its first read industry's / theme's, said so.
+    const ends = (s.trade?.horizons ?? []).map(h => h.ends_on)
     return (
         <div className="fm-industry">
             {hasTrade && s.trade && <BottomLine trade={s.trade} setups={s.setups ?? null} />}
-            {hasTrade && s.trade?.horizons?.length
-                ? <div className="fv-terms">{tradeTermLines(s.trade).map(l => <p key={l} className="fv-call fv-term">{l}</p>)}</div>
-                : <TermLines near={s.odds?.near} far={s.odds?.far} />}
+            {hasTrade && s.trade?.horizons?.length > 0 && <div className="fv-terms">{tradeTermLines(s.trade).map(l => <p key={l} className="fv-call fv-term">{l}</p>)}</div>}
             {s.story && <StoryText story={s.story} name={s.symbol} />}
-            <Section head="The odds day by day"><OddsChart path={s.odds_path} /></Section>
+            <Section head="The timeline">
+                {s.read === false && (s.from
+                    ? <p className="fv-dim">The network did not read {s.symbol} this week; this is {s.from.name}’s, the {s.from.kind === 'theme' ? 'theme' : 'industry'} it sits in.</p>
+                    : <p className="fv-dim">The network did not read {s.symbol} this week, nor anything it sits in.</p>)}
+                <Timeline months={s.timeline} ends={ends} />
+            </Section>
             {hasTrade && <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} /></Section>}
             {setups && <Section head="The setup">{setups}</Section>}
             {s.story && <StoryPaths story={s.story} name={s.symbol} />}

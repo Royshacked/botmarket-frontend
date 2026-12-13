@@ -42,6 +42,8 @@ const COMPANY = {
     odds: { near: { window: 'near', on: 'company', name: 'JPM', call: 'win', p_win: 0.72, p_lose: 0.1 }, far: { window: 'far', on: 'industry', name: 'Diversified Banks', call: null, p_win: 0.3, p_lose: 0.3 } },
     paths: { on: 'company', name: 'JPM', near: [{ question: 'Does the Fed hike in January?', label: 'Hikes', helps: true }], far: [] },
     measured: { swing: 'Leans up: over its averages.', long: null },
+    // The new network's company page (2026-12-13): its timeline month by month.
+    read: true, from: null, timeline: [{ by: '2027-01-31', p_win: 0.72, p_lose: 0.1, call: { side: 'up', size: 'small' } }],
 }
 const BOOK = { asof: '2026-11-27', swing: [{ symbol: 'JPM', name: 'JPMorgan', rating: 'buy', target: 260, upside_pct: 18, origin: { source: 'desk' } }],
     long_term: [{ symbol: 'GEV', name: 'GE Vernova', rating: 'strong_buy', target: 900, upside_pct: 32, origin: { source: 'network', kind: 'company', subject: 'GEV', verdict: 'long_term', p: 0.75 } }], picks: null, record: {} }
@@ -331,7 +333,7 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(title()).toBe('Analysis')
     })
 
-    it('a company opens its story — its odds, how it moves; back to its page at once', async () => {
+    it('a company opens its story — its timeline, how it moves; back to its page at once', async () => {
         await open()
         fireEvent.click(panel().querySelector('[data-code="40101010"]'))
         await flush()
@@ -341,7 +343,8 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(forecastService.getCompany).toHaveBeenCalledWith('JPM')
         expect(title()).toBe('JPM')
         const p = panel()
-        expect(within(p).getByText('Near term: win 72%, lose 10%')).toBeTruthy()
+        expect(within(p).getByRole('list', { name: 'The timeline' })).toBeTruthy()
+        expect(within(p).queryByText(/Near term: win/)).toBeNull()
         expect(within(p).getByText('Leans up: over its averages.')).toBeTruthy()
         expect(within(p).queryByText(/On the Swing list/)).toBeNull()
         fireEvent.click(within(p).getByRole('button', { name: '‹ Diversified Banks' }))
@@ -370,24 +373,23 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(p).queryByText('Yes 30% · No 70% · decided by 2027-06-30')).toBeNull()
     })
 
-    it("the company page's order (Roy, 2026-12-08): the bottom line · his odds · the story · the odds chart · the trade · the setup · lift / sink", async () => {
+    it("the company page's order (Roy, 2026-12-08): the bottom line · his odds · the story · the timeline · the trade · the setup · lift / sink", async () => {
         const story = { text: 'QUBT is a small quantum firm.', written_on: '2026-12-01', about: [], questions: [],
             up: [{ node_id: 'm1', question: 'Q up?', answer: 'Yes', p: 0.4, size: 'large', window: 'far', why: 'lift', decided_by: '2027-06-30' }], down: [] }
         const trade = { has_trade: true, why: 'A buy.', made_at: '2026-12-07T10:00:00Z', horizons: [{ key: 'h1', ends_on: '2027-03-01', verdict: 'buy', pt: 12, implied_pct: 20,
             scenarios: [{ key: 'u', label: 'Up', direction: 'up', p: 0.6, price: 14 }, { key: 'd', label: 'Down', direction: 'down', p: 0.4, price: 8 }] }] }
-        const odds_path = { near: [{ on: '2026-12-01', p_win: 0.5, p_lose: 0.3 }, { on: '2026-12-07', p_win: 0.6, p_lose: 0.2 }], far: [] }
-        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story, trade, setups: null, odds_path })
+        const timeline = [{ by: '2027-01-31', p_win: 0.5, p_lose: 0.3, call: null }, { by: '2027-03-31', p_win: 0.6, p_lose: 0.2, call: { side: 'up', size: 'small' } }]
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story, trade, setups: null, timeline })
         await open({ focus: { symbol: 'qubt' } })
         const text = panel().textContent
         const at = (s) => { const i = text.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i }
-        const order = [at('Buy — but wait for an entry.'), at('Until Mar 1, 2027: rise 60%, fall 40%'), at('QUBT is a small quantum firm.'), at('The odds day by day'), at('The house’s trade'), at('The setup'), at('What could lift it')]
+        const order = [at('Buy — but wait for an entry.'), at('Until Mar 1, 2027: rise 60%, fall 40%'), at('QUBT is a small quantum firm.'), at('The timeline'), at('The house’s trade'), at('The setup'), at('What could lift it')]
         // His odds are the one result up top: the network's lines are not shown beside them.
         expect(text.includes('Near term: win')).toBe(false)
         expect([...order].sort((a, b) => a - b)).toEqual(order)
-        // Two small charts: near term (win minus lose) and long term (none on record here).
-        expect(within(panel()).getByRole('img', { name: /^Near term: the odds to win minus the odds to lose, Dec 1 to Dec 7\. On Dec 7: win 60%, lose 20%\.$/ })).toBeTruthy()
-        expect(within(panel()).getByText('Long term')).toBeTruthy()
-        expect(within(panel()).getByText('No odds on record yet.')).toBeTruthy()
+        // The timeline (no near / far charts): the month the house's horizon (Mar 1) falls in is marked.
+        expect(within(panel()).getByText(/the trade’s horizon ends Mar 1, 2027/)).toBeTruthy()
+        expect(within(panel()).queryByText('Long term')).toBeNull()
         expect(within(panel()).getByText('No setup on it yet.')).toBeTruthy()
     })
 
@@ -488,5 +490,14 @@ describe('ForecastViewPanel — Heating up · Cooling down', () => {
         await open()
         tab('Heating up')
         expect(within(panel()).getByText(/Couldn’t load heating up/)).toBeTruthy()
+    })
+})
+
+describe('ForecastViewPanel — a company the network did not read', () => {
+    it('shows the timeline of the theme it sits in, said plainly', async () => {
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'SNDK', read: false, from: { code: 'T_ai', name: 'AI chips', kind: 'theme' }, story: null })
+        await open({ focus: { symbol: 'sndk' } })
+        expect(within(panel()).getByText(/The network did not read SNDK this week; this is AI chips’s, the theme it sits in\./)).toBeTruthy()
+        expect(within(panel()).getByRole('list', { name: 'The timeline' })).toBeTruthy()
     })
 })
