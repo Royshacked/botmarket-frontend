@@ -81,6 +81,33 @@ export function tradeTermLines(trade) {
 const lc = (s) => String(s ?? '').trim().replace(/[.!]+$/, '')
 
 /**
+ * THE HEADLINE FROM PROTEUS'S ENTRY (the timing step, Roy 2026-12-13: "so the BUY NOW or WAIT UNTIL… actually mean
+ * something"): "Buy now." only at today's price; "Buy on a dip to $22.74"; "Buy on a close above $31"; a plan armed on a
+ * day "from Jan 20"; an order for an event "before the results on Feb 10". `act` — "Buy" / "Sell (bet on a fall)". Pure.
+ */
+export function entryHead(s, side = 'long', act = 'Buy') {
+    const e = s?.entry
+    if (!e || (e.kind === 'now' && (!s.when || s.when.kind === 'now'))) return `${act} now.`
+    const short = side === 'short'
+    const how = e.kind === 'limit' ? `on a ${short ? 'rise' : 'dip'} to ${moneyText(e.price)}`
+        : e.kind === 'break' ? `on a ${e.chart === 'week' ? 'weekly ' : ''}close ${short ? 'below' : 'above'} ${moneyText(e.price)}` : 'at today’s price'
+    const from = s.when?.kind === 'date' && s.when.on ? `from ${dayText(s.when.on)}, ` : ''
+    const before = s.before?.on ? `, before ${lc(s.before.what) || 'the event'} on ${dayText(s.before.on)}` : ''
+    return `${act} ${from}${how}${before}.`
+}
+
+/**
+ * The plan the headline reads: the one worth most — its expected value (win × reward : risk − lose) × its chance to fill,
+ * as his own WORTH (proteus model.worthOf); the first when no odds are known. Pure.
+ */
+export function bestPlan(scenarios = []) {
+    const worth = (s) => { const o = s?.odds; return o && [o.win, o.lose, o.fill, s.rr].every(Number.isFinite) ? (o.win * s.rr - o.lose) * o.fill : null }
+    let best = scenarios[0] ?? null, w = worth(best)
+    for (const s of scenarios.slice(1)) { const x = worth(s); if (x != null && (w == null || x > w)) { best = s; w = x } }
+    return best
+}
+
+/**
  * THE BOTTOM LINE at the top of a company page (Roy, 2026-12-08): what to do now, and when that changes — from the trade
  * and its setup alone, so it never says other than they do. → `{ head, lines: [...] }`, or null without a trade. Pure.
  */
@@ -103,6 +130,19 @@ export function bottomLine(trade, setups = null) {
     const move = n == null ? '' : n === 0 ? ' (about today’s price)' : ` (${n > 0 ? 'up' : 'down'} ${Math.abs(n)}%)`
     const target = h.pt ? `about ${moneyText(h.pt)}${move} by ${dayText(h.ends_on)}` : `by ${dayText(h.ends_on)}`
     const low = h.conviction === 'low' ? ' Low confidence.' : ''
+    const s = setupFor(setups, h.ends_on)
+    const act = buy ? 'Buy' : 'Sell (bet on a fall)'
+    const side = s?.side ?? (buy ? 'long' : 'short')
+    const plan = s?.setup ? bestPlan(s.scenarios ?? []) : null
+    // A HOLD before the BUY: with his plan on the longer horizon the entry is his to time (it may well be now); without
+    // one, the wait the horizons show.
+    if (i > 0 && plan && !plan.filled) {
+        const wait = hs[i - 1]
+        lines.push(`Not for a short hold: we see no gain by ${dayText(wait.ends_on)}.`)
+        lines.push(`For the longer hold we see ${target}${odds}.${low}`)
+        lines.push(`Entry: ${planLine(plan, side)}`)
+        return { head: entryHead(plan, side, act), lines }
+    }
     if (i > 0) {
         const wait = hs[i - 1]
         lines.push(`When: after ${dayText(wait.ends_on)}.${wait.decided_by ? ` What decides it: ${lc(wait.decided_by)}.` : ''}`)
@@ -112,17 +152,14 @@ export function bottomLine(trade, setups = null) {
     lines.push(`We see ${target}${odds}.${low}`)
     // The entry is the setup's (its first plan), or said missing — never a bare "buy now" with no way in: no setup read
     // yet is a wait too (CR 2026-12-08). A plan already filled says we are in.
-    const s = setupFor(setups, h.ends_on)
-    const act = buy ? 'Buy' : 'Sell (bet on a fall)'
-    const side = s?.side ?? (buy ? 'long' : 'short')
     const filled = (s?.scenarios ?? []).find(x => x.filled)
     if (s?.setup && filled) lines.push(`We are in: ${side === 'short' ? 'sold short' : 'bought'} ${dayText(filled.filled.date)} at ${moneyText(filled.filled.price)}.`)
-    else if (s?.setup && s.scenarios?.length) lines.push(`Entry: ${planLine(s.scenarios[0], side)}`)
+    else if (s?.setup && s.scenarios?.length) lines.push(`Entry: ${planLine(plan, side)}`)
     else {
         lines.push(s ? 'Entry: the chart offers no good entry yet — we will show one when it does.' : 'Entry: no plan on it yet — we will show one when there is.')
         return { head: `${act} — but wait for an entry.`, lines }
     }
-    return { head: `${act} now.`, lines }
+    return { head: filled ? `${act} — we are in.` : entryHead(plan, side, act), lines }
 }
 
 // ─── THE HOUSE'S SETUP (backend services/proteus/view.setupsView; proteus-setup-layer.md §6 6) ───

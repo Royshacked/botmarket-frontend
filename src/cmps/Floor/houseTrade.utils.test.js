@@ -1,7 +1,7 @@
 // The house's trade in plain words (houseTrade.utils.js). Node's built-in harness.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dayText, moneyText, chanceText, horizonLine, headVerdict, scenarioLine, bottomLine, tradeTermLines, horizonChances } from './houseTrade.utils.js'
+import { dayText, moneyText, chanceText, horizonLine, headVerdict, scenarioLine, bottomLine, tradeTermLines, horizonChances, entryHead, bestPlan } from './houseTrade.utils.js'
 import { bookOrigin, bookHandoff } from './book.utils.js'
 
 test('dates, prices and chances the way a person says them', () => {
@@ -87,7 +87,7 @@ test('the bottom line: a buy now with its entry from the setup — or waiting fo
     const t = { horizons: [H('2027-06-30', 'buy', UPDOWN(0.6, 0.25), { pt: 130, implied_pct: 18, conviction: 'medium' })] }
     const plan = { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [{ entry: { kind: 'limit', price: 104 }, stop: 96, targets: [128] }] }] }
     const b = bottomLine(t, plan)
-    assert.equal(b.head, 'Buy now.')
+    assert.equal(b.head, 'Buy on a dip to $104.', 'a limit is a dip, never "now"')
     assert.deepEqual(b.lines, ['We see about $130 (up 18%) by Jun 30, 2027; 60% chance it rises, 25% it falls.', 'Entry: Buy at about $104 or lower; stop at $96; take profit at $128.'])
     const none = bottomLine(t, { horizons: [{ ends_on: '2027-06-30', setup: null, why: 'too extended' }] })
     assert.equal(none.head, 'Buy — but wait for an entry.')
@@ -109,4 +109,26 @@ test('the bottom line (CR 2026-12-08): no setup read is a wait too; a near-zero 
     assert.match(bottomLine(sell, plan).lines[1], /^Entry: Sell short at about \$104 or higher/)
     const inIt = { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [{ entry: { kind: 'now', price: 98 }, stop: 90, targets: [120], filled: { date: '2026-12-02', price: 98.5 } }] }] }
     assert.equal(bottomLine(buyNow(), inIt).lines[1], 'We are in: bought Dec 2, 2026 at $98.5.')
+    assert.equal(bottomLine(buyNow(), inIt).head, 'Buy — we are in.')
+})
+
+test('the headline follows Proteus\'s entry (the timing step): now only at today\'s price; a dip, a close, a day, an order for an event', () => {
+    const S = (x) => ({ entry: { kind: 'limit', price: 22.74 }, stop: 20, targets: [29], ...x })
+    assert.equal(entryHead(S({ entry: { kind: 'now', price: 25 } })), 'Buy now.')
+    assert.equal(entryHead(S()), 'Buy on a dip to $22.5.')
+    assert.equal(entryHead(S({ entry: { kind: 'break', price: 31, chart: 'week' } })), 'Buy on a weekly close above $31.')
+    assert.equal(entryHead(S({ entry: { kind: 'limit', price: 104 } }), 'short', 'Sell (bet on a fall)'), 'Sell (bet on a fall) on a rise to $104.')
+    assert.equal(entryHead(S({ when: { kind: 'date', on: '2027-01-20' }, before: { on: '2027-02-10', what: 'the results' } })), 'Buy from Jan 20, 2027, on a dip to $22.5, before the results on Feb 10, 2027.')
+    // A HOLD before the BUY with his plan: his entry decides, the short hold said as no gain.
+    const t = { horizons: [H('2027-02-04', 'hold', UPDOWN(0.4, 0.4)), H('2028-02-05', 'buy', UPDOWN(0.6, 0.25), { pt: 130, implied_pct: 18 })] }
+    const b = bottomLine(t, { horizons: [{ ends_on: '2028-02-05', setup: true, side: 'long', scenarios: [S({ entry: { kind: 'now', price: 110 } })] }] })
+    assert.equal(b.head, 'Buy now.')
+    assert.equal(b.lines[0], 'Not for a short hold: we see no gain by Feb 4, 2027.')
+    assert.equal(bottomLine(t).head, 'Don’t buy now — wait.', 'no plan: the wait the horizons show')
+    // The plan worth most leads: B's (0.6 × 3 − 0.3) × 0.9 = 1.35 beats A's (0.5 × 4 − 0.4) × 0.3 = 0.48.
+    const A = S({ rr: 4, odds: { win: 0.5, lose: 0.4, fill: 0.3 } }), B = S({ entry: { kind: 'break', price: 31 }, rr: 3, odds: { win: 0.6, lose: 0.3, fill: 0.9 } })
+    assert.equal(bestPlan([A, B]), B)
+    assert.equal(bestPlan([S(), B]), B, 'a plan with no odds loses to one with')
+    const one = { horizons: [H('2027-06-30', 'buy', UPDOWN(0.6, 0.25), { pt: 130, implied_pct: 18 })] }
+    assert.equal(bottomLine(one, { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [A, B] }] }).head, 'Buy on a close above $31.')
 })
