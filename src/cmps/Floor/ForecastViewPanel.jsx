@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { DetailPanel } from '../DetailPanel/DetailPanel.jsx'
-import { useDetailPanel, closePanel } from '../DetailPanel/detailPanel.store.js'
+import { useDetailPanel } from '../DetailPanel/detailPanel.store.js'
 import { forecastService } from '../../services/forecast/forecast.service.remote.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
-import { bookTiming, coveredRows, pageRow, bookHandoff, BOOK_LABEL } from './book.utils.js'
-import { headVerdict, tradeTermLines } from './houseTrade.utils.js'
-import { WINDOWS, pct, pathMeta, heatClass, callBadge, callText, bySector, FLAG_WORDS, focusView, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD, termLines } from './forecastView.utils.js'
+import { coveredRows } from './book.utils.js'
+import { tradeTermLines } from './houseTrade.utils.js'
+import { pct, pathMeta, heatClass, callText, FLAG_WORDS, focusView, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD, termLines } from './forecastView.utils.js'
 import { CompanyTable } from './CompanyTable.jsx'
-import { tableRow, companiesTable } from './companyTable.utils.js'
-import { heatmapPhoto } from './heatmapPhotos.js'
+import { tableRow } from './companyTable.utils.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
-import { HouseTrade, HouseTradeMeta, HouseSetups, BottomLine } from './HouseTrade.jsx'
+import { HouseTrade, HouseTradeMeta, BottomLine } from './HouseTrade.jsx'
 import { OddsChart } from './OddsChart.jsx'
+import { NetworkMap, TheList, EntityPage, HouseSetupCards, MonthPicker } from './NetworkView.jsx'
+import { DEFAULT_MONTH } from './networkView.utils.js'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -35,14 +36,19 @@ const TOP = { level: 'view' }
  * Cooling down, 2026-12-08), the map first. */
 export const TABS = Object.freeze([
     { key: 'map', label: 'Heat map' }, { key: 'view', label: 'The view' }, { key: 'heating', label: 'Heating up' }, { key: 'cooling', label: 'Cooling down' },
-    { key: 'swing', label: 'Swing' }, { key: 'long_term', label: 'Long term' }, { key: 'covered', label: 'Covered' },
+    // One list (Roy, 2026-12-13 — network-ui.md 1): Swing and Long term were near / far, gone with the dated timeline.
+    { key: 'list', label: 'The list' }, { key: 'covered', label: 'Covered' },
 ])
 
-export function ForecastViewPanel({ focus = null, onBuild = null }) {
+// `onBuild` (the old hand-off of a book name to Mentor's chat) is unused since Build trade sits on each setup (network-ui.md 7);
+// the prop stays until the Floor stops passing it (Mentor's chat retires in its own session).
+export function ForecastViewPanel({ focus = null }) {
     const { isOpen } = useDetailPanel(FORECAST_PANEL_ID)
     const isAdmin = Boolean(useAuth()?.isAdmin)
     const [view, setView] = useState(TOP)
-    const [win, setWin] = useState('near')
+    // The month the map is read at (network-ui.md: one dated timeline, no near / far).
+    const [month, setMonth] = useState(DEFAULT_MONTH)
+    const [entityName, setEntityName] = useState(null)
     const [tab, setTab] = useState('map')
     const [data, setData] = useState({ status: 'idle', data: null })
     const [lists, setLists] = useState({ status: 'idle', data: null })
@@ -85,17 +91,30 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
         return () => { live = false }
     }, [isOpen, retry])
 
-    // The lists are their own, slower read (the house's book): the view never waits on them.
+    // THE ONE LIST (network-ui.md 1): its own read, the view never waits on it.
     useEffect(() => {
         if (!isOpen) return
         let live = true
         setLists(l => ({ status: 'loading', data: l.data }))
-        forecastService.getLists().then(
+        forecastService.getList().then(
             d => { if (live) setLists({ status: 'ok', data: d }) },
             () => { if (live) setLists(l => ({ status: 'error', data: l.data })) },
         )
         return () => { live = false }
     }, [isOpen, retry])
+
+    // THE MAP on the new network, read at the month picked.
+    const [net, setNet] = useState({ status: 'idle', data: null })
+    useEffect(() => {
+        if (!isOpen) return
+        let live = true
+        setNet(n => ({ status: 'loading', data: n.data }))
+        forecastService.getNetwork(month).then(
+            d => { if (live) setNet({ status: 'ok', data: d }) },
+            () => { if (live) setNet(n => ({ status: 'error', data: n.data })) },
+        )
+        return () => { live = false }
+    }, [isOpen, month, retry])
 
     // HEATING UP · COOLING DOWN (backend heating-cooling.md §5): a small read, on every open like the lists.
     const [heat, setHeat] = useState({ status: 'idle', data: null })
@@ -132,22 +151,21 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
         return () => { live = false; if (!done) bookAsked.current = false }
     }, [isOpen, wantsBook, retry])
 
-    // A hand-off opens a desk IN the chat column — the one this panel covers — so it closes the panel first.
-    const handOff = (fn) => fn && ((...args) => { closePanel(); fn(...args) })
 
     // Industries and companies already read while the panel is open — back and forth must not read them again (the drive
     // of 2026-11-28: back to an industry showed "Industry" while it was read again).
     const seen = useRef(new Map())
     useEffect(() => { if (!isOpen) seen.current.clear() }, [isOpen])
     useEffect(() => { seen.current.clear() }, [retry])
-    const key = view.level === 'industry' ? `i:${view.code}` : view.level === 'company' ? `c:${view.symbol}` : null
+    // The company's read (an industry's page reads itself — EntityPage).
+    const key = view.level === 'company' ? `c:${view.symbol}` : null
     useEffect(() => {
         if (!isOpen || !key) return
         const kept = seen.current.get(key)
         if (kept) { setDetail({ key, status: 'ok', data: kept }); return }
         let live = true
         setDetail({ key, status: 'loading', data: null })
-        const read = key.startsWith('i:') ? forecastService.getIndustry(key.slice(2)) : forecastService.getCompany(key.slice(2))
+        const read = forecastService.getCompany(key.slice(2))
         read.then(
             d => { if (!live) return; seen.current.set(key, d); setDetail({ key, status: 'ok', data: d }) },
             () => { if (live) setDetail({ key, status: 'error', data: null }) },
@@ -157,19 +175,12 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
 
     // Each step starts at its top (the panel body is one scroller across the levels).
     const bodyRef = useRef(null)
-    useEffect(() => { bodyRef.current?.closest('.detail-panel__body')?.scrollTo?.(0, 0) }, [key])
+    useEffect(() => { bodyRef.current?.closest('.detail-panel__body')?.scrollTo?.(0, 0) }, [key, view.code])
 
     const d = data.data
     const here = detail.key === key ? detail : { key, status: 'loading', data: null }
     const back = (label, to) => <button type="button" className="cal-nav__btn" onClick={() => setView(to)}>‹ {label}</button>
-    const windows = (
-        <div className="cal-nav" role="group" aria-label="Window">
-            {WINDOWS.map(w => (
-                <button key={w.key} type="button" className={`cal-nav__btn${win === w.key ? ' cal-nav__btn--on' : ''}`} aria-pressed={win === w.key}
-                    onClick={() => setWin(w.key)} title={`The network's ${w.long} window`}>{w.label}</button>
-            ))}
-        </div>
-    )
+    const windows = <MonthPicker month={month} onChange={setMonth} />
     const writeNote = async () => {
         setWriting(true)
         try { await forecastService.writeNote(); setRetry(n => n + 1) } catch { /* the note stays as it was */ } finally { setWriting(false) }
@@ -187,22 +198,17 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
                 {view.from ? back(view.from.name ?? 'Industry', { level: 'industry', code: view.from.code }) : back('Analysis', TOP)}
             </div>
         )
-        // Its place on the lists is the lists' read (the client has it).
-        const onList = ['swing', 'long_term'].map(b => ({ book: b, row: (lists.data?.[b] ?? []).find(r => r.symbol === view.symbol) })).find(x => x.row) ?? null
-        // Build a setup: a name in the house's book goes to Mentor as the list it sits in (bookHandoff) — with the house's
-        // trade, the row of the horizon the header shows (pageRow), not the first list's.
-        const mine = coveredRows(book.data).filter(r => r.symbol === view.symbol)
-        const inBook = pageRow(mine, hasTrade ? headVerdict(here.data.trade) : null) ?? (onList ? { ...onList.row, book: onList.book } : null)
-        const build = onBuild && inBook ? handOff(() => onBuild(bookHandoff(inBook, inBook.book))) : null
-        body = <CompanyStory story={here} list={onList ? { book: onList.book, ...onList.row } : null} onRetry={() => setRetry(n => n + 1)}
-            onBuild={build} buildLabel={inBook ? `Build a ${BOOK_LABEL[inBook.book].toLowerCase()} setup` : null} />
+        // Build trade is on each setup now (network-ui.md 7) — the old Swing / Long term lists and their one Build went.
+        body = <CompanyStory story={here} symbol={view.symbol} onRetry={() => setRetry(n => n + 1)} />
     } else if (view.level === 'industry') {
         // The name while it loads: the tile it was opened from (the view's read has it), or the company's way back.
-        const known = [...(d?.industries ?? []), ...(d?.themes ?? []), ...(d?.sector_rows ?? []).map(r => ({ ...r, name: `${r.name} as a whole` }))].find(r => r.code === view.code)?.name ?? null
-        title = here.data?.row?.name ?? known ?? 'Industry'
+        const nv = net.data
+        const known = [...(nv?.industries ?? []), ...(nv?.themes ?? []), ...(nv?.sectors ?? [])].find(r => r.code === view.code)?.name ?? null
+        title = known ?? entityName ?? 'Industry'
         actions = <div className="cal-nav">{back('Analysis', TOP)}</div>
-        body = <IndustryStory story={here} book={book} onRetry={() => setRetry(n => n + 1)}
-            onPick={sym => setView({ level: 'company', symbol: sym, from: { code: view.code, name: here.data?.row?.name ?? null } })} />
+        body = <EntityPage code={view.code} month={month} retry={retry} book={book} onRetry={() => setRetry(n => n + 1)} onName={setEntityName}
+            onEntity={code => setView({ level: 'industry', code })}
+            onCompany={sym => setView({ level: 'company', symbol: sym, from: { code: view.code, name: known ?? entityName } })} />
     } else {
         title = 'Analysis'
         meta = d?.run ? <span>as of {d.run.as_of}</span> : null
@@ -228,13 +234,12 @@ export function ForecastViewPanel({ focus = null, onBuild = null }) {
                 </div>
                 {tab === 'heating' || tab === 'cooling'
                     ? <HeatList heat={heat} dir={tab} onRetry={retryAll} onCompany={toCompany} onGroup={code => setView({ level: 'industry', code })} />
-                    : tab === 'swing' || tab === 'long_term'
-                    ? <BookList lists={lists} book={tab} onRetry={retryAll} onPick={toCompany} />
+                    : tab === 'list' ? <TheList list={lists} onRetry={retryAll} onPick={toCompany} />
+                    : tab === 'map' ? <NetworkMap net={net} onRetry={retryAll} onPick={code => setView({ level: 'industry', code })} />
                     : tab === 'covered' ? <CoveredList book={book} onRetry={retryAll} onPick={toCompany} />
                     : (
                         <Loading data={data} onRetry={retryAll}>
-                            {tab === 'map' ? <HeatMap d={d} win={win} onPick={code => setView({ level: 'industry', code })} />
-                                : <TheView d={d} onIndustry={code => setView({ level: 'industry', code })} onCompany={toCompany} />}
+                            <TheView d={d} onIndustry={code => setView({ level: 'industry', code })} onCompany={toCompany} />
                         </Loading>
                     )}
             </>
@@ -266,30 +271,6 @@ function Loading({ data, onRetry, children }) {
 }
 Loading.propTypes = { data: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, children: PropTypes.node }
 
-/** A. The heat map — industries by sector and the themes, nothing to read but the tiles. */
-function HeatMap({ d, win, onPick }) {
-    return (
-        <div className="fv-view">
-            {d.themes?.length > 0 && (
-                <div className="fm-sector fm-sector--themes" aria-label="Themes">
-                    <h3 className="fm-sector__head">Themes</h3>
-                    <div className="fm-grid">{d.themes.map(t => <Tile key={t.code} row={t} win={win} onPick={onPick} />)}</div>
-                </div>
-            )}
-            {bySector(d.industries, d.sectors, win, d.sector_rows).map(s => (
-                <div key={s.code} className="fm-sector" aria-label={s.name}>
-                    <h3 className="fm-sector__head">{s.name}</h3>
-                    <div className="fm-grid">
-                        {/* The sector AS A WHOLE (its ETF), first: what moves the whole sector, apart from its industries. */}
-                        {s.row && <Tile key={s.row.code} row={{ ...s.row, name: `${s.name} as a whole` }} win={win} onPick={onPick} whole />}
-                        {s.tiles.map(t => <Tile key={t.code} row={t} win={win} onPick={onPick} />)}
-                    </div>
-                </div>
-            ))}
-        </div>
-    )
-}
-HeatMap.propTypes = { d: PropTypes.object.isRequired, win: PropTypes.string.isRequired, onPick: PropTypes.func.isRequired }
 
 /** A company named in the note: its symbol opens its story, the line says what lies ahead for it. */
 function NoteName({ n, onCompany }) {
@@ -469,19 +450,6 @@ function HeatList({ heat, dir, onRetry, onCompany, onGroup }) {
 HeatList.propTypes = { heat: PropTypes.object.isRequired, dir: PropTypes.oneOf(['heating', 'cooling']).isRequired, onRetry: PropTypes.func.isRequired,
     onCompany: PropTypes.func.isRequired, onGroup: PropTypes.func.isRequired }
 
-/** C / D. A list — the names, the network's odds, the upside to the analyst's target, the timing. */
-function BookList({ lists, book, onRetry, onPick }) {
-    if (!lists.data) {
-        return lists.status === 'error'
-            ? <p className="fm-note">Couldn’t load the list. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
-            : <p className="fm-note" role="status">Loading the list…</p>
-    }
-    const rows = lists.data[book] ?? []
-    if (!rows.length) return <p className="fm-note">Nothing on this list right now.</p>
-    // The one company table (Roy, 2026-12-08): the timing read rides in the trade cell.
-    return <CompanyTable rows={rows.map(r => tableRow({ ...r, book }, { key: r.symbol }))} label={BOOK_LABEL[book]} onPick={onPick} />
-}
-BookList.propTypes = { lists: PropTypes.object.isRequired, book: PropTypes.string.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
 /**
  * One kind of "Moving this week" (Roy, 2026-12-08): its head with the count, the first FLAG_GROUP_SHOWN, "show all" for the
@@ -546,22 +514,6 @@ function IndexCard({ row, label, onOpen = null }) {
 }
 IndexCard.propTypes = { row: PropTypes.object.isRequired, label: PropTypes.string.isRequired, onOpen: PropTypes.func }
 
-function Tile({ row, win, onPick, whole = false }) {
-    const w = row[win]
-    const badge = callBadge(w)
-    // Its industry's photo under the heat colour (forecast-view.md §8e; the colour stays as it is).
-    const photo = heatmapPhoto(row.code)
-    return (
-        <button type="button" className={`fm-tile fm-tile--${heatClass(w)}${whole ? ' fm-tile--whole' : ''}${photo ? ' fm-tile--photo' : ''}`} onClick={() => onPick(row.code)} data-code={row.code}
-            style={photo ? { '--fm-photo': `url(${photo})` } : undefined}
-            title={`${row.name}\n${callText(w)}`}>
-            <span className="fm-tile__name">{row.name}</span>
-            <span className="fm-tile__foot"><span className="fm-tile__move">{w ? `${pct((w.lean ?? w).p_win)} / ${pct((w.lean ?? w).p_lose)}` : '—'}</span></span>
-            {badge && <span className={`fm-tile__badge fm-tile__badge--${badge === 'W' ? 'swing' : 'avoid'} fm-tile__badge--high`} aria-label={badge === 'W' ? 'Called to win' : 'Called to lose'}>{badge}</span>}
-        </button>
-    )
-}
-Tile.propTypes = { row: PropTypes.object.isRequired, win: PropTypes.string.isRequired, onPick: PropTypes.func.isRequired, whole: PropTypes.bool }
 
 // ─── an industry and a company: simple — the call and what it is made of, no questions (Roy, 2026-11-28) ───
 
@@ -571,26 +523,6 @@ function TermLines({ near, far }) {
 }
 TermLines.propTypes = { near: PropTypes.object, far: PropTypes.object }
 
-/** An industry, a theme or a sector as a whole (Roy, 2026-12-08): the two lines, its story, its companies' table. */
-function IndustryStory({ story, book, onRetry, onPick }) {
-    if (story.status === 'error') return <p className="fm-note">Couldn’t load the industry. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
-    const s = story.data
-    if (!s) return <p className="fm-note" role="status">Loading…</p>
-    return (
-        <div className="fm-industry">
-            <TermLines near={s.row.near} far={s.row.far} />
-            {/* As a company page (Roy, 2026-12-08): the story, the odds day by day, then what could lift / sink it. */}
-            {s.story ? <StoryText story={s.story} name={s.row.name} /> : <Section head="The story"><p className="fm-note">Its story comes with the network’s next weekly read.</p></Section>}
-            <Section head="The odds day by day"><OddsChart path={s.odds_path} /></Section>
-            {s.story && <StoryPaths story={s.story} name={s.row.name} />}
-            <Section head="Companies">
-                {!s.companies?.length ? <p className="fm-note">No companies on file here.</p>
-                    : <CompanyTable rows={companiesTable(s.companies, coveredRows(book?.data))} label="Companies" onPick={onPick} />}
-            </Section>
-        </div>
-    )
-}
-IndustryStory.propTypes = { story: PropTypes.object.isRequired, book: PropTypes.object, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
 /**
  * THE STORY as the network tells it (forecast-view.md §2b — Roy, 2026-12-03: "what can develop for the good and what can
@@ -635,17 +567,16 @@ function StoryPaths({ story, name }) {
 }
 StoryPaths.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
 
-function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel = null }) {
+function CompanyStory({ story, symbol, onRetry }) {
     const s = story.data
     // The house's trade, once the read has it (it carries `trade`, null when the house has none).
     const hasTrade = Boolean(s && Object.prototype.hasOwnProperty.call(s, 'trade'))
-    const t = list ? bookTiming(list) : null
     if (!s) {
         return story.status === 'loading'
             ? <p className="fm-note" role="status">Loading…</p>
             : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
     }
-    const setups = hasTrade && s.trade ? <HouseSetups trade={s.trade} setups={s.setups ?? null} /> : null
+    const setups = hasTrade && s.trade ? <HouseSetupCards symbol={symbol} trade={s.trade} setups={s.setups ?? null} /> : null
     // THE ORDER (Roy, 2026-12-08): the bottom line · the lines · the story · the odds chart · the trade · the setup · what
     // could lift / sink it. No questions. With the house's trade the lines are HIS odds per horizon — the one result; the
     // network's odds were what he worked from (Roy: "there should be one result"). Without one, the network's.
@@ -660,23 +591,13 @@ function CompanyStory({ story, list = null, onRetry, onBuild = null, buildLabel 
             {hasTrade && <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} /></Section>}
             {setups && <Section head="The setup">{setups}</Section>}
             {s.story && <StoryPaths story={s.story} name={s.symbol} />}
-            {list && (
-                <Section head={list.book === 'swing' ? 'On the Swing list' : 'On the Long term list'}>
-                    <p className="fv-call">{t ? t.line : 'No timing read yet.'}</p>
-                </Section>
-            )}
             {s?.measured && (s.measured.swing || s.measured.long) && (
                 <Section head="How it moves">
                     {s.measured.swing && <p className="fv-call"><b>Swing.</b> {s.measured.swing}</p>}
                     {s.measured.long && <p className="fv-call"><b>Long term.</b> {s.measured.long}</p>}
                 </Section>
             )}
-            {onBuild && (
-                <div className="fv-actions">
-                    <button type="button" className="floor-queued__btn" onClick={onBuild} title="Build the trade with the trader, in the chat">{buildLabel ?? 'Build a setup'}</button>
-                </div>
-            )}
         </div>
     )
 }
-CompanyStory.propTypes = { story: PropTypes.object.isRequired, list: PropTypes.object, onRetry: PropTypes.func.isRequired, onBuild: PropTypes.func, buildLabel: PropTypes.string }
+CompanyStory.propTypes = { story: PropTypes.object.isRequired, symbol: PropTypes.string.isRequired, onRetry: PropTypes.func.isRequired }

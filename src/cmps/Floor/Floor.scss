@@ -1945,3 +1945,35 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
     .co-table__name { display: none; }
     .co-table__trade { white-space: normal; }
 }
+
+// THE FORECAST VIEW ON THE NEW NETWORK (NetworkView.jsx — network-ui.md, Roy 2026-12-13).
+// The one list: each row's horizon as a diagonal that fills with colour by its length (a share of two years).
+.fm-co.fv-list-one__row { grid-template-columns: 116px auto 34px auto minmax(0, 1fr) auto; align-items: center; }
+.fv-diag {
+    position: relative; display: inline-block; width: 28px; height: 28px; border-radius: 4px;
+    background: var(--surface-2, rgba(127, 127, 127, .12)); overflow: hidden;
+    // The diagonal from the bottom-left corner, coloured up to its share.
+    &::before {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(45deg, var(--accent, var(--color-teal)) 0 var(--fv-diag, 0%), transparent var(--fv-diag, 0%));
+        clip-path: polygon(0 100%, 100% 0, 100% 100%);
+    }
+    &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(45deg, transparent calc(50% - .5px), var(--text-dim) 50%, transparent calc(50% + .5px)); opacity: .5; }
+}
+@media (max-width: 560px) {
+    .fm-co.fv-list-one__row { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .fm-co.fv-list-one__row .fm-co__cov { grid-column: 1 / -1; }
+}
+// An entity's timeline, month by month, each in its heat colour.
+.fv-timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.fv-timeline__month { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 6px; font-size: 12px; }
+.fv-timeline__by { font-weight: 600; }
+.fv-timeline__odds { font-family: var(--font-mono); font-size: 11px; }
+// The company page's setups apart, each with its odds and Build trade (network-ui.md 7, 12), and the form under it.
+.fv-setup-card { border: 1px solid var(--border, rgba(127, 127, 127, .25)); border-radius: 8px; padding: 10px 12px; }
+.fv-setup__odds { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.fv-build { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.fv-build__row { display: flex; gap: 10px; flex-wrap: wrap; }
+.fv-build__field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-dim);
+    select, input { min-width: 140px; }
+}

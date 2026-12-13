@@ -6,7 +6,26 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/forecast'
 
-export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getToday, markTodaySeen, getHeat }
+export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getToday, markTodaySeen, getHeat, getNetwork, getEntity, getList }
+
+// ── THE NEW NETWORK (backend services/network/view.js — network-ui.md, 2026-12-13) ──
+
+/** The heat map's rows, coloured at `month` (1–24) → `{ week, month, months, sectors, industries, themes }`; each row
+ *  `{ code, name, kind, sector, heat: { by, heat, p_win, p_lose, call }, readings: [...] }`. */
+async function getNetwork(month = 12) {
+    return httpService.get(`${BASE}/network`, { month })
+}
+
+/** One entity's page → `{ code, name, kind, week, parents, now, timeline, decided, movers, companies }`. */
+async function getEntity(code, month = 12) {
+    return httpService.get(`${BASE}/network/${encodeURIComponent(code)}`, { month })
+}
+
+/** THE ONE LIST: the house's live trades on its gated verdicts, a row a horizon (`fill`: the horizon's length over two years). */
+async function getList() {
+    const data = await httpService.get(`${BASE}/list`)
+    return data?.rows ?? []
+}
 
 /** The whole view → `{ run, note, flags, market, industries, sectors, themes, questions }`. */
 async function getForecast() {

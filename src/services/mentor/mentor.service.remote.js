@@ -26,6 +26,31 @@ export const mentorService = {
     disarmRestingEntry,
     actOnSetup,
     deleteSetup,
+    previewFromHouse,
+    confirmFromHouse,
+    answerHouseChange,
+}
+
+// ── A SETUP FROM THE HOUSE'S PLAN (backend setup.fromHouse.js — network-ui.md 7, 8, 9) ──
+
+/** The house's plan (`plan`: a horizon's key, or 'combined') sized to `sizing` `{ unit, value }` → `{ setups, group,
+ *  readiness, problems }`. Reads only. */
+function previewFromHouse({ symbol, plan, sizing = null, accounts = [] }) {
+    return httpService.post('api/setups/from-house', { symbol, plan, sizing, accounts })
+}
+
+/** Saves it (the combined plan's parts together) → what Generate answers. */
+async function confirmFromHouse({ symbol, plan, sizing, accounts, mainAccountId = null }) {
+    const out = await httpService.post('api/setups/from-house/confirm', { symbol, plan, sizing, accounts, mainAccountId })
+    window.dispatchEvent(new Event(SETUPS_CHANGED))
+    return out
+}
+
+/** The answer to the card when the house's plan behind a setup changed or was retired: `confirm` | `dismiss`. */
+async function answerHouseChange(id, action, { accounts = [], mainAccountId = null } = {}) {
+    const out = await httpService.post(`api/setups/${id}/house`, { action, accounts, mainAccountId })
+    window.dispatchEvent(new Event(SETUPS_CHANGED))
+    return out
 }
 
 /**

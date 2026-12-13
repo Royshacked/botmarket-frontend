@@ -13,7 +13,7 @@ vi.mock('../../context/AuthContext.jsx', async (orig) => {
     return authModule(await orig())
 })
 vi.mock('../../services/forecast/forecast.service.remote.js', () => ({
-    forecastService: { getForecast: vi.fn(), getLists: vi.fn(), getIndustry: vi.fn(), getCompany: vi.fn(), writeNote: vi.fn(), getBook: vi.fn(), getHeat: vi.fn() },
+    forecastService: { getForecast: vi.fn(), getLists: vi.fn(), getIndustry: vi.fn(), getCompany: vi.fn(), writeNote: vi.fn(), getBook: vi.fn(), getHeat: vi.fn(), getNetwork: vi.fn(), getEntity: vi.fn(), getList: vi.fn() },
 }))
 
 const w = (p_win, p_lose, call = null) => ({ p_win, p_lose, call, heat: p_win - p_lose, settled: 0 })
@@ -53,6 +53,24 @@ const HEAT = { date: '2026-12-08', groups_as_of: '2026-12-07', none_why: null,
         { dir: 'heating', rank: 1, kind: 'company', key: 'HVT', symbol: 'HVT', name: 'Haverty', horizon: 'h1', what: 'trade', verdict: 'sell', ends_on: '2027-02-28', pt: 17.5, price: 21.04, line: 'The case to sell is getting stronger: demand is weak.', move: { then: 0.3, now: 0.8, since: '2026-12-07', setup: null } },
     ],
     cooling: [] }
+// THE NEW NETWORK (network-ui.md, 2026-12-13): the map on the dated timeline, the one list, an entity's page.
+const h = (p_win, p_lose, call = null) => ({ by: '2027-12-12', heat: p_win - p_lose, p_win, p_lose, call })
+const NET = { week: '2026-12-12', month: 12, months: [1, 3, 6, 12, 24],
+    sectors: [{ code: 'S_40', name: 'Financials', kind: 'sector', heat: h(0.5, 0.2) }, { code: 'S_60', name: 'Real Estate', kind: 'sector', heat: h(0.1, 0.6) }],
+    industries: [
+        { code: '40101010', name: 'Diversified Banks', kind: 'industry', sector: 'S_40', heat: h(0.7, 0.1, { side: 'up', size: 'small' }) },
+        { code: '60101010', name: 'Mortgage REITs', kind: 'industry', sector: 'S_60', heat: h(0.05, 0.9, { side: 'down', size: 'medium' }) },
+    ],
+    themes: [{ code: 'T_q', name: 'Quantum', kind: 'theme', heat: h(0.4, 0.1) }] }
+const ENTITY = { code: '40101010', name: 'Diversified Banks', kind: 'industry', week: '2026-12-12', parents: [{ code: 'S_40', name: 'Financials' }],
+    now: [{ text: 'Loan growth picked up in November.', as_of: '2026-12-10' }],
+    timeline: [{ by: '2027-01-11', p_win: 0.3, p_lose: 0.1, call: null }, { by: '2027-02-10', p_win: 0.7, p_lose: 0.1, call: { side: 'up', size: 'small' } }],
+    decided: [{ text: 'Does the Fed cut in January?', date: '2027-01-28', dated: 'set', answers: [{ label: 'Cuts', p: 0.6, moves: 'up', size: 'small' }, { label: 'Holds', p: 0.4, moves: 'none', size: 'none' }] },
+        { text: 'Does the merger close?', date: '2027-06-30', dated: 'assessed', answers: [] }],
+    movers: [{ text: 'Does the Fed cut in January?', helps: true, from: null }, { text: 'Recession by mid-2027?', helps: false, from: 'Financials' }],
+    companies: [{ symbol: 'JPM', name: 'JPMorgan', traded: true, heat: h(0.72, 0.1) }, { symbol: 'BAC', name: 'Bank of America', traded: false, heat: null }] }
+const LIST = [{ symbol: 'JPM', verdict: 'buy', ends_on: '2027-03-31', months: 3.6, fill: 0.15, pt: 260, implied_pct: 18, odds: 0.65, made_at: '2026-12-09' },
+    { symbol: 'GEV', verdict: 'buy', ends_on: '2028-12-31', months: 24.6, fill: 1, pt: 900, implied_pct: 32, odds: 0.7, made_at: '2026-12-09' }]
 const flush = () => act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve() })
 const panel = () => screen.getByRole('dialog')
 const title = () => panel().querySelector('.detail-panel__title').textContent
@@ -66,6 +84,9 @@ beforeEach(() => {
     forecastService.writeNote.mockResolvedValue({ ok: true })
     forecastService.getBook.mockResolvedValue(BOOK)
     forecastService.getHeat.mockResolvedValue(HEAT)
+    forecastService.getNetwork.mockResolvedValue(NET)
+    forecastService.getEntity.mockResolvedValue(ENTITY)
+    forecastService.getList.mockResolvedValue(LIST)
 })
 afterEach(() => { cleanup(); closePanel(); vi.clearAllMocks() })
 
@@ -77,55 +98,37 @@ async function open(props = {}) {
 }
 
 describe('ForecastViewPanel — the four tabs', () => {
-    it('renders nothing until its panel opens, then reads the view and the lists; opens on the Heat map', async () => {
+    it('renders nothing until its panel opens, then reads the view, the list and the map; opens on the Heat map', async () => {
         render(<ForecastViewPanel />)
         expect(screen.queryByRole('dialog')).toBeNull()
         expect(forecastService.getForecast).not.toHaveBeenCalled()
         act(() => openPanel(FORECAST_PANEL_ID))
         await flush()
         expect(title()).toBe('Analysis')
-        expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', 'Heating up', 'Cooling down', 'Swing', 'Long term', 'Covered'])
+        // One list (network-ui.md 1): Swing and Long term were near / far, gone with the dated timeline.
+        expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', 'Heating up', 'Cooling down', 'The list', 'Covered'])
         expect(within(panel()).getByRole('tab', { name: 'Heat map' }).getAttribute('aria-selected')).toBe('true')
         expect(forecastService.getForecast).toHaveBeenCalledTimes(1)
-        expect(forecastService.getLists).toHaveBeenCalledTimes(1)
+        expect(forecastService.getList).toHaveBeenCalledTimes(1)
+        expect(forecastService.getNetwork).toHaveBeenCalledWith(12)
     })
 
-    it('Heat map: sectors by name, a call\'s letter, the colour of the lean, Far switches the window — no prose', async () => {
+    it('Heat map on the new network: sectors by name, the sector as a whole first, a call\'s letter, the colour; a month re-reads it', async () => {
         await open()
-        const banks = panel().querySelector('[data-code="40101010"]')
-        expect(within(panel()).getByText('Financials')).toBeTruthy()
-        expect(banks.className).toMatch(/fm-tile--up-3/)
-        expect(within(banks).getByText('W')).toBeTruthy()
-        expect(panel().querySelector('[data-code="60101010"]').className).toMatch(/fm-tile--down-4/)
-        // THE PHOTOS (Roy, 2026-12-03): a tile whose code has one carries it under its heat colour; one without stays plain.
-        const reits = panel().querySelector('[data-code="60101010"]')
-        expect(reits.className).toMatch(/fm-tile--photo/)
-        expect(reits.style.getPropertyValue('--fm-photo')).toBe('url(/heatmap/60101010.webp)')
-        expect(panel().querySelector('[data-code="40101010"]').className).not.toMatch(/fm-tile--photo/)
-        expect(within(panel().querySelector('[data-code="T_q"]')).queryByText('W')).toBeNull()
-        fireEvent.click(within(panel()).getByRole('button', { name: 'Far' }))
-        expect(within(panel().querySelector('[data-code="T_q"]')).getByText('W')).toBeTruthy()
-        expect(panel().querySelector('[data-code="60101010"]').className).toMatch(/fm-tile--none/)
-        expect(within(panel()).queryByText('The events lean down.')).toBeNull()
-        expect(within(panel()).queryByText('How to read it')).toBeNull()
-    })
-
-    it('Heat map: a sector scored as a whole leads its sector, marked; it opens like any tile; a crisis flag reads in words', async () => {
-        forecastService.getForecast.mockResolvedValue({ ...VIEW, sector_rows: [{ code: 'S_40', gics: '40', name: 'Financials', near: w(0.1, 0.65, 'lose'), far: null }],
-            flags: [{ kind: 'crisis', code: 'M_SPY', name: 'S&P 500', line: 'A 30% chance of a large fall.' }] })
-        await open()
-        const fin = within(panel()).getByLabelText('Financials')
-        const tiles = fin.querySelectorAll('.fm-tile')
-        expect(tiles[0].getAttribute('data-code')).toBe('S_40')
-        expect(tiles[0].className).toMatch(/fm-tile--whole/)
-        expect(within(tiles[0]).getByText('Financials as a whole')).toBeTruthy()
-        expect(within(tiles[0]).getByText('L')).toBeTruthy()
-        fireEvent.click(tiles[0])
+        const p = panel()
+        expect([...p.querySelectorAll('.fm-sector__head')].map(x => x.textContent)).toEqual(['Themes', 'Financials', 'Real Estate'])
+        const fin = within(p).getByRole('generic', { name: 'Financials' })
+        expect([...fin.querySelectorAll('.fm-tile')].map(t => t.getAttribute('data-code'))).toEqual(['S_40', '40101010'])
+        expect(fin.querySelector('[data-code="S_40"]').className).toMatch(/fm-tile--whole/)
+        const banks = p.querySelector('[data-code="40101010"]')
+        expect(within(banks).getByText('70% / 10%')).toBeTruthy()
+        expect(within(banks).getByLabelText('Called to win')).toBeTruthy()
+        expect(banks.className).toMatch(/fm-tile--up/)
+        expect(within(p.querySelector('[data-code="60101010"]')).getByLabelText('Called to lose')).toBeTruthy()
+        expect(within(p).queryByRole('button', { name: 'Far' })).toBeNull()
+        fireEvent.click(within(p).getByRole('button', { name: '6 months' }))
         await flush()
-        expect(forecastService.getIndustry).toHaveBeenCalledWith('S_40')
-        fireEvent.click(within(panel()).getByRole('button', { name: '‹ Analysis' }))
-        tab('The view')
-        expect(within(panel()).getByText('Crisis possible')).toBeTruthy()
+        expect(forecastService.getNetwork).toHaveBeenLastCalledWith(6)
     })
 
     it('The view: what is on the table, what is moving, the market, how to read it — no questions, no window switch', async () => {
@@ -182,19 +185,7 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(within(sectors.querySelector('[data-code="S_60"]')).getByText('Crisis possible · 6–24 months')).toBeTruthy()
         fireEvent.click(sectors.querySelector('[data-code="S_60"]'))
         await flush()
-        expect(forecastService.getIndustry).toHaveBeenCalledWith('S_60')
-    })
-
-    it('The view: a sector card shows the numbers and colour its heat-map tile shows (the lean of the open questions), never the all-paths odds', async () => {
-        const near = { p_win: 0.38, p_lose: 0, call: null, heat: -0.4, settled: 0.38, lean: { p_win: 0, p_lose: 0.4 } }
-        forecastService.getForecast.mockResolvedValue({ ...VIEW, sector_rows: [{ code: 'S_10', gics: '10', name: 'Energy', symbol: 'XLE', near, far: null, tail: { near: null, far: null }, flags: [] }] })
-        await open()
-        tab('The view')
-        const card = panel().querySelector('.fv-index[data-code="S_10"]')
-        expect(card.textContent).toMatch(/Next 6 months: up 0% · down 40%/)
-        tab('Heat map')
-        const tile = panel().querySelector('.fm-tile[data-code="S_10"]')
-        expect(card.className.split(' ').find(c => c.startsWith('fm-tile--'))).toBe(tile.className.split(' ').find(c => /^fm-tile--(up|down|none)/.test(c)))
+        expect(forecastService.getEntity).toHaveBeenCalledWith('S_60', 12)
     })
 
     it('The view as storylines: the headline, each thread (story, how it could go, watch), its names open the company, its tags the industry; companies in focus', async () => {
@@ -220,12 +211,11 @@ describe('ForecastViewPanel — the four tabs', () => {
         tab('The view')
         fireEvent.click(within(panel()).getByRole('button', { name: 'Diversified Banks' }))
         await flush()
-        expect(forecastService.getIndustry).toHaveBeenCalledWith('40101010')
+        expect(forecastService.getEntity).toHaveBeenCalledWith('40101010', 12)
     })
 
-    it('Covered: every live coverage of both books, its rating and upside; a row opens the company, whose Build hands the book to Mentor', async () => {
-        const onBuild = vi.fn()
-        await open({ onBuild })
+    it('Covered: every live coverage of both books, its rating and upside; a row opens the company', async () => {
+        await open()
         expect(forecastService.getBook).not.toHaveBeenCalled()
         tab('Covered')
         await flush()
@@ -242,10 +232,6 @@ describe('ForecastViewPanel — the four tabs', () => {
         await flush()
         expect(forecastService.getCompany).toHaveBeenCalledWith('GEV')
         expect(title()).toBe('GEV')
-        fireEvent.click(within(panel()).getByRole('button', { name: 'Build a long term setup' }))
-        expect(onBuild).toHaveBeenCalledTimes(1)
-        expect(onBuild.mock.calls[0][0]).toMatchObject({ ticker: 'GEV', direction: 'long', book: { column: 'long_term' } })
-        expect(screen.queryByRole('dialog')).toBeNull()   // the hand-off closed the panel for the chat
     })
 
     it("The view: Asked by users — an event's likeliest answers and date, a company that opens its page", async () => {
@@ -264,25 +250,29 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(forecastService.getCompany).toHaveBeenCalledWith('RKLB')
     })
 
-    it('Swing and Long term: the names with the upside and the timing; an empty list says so', async () => {
+    it('The list (network-ui.md 1, 6): a row a horizon, its verdict, its horizon as a diagonal, target and odds; an empty list says so', async () => {
         await open()
-        tab('Swing')
-        const t = within(panel()).getByRole('table', { name: 'Swing' })
-        expect(within(t).getByText('JPMorgan')).toBeTruthy()
-        expect(within(t).getByText('Buy to Mar 31, 2027')).toBeTruthy()
-        expect(within(t).getByText('65% odds')).toBeTruthy()
-        expect(within(t).getByText('+18%')).toBeTruthy()
-        expect(within(t).getByText('Now')).toBeTruthy()
-        tab('Long term')
-        expect(within(panel()).getByText('Nothing on this list right now.')).toBeTruthy()
+        tab('The list')
+        const l = within(panel()).getByRole('list', { name: 'The list' })
+        const rows = within(l).getAllByRole('button')
+        expect(rows).toHaveLength(2)
+        expect(rows[0].textContent).toMatch(/JPM.*buy.*until Mar 31, 2027.*target \$260 \(\+18%\).*odds 65%/)
+        const diag = within(rows[0]).getByRole('img', { name: 'Horizon 3.6 months' })
+        expect(diag.style.getPropertyValue('--fv-diag')).toBe('15%')
+        expect(within(rows[1]).getByRole('img', { name: 'Horizon 2.1 years' }).style.getPropertyValue('--fv-diag')).toBe('100%')
+        cleanup(); closePanel()
+        forecastService.getList.mockResolvedValueOnce([])
+        await open()
+        tab('The list')
+        expect(within(panel()).getByText('Nothing on the list right now.')).toBeTruthy()
     })
 
     it('before the first run it says so; a failed read offers a retry', async () => {
-        forecastService.getForecast.mockResolvedValueOnce({ run: null })
+        forecastService.getNetwork.mockResolvedValueOnce({ week: null })
         await open()
         expect(within(panel()).getByText('No forecast yet.')).toBeTruthy()
         cleanup(); closePanel()
-        forecastService.getForecast.mockRejectedValueOnce(new Error('down'))
+        forecastService.getNetwork.mockRejectedValueOnce(new Error('down'))
         await open()
         fireEvent.click(within(panel()).getByRole('button', { name: 'Try again' }))
         await flush()
@@ -299,61 +289,63 @@ describe('ForecastViewPanel — the four tabs', () => {
         expect(forecastService.getForecast).toHaveBeenCalledTimes(2)
     })
 
-    it('the lists are their own read: the map shows while they load, and a failed list offers a retry', async () => {
+    it('the list is its own read: the map shows while it loads, and a failed list offers a retry', async () => {
         let done
-        forecastService.getLists.mockReturnValueOnce(new Promise(r => { done = r }))
+        forecastService.getList.mockReturnValueOnce(new Promise(r => { done = r }))
         await open()
         expect(panel().querySelector('[data-code="40101010"]')).toBeTruthy()
-        tab('Swing')
+        tab('The list')
         expect(within(panel()).getByText('Loading the list…')).toBeTruthy()
-        await act(async () => { done(LISTS) })
-        expect(within(panel()).getByText('JPMorgan')).toBeTruthy()
+        await act(async () => { done(LIST) })
+        expect(within(panel()).getByText('JPM')).toBeTruthy()
         cleanup(); closePanel()
-        forecastService.getLists.mockRejectedValueOnce(new Error('slow'))
+        forecastService.getList.mockRejectedValueOnce(new Error('slow'))
         await open()
-        tab('Long term')
+        tab('The list')
         expect(within(panel()).getByText(/Couldn’t load the list/)).toBeTruthy()
     })
 })
 
 describe('ForecastViewPanel — an industry and a company', () => {
-    it('a tile opens its industry: the calls and its companies — no questions; back to the view', async () => {
+    it('a tile opens its page (network-ui.md 11): what is happening, the timeline, what is decided when — set or assessed —, what moves it, its companies; back', async () => {
         await open()
         fireEvent.click(panel().querySelector('[data-code="40101010"]'))
         await flush()
-        expect(forecastService.getIndustry).toHaveBeenCalledWith('40101010')
+        await flush()
+        expect(forecastService.getEntity).toHaveBeenCalledWith('40101010', 12)
         expect(title()).toBe('Diversified Banks')
         const p = panel()
-        // Roy, 2026-12-08: the two lines, the story, then the companies' table.
-        expect(within(p).getByText('Near term: win 70%, lose 10%')).toBeTruthy()
-        expect(within(p).getByText('Long term: win 30%, lose 30%')).toBeTruthy()
-        expect(within(p).getByText(/Its story comes with the network’s next weekly read/)).toBeTruthy()
-        await flush()
+        expect(within(p).getByText('Loan growth picked up in November.')).toBeTruthy()
+        expect(within(p).getByRole('list', { name: 'The timeline' }).children).toHaveLength(2)
+        expect(within(p).getByText(/win 70% · lose 10% — called up small/)).toBeTruthy()
+        expect(within(p).getByText('Jan 28, 2027')).toBeTruthy()
+        expect(within(p).getByText('about Jun 30, 2027')).toBeTruthy()
+        expect(within(p).getByText(/Cuts 60% \(up small\) · Holds 40%/)).toBeTruthy()
+        expect(within(p).getByText(/Against: Recession by mid-2027\?/)).toBeTruthy()
         const t = within(p).getByRole('table', { name: 'Companies' })
-        expect(within(t).getAllByRole('row')).toHaveLength(4)
-        expect(within(t).getAllByText('No trade')).toHaveLength(2)
+        expect(within(t).getAllByRole('row')).toHaveLength(3)
+        fireEvent.click(within(p).getByRole('button', { name: 'Financials' }))
+        await flush()
+        expect(forecastService.getEntity).toHaveBeenLastCalledWith('S_40', 12)
         fireEvent.click(within(p).getByRole('button', { name: '‹ Analysis' }))
         expect(title()).toBe('Analysis')
     })
 
-    it('a company opens its story — the forecast, the list\'s timing, how it moves; back to its industry at once', async () => {
+    it('a company opens its story — its odds, how it moves; back to its page at once', async () => {
         await open()
         fireEvent.click(panel().querySelector('[data-code="40101010"]'))
         await flush()
-        fireEvent.click(within(panel()).getByText('JPMorgan').closest('button'))
+        await flush()
+        fireEvent.click(within(panel()).getByText('JPMorgan'))
         await flush()
         expect(forecastService.getCompany).toHaveBeenCalledWith('JPM')
         expect(title()).toBe('JPM')
         const p = panel()
         expect(within(p).getByText('Near term: win 72%, lose 10%')).toBeTruthy()
-        expect(within(p).getByText('Long term: win 30%, lose 30%')).toBeTruthy()
-        expect(within(p).getByText('On the Swing list')).toBeTruthy()
-        expect(within(p).getByText(/^Now\. a base that held/)).toBeTruthy()
         expect(within(p).getByText('Leans up: over its averages.')).toBeTruthy()
-        expect(within(p).queryByText(/situation network|Does the Fed hike/)).toBeNull()
+        expect(within(p).queryByText(/On the Swing list/)).toBeNull()
         fireEvent.click(within(p).getByRole('button', { name: '‹ Diversified Banks' }))
         expect(title()).toBe('Diversified Banks')
-        expect(forecastService.getIndustry).toHaveBeenCalledTimes(1)
     })
 
     it("a company's STORY (Roy, 2026-12-03): the week's paragraph, what could lift it and sink it with chance, size, timing, why — and its open questions", async () => {
@@ -448,18 +440,10 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(panel()).queryByText(/has not looked/)).toBeNull()
     })
 
-    it('a tile shows the numbers its colour is made of (the open questions), not the whole score', async () => {
-        forecastService.getForecast.mockResolvedValueOnce({ ...VIEW, industries: [{ ...VIEW.industries[0], near: { ...w(0.38, 0, null), heat: -0.2, lean: { p_win: 0, p_lose: 0.2 } } }] })
-        await open()
-        const tile = panel().querySelector('[data-code="40101010"]')
-        expect(within(tile).getByText('0% / 20%')).toBeTruthy()
-        expect(tile.className).toMatch(/fm-tile--down/)
-    })
-
     it('a list row opens the company', async () => {
         await open()
-        tab('Swing')
-        fireEvent.click(within(panel()).getByText('JPMorgan').closest('button'))
+        tab('The list')
+        fireEvent.click(within(panel()).getByText('JPM').closest('button'))
         await flush()
         expect(title()).toBe('JPM')
     })
@@ -491,7 +475,7 @@ describe('ForecastViewPanel — Heating up · Cooling down', () => {
         tab('Heating up')
         fireEvent.click(within(within(panel()).getByRole('list', { name: 'Heating up' })).getAllByRole('button')[0])
         await flush()
-        expect(forecastService.getIndustry).toHaveBeenCalledWith('10101010')
+        expect(forecastService.getEntity).toHaveBeenCalledWith('10101010', 12)
     })
 
     it('not judged yet; a failed read offers a retry', async () => {
@@ -504,41 +488,5 @@ describe('ForecastViewPanel — Heating up · Cooling down', () => {
         await open()
         tab('Heating up')
         expect(within(panel()).getByText(/Couldn’t load heating up/)).toBeTruthy()
-    })
-})
-
-describe('ForecastViewPanel — the company table and a group\'s story (Roy, 2026-12-08)', () => {
-    it('an industry: its written story with lift / sink, its companies with the house\'s trade; each header sorts, again reverses', async () => {
-        const up = { node_id: 'n1', question: 'Does the Fed hike in January?', answer: 'Hikes', p: 0.4, size: 'medium', window: 'near', why: 'wider margins', watch: null, decided_by: '2027-01-31', under: null, source: 'network' }
-        forecastService.getIndustry.mockResolvedValueOnce({ ...INDUSTRY, story: { text: 'Banks lean to win.', written_on: '2026-12-07', up: [up], down: [], questions: [] },
-            odds_path: { near: [{ on: '2026-12-01', p_win: 0.5, p_lose: 0.3 }, { on: '2026-12-07', p_win: 0.6, p_lose: 0.2 }], far: [{ on: '2026-12-07', p_win: 0.3, p_lose: 0.5 }] } })
-        forecastService.getBook.mockResolvedValue({ ...BOOK, swing: [{ ...BOOK.swing[0], odds: 0.65, target_date: '2027-03-31' }],
-            long_term: [{ symbol: 'WFC', name: 'Wells Fargo', rating: 'sell', odds: 0.55, target_date: '2027-09-30', upside_pct: -12 }] })
-        await open({ focus: { code: '40101010' } })
-        await flush()
-        const p = panel()
-        expect(within(p).getByText('Banks lean to win.')).toBeTruthy()
-        expect(within(p).getByText('What could lift it')).toBeTruthy()
-        // The odds charts, as a company page's: the story · the charts · lift / sink.
-        expect(within(p).getByRole('img', { name: /^Near term: .* Dec 1 to Dec 7\. On Dec 7: win 60%, lose 20%\.$/ })).toBeTruthy()
-        expect(within(p).getByRole('img', { name: /^Long term: .*On Dec 7: win 30%, lose 50%\.$/ })).toBeTruthy()
-        const text = p.textContent
-        expect(text.indexOf('Banks lean to win.')).toBeLessThan(text.indexOf('The odds day by day'))
-        expect(text.indexOf('The odds day by day')).toBeLessThan(text.indexOf('What could lift it'))
-        const t = within(p).getByRole('table', { name: 'Companies' })
-        const syms = () => within(t).getAllByRole('row').slice(1).map(r => r.querySelector('.co-table__sym').textContent)
-        expect(syms()).toEqual(['JPM', 'BAC', 'WFC'])
-        expect(within(t).getByText('Buy to Mar 31, 2027')).toBeTruthy()
-        expect(within(t).getByText('−12%')).toBeTruthy()
-        fireEvent.click(within(t).getByRole('button', { name: /Upside/ }))
-        expect(syms()).toEqual(['JPM', 'WFC', 'BAC'])
-        fireEvent.click(within(t).getByRole('button', { name: /Upside/ }))
-        expect(syms()).toEqual(['WFC', 'JPM', 'BAC'], 'reversed; no trade stays last')
-        fireEvent.click(within(t).getByRole('button', { name: /Company/ }))
-        expect(syms()).toEqual(['BAC', 'JPM', 'WFC'])
-        expect(within(t).getByRole('columnheader', { name: /Company/ }).getAttribute('aria-sort')).toBe('ascending')
-        fireEvent.click(within(t).getByText('Wells Fargo'))
-        await flush()
-        expect(forecastService.getCompany).toHaveBeenCalledWith('WFC')
     })
 })

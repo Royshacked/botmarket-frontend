@@ -135,6 +135,7 @@ export function CardBubble({ msg, mine = false, onClose = () => {}, onResolve, f
         case 'invalidation_alert': return msg.payload ? <InvalidationAlertBubble msg={msg} onResolve={onResolve} /> : fallback
         case 'portfolio_review':   return msg.payload ? <PortfolioReviewBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'portfolio_tranche':  return msg.payload ? <PortfolioTrancheBubble msg={msg} onResolve={onResolve} /> : fallback
+        case 'house_change':       return msg.payload?.setupId ? <HouseChangeBubble msg={msg} onResolve={onResolve} /> : fallback
         case 'manual_entry':
         case 'manual_exit':        return msg.payload ? <ManualFillCard msg={msg} onResolve={onResolve} /> : fallback
         case 'entry_confirm':      return msg.payload ? <EntryConfirmBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
@@ -383,6 +384,39 @@ const TRANCHE_LABELS = {
     nothing:   'Nothing to place — its holdings have closed',
     waiting:   'Put off a week',
 }
+
+// THE HOUSE'S PLAN CHANGED UNDER A SETUP (backend houseChange.service.js — network-ui.md 9, 14): Confirm takes the change
+// (the new plan; in a position its targets and stop; retired: close it / go out), Dismiss keeps the user's setup.
+const HOUSE_CHANGE_DONE = Object.freeze({ redrawn: '✓ New plan taken', moved: '✓ Targets and stop moved', closed: '✓ Closed', exited: '✓ Gone out', kept: 'Kept yours' })
+const HOUSE_CHANGE_HEAD = Object.freeze({ redraw: 'The house redrew its plan', retired: 'The house’s plan ended' })
+
+export function HouseChangeBubble({ msg, onResolve }) {
+    const { setupId, asset, kind, in_position: inPosition } = msg.payload
+    const [busy, setBusy] = useState(false)
+    const [error, setError] = useState(null)
+    async function answer(action) {
+        if (busy) return
+        setBusy(true); setError(null)
+        try {
+            const out = await mentorService.answerHouseChange(setupId, action)
+            onResolve?.(msg.id, { status: action === 'confirm' ? 'done' : 'dismissed', outcome: out?.done ?? action })
+        } catch (err) {
+            setError(apiError(err, 'Could not answer it'))
+        } finally { setBusy(false) }
+    }
+    const heading = <>{HOUSE_CHANGE_HEAD[kind] ?? 'The house’s plan changed'} &middot; {asset}{inPosition && <span className="social-chat__invalidation-alert-tag"> &middot; in a position</span>}</>
+    return (
+        <NotificationCard
+            agent={AGENTS.mentor} kind="manage" heading={heading} asset={asset}
+            body={error ? `${msg.content} — ${error}` : msg.content}
+            primaryLabel={msg.actions?.primary?.label ?? 'Confirm'} onPrimary={() => answer('confirm')} primaryDisabled={busy}
+            onDismiss={() => answer('dismiss')}
+            onResolve={onResolve} msg={msg}
+            resolvedLabels={HOUSE_CHANGE_DONE}
+        />
+    )
+}
+HouseChangeBubble.propTypes = { msg: PropTypes.object.isRequired, onResolve: PropTypes.func }
 
 export function PortfolioTrancheBubble({ msg, onResolve }) {
     const { portfolioId, portfolioName, n, of, paused } = msg.payload
