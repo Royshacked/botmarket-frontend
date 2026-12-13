@@ -10,15 +10,16 @@ export const forecastService = { getForecast, getLists, getIndustry, getCompany,
 
 // ── THE NEW NETWORK (backend services/network/view.js — network-ui.md, 2026-12-13) ──
 
-/** The heat map's rows, coloured at `month` (1–24) → `{ week, month, months, sectors, industries, themes }`; each row
- *  `{ code, name, kind, sector, heat: { by, heat, p_win, p_lose, call }, readings: [...] }`. */
-async function getNetwork(month = 12) {
-    return httpService.get(`${BASE}/network`, { month })
+/** The heat map's rows, coloured by `window` (near | far) → `{ week, window, sectors, industries, themes }`; each row
+ *  `{ code, name, kind, sector, near, far, heat }`, each window `{ from, to, p_win, p_lose, heat, call }` or null (not clear). */
+async function getNetwork(window = 'near') {
+    return httpService.get(`${BASE}/network`, { window })
 }
 
-/** One entity's page → `{ code, name, kind, week, parents, now, timeline, decided, movers, companies }`. */
-async function getEntity(code, month = 12) {
-    return httpService.get(`${BASE}/network/${encodeURIComponent(code)}`, { month })
+/** One entity's page → `{ code, name, kind, week, parents, now, near, far, path, decided, movers, companies }` (`path`: its
+ *  near and far week by week — the charts). */
+async function getEntity(code) {
+    return httpService.get(`${BASE}/network/${encodeURIComponent(code)}`)
 }
 
 /** THE ONE LIST: the house's live trades on its gated verdicts, a row a horizon (`fill`: the horizon's length over two years). */

@@ -1,21 +1,34 @@
 // THE FORECAST VIEW ON THE NEW NETWORK (backend services/network/view.js — docs/design/network-ui.md, Roy 2026-12-13).
-// Pure helpers: the map's month picker, a tile's numbers and letter, the one list's diagonal, the entity page's lines.
+// Pure helpers: the map's near / far toggle, a tile's numbers and letter, the lists' diagonal, the charts' points, the entity
+// page's lines.
 
 import { pct } from './forecastView.utils.js'
 import { dayText } from './houseTrade.utils.js'
 
-/** The months the map can be read at (no near / far any more — one dated timeline). */
-export const MONTHS = Object.freeze([1, 3, 6, 12, 24])
-export const DEFAULT_MONTH = 12
+/**
+ * NEAR / FAR (Roy, 2026-12-13): each entity's story starts at its first effect; near (swing) is what acts in its first six
+ * months, far (long term) what acts after. The map reads one of them.
+ */
+export const WINDOWS = Object.freeze([{ key: 'near', label: 'Near term (swing)' }, { key: 'far', label: 'Long term' }])
+export const DEFAULT_WINDOW = 'near'
 
-/** "1 month" / "6 months" / "2 years". Pure. */
-export function monthLabel(m) {
-    if (m === 24) return '2 years'
-    if (m === 12) return '1 year'
-    return `${m} month${m === 1 ? '' : 's'}`
+/** A window's span in words: "Dec 2026 – Jun 2027", or null (not clear). Pure. */
+export function spanText(w) {
+    return w?.from ? `${dayText(w.from)} – ${dayText(w.to)}` : null
 }
 
-/** A tile's reading at the map's month → the shape heatClass / callBadge read (`heat`, `call: 'win' | 'lose'`). Pure. */
+/** An entity's weekly path (`[{ week, near, far }]`) → the two charts' points, `{ near: [{ on, p_win, p_lose }], far }`. Pure. */
+export function chartPath(path) {
+    const of = (w) => (path ?? []).filter(x => x[w]).map(x => ({ on: x.week, p_win: x[w].p_win, p_lose: x[w].p_lose }))
+    return { near: of('near'), far: of('far') }
+}
+
+/** The house's trades split by term (the backend's `term`): swing, ending within the near window; long term after it. Pure. */
+export function byTerm(rows) {
+    return { swing: (rows ?? []).filter(r => r.term === 'swing'), long_term: (rows ?? []).filter(r => r.term !== 'swing') }
+}
+
+/** A tile's reading in the map's window → the shape heatClass / callBadge read (`heat`, `call: 'win' | 'lose'`). Pure. */
 export function tileOf(h) {
     if (!h) return null
     return { heat: h.heat, p_win: h.p_win, p_lose: h.p_lose, call: h.call?.side === 'up' ? 'win' : h.call?.side === 'down' ? 'lose' : null, size: h.call?.size ?? null }

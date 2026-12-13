@@ -12,8 +12,9 @@ import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow } from './companyTable.utils.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { HouseTrade, HouseTradeMeta, BottomLine } from './HouseTrade.jsx'
-import { NetworkMap, TheList, EntityPage, HouseSetupCards, MonthPicker, Timeline } from './NetworkView.jsx'
-import { DEFAULT_MONTH } from './networkView.utils.js'
+import { NetworkMap, TheList, EntityPage, HouseSetupCards, WindowToggle } from './NetworkView.jsx'
+import { OddsChart } from './OddsChart.jsx'
+import { DEFAULT_WINDOW } from './networkView.utils.js'
 import '../Radar/IndustryView.scss'
 
 // THE FORECAST VIEW (docs/design/forecast-view.md §2; Roy, 2026-11-28) — the situation network's results for EVERY user,
@@ -35,8 +36,8 @@ const TOP = { level: 'view' }
  * Cooling down, 2026-12-08), the map first. */
 export const TABS = Object.freeze([
     { key: 'map', label: 'Heat map' }, { key: 'view', label: 'The view' }, { key: 'heating', label: 'Heating up' }, { key: 'cooling', label: 'Cooling down' },
-    // One list (Roy, 2026-12-13 — network-ui.md 1): Swing and Long term were near / far, gone with the dated timeline.
-    { key: 'list', label: 'The list' }, { key: 'covered', label: 'Covered' },
+    // Swing and Long term (Roy, 2026-12-13: back to near / far): the house's trades by the length of their horizon.
+    { key: 'swing', label: 'Swing' }, { key: 'long_term', label: 'Long term' }, { key: 'covered', label: 'Covered' },
 ])
 
 // `onBuild` (the old hand-off of a book name to Mentor's chat) is unused since Build trade sits on each setup (network-ui.md 7);
@@ -45,8 +46,8 @@ export function ForecastViewPanel({ focus = null }) {
     const { isOpen } = useDetailPanel(FORECAST_PANEL_ID)
     const isAdmin = Boolean(useAuth()?.isAdmin)
     const [view, setView] = useState(TOP)
-    // The month the map is read at (network-ui.md: one dated timeline, no near / far).
-    const [month, setMonth] = useState(DEFAULT_MONTH)
+    // Near (swing) or far (long term): which the map is coloured by (Roy, 2026-12-13).
+    const [window, setWindow] = useState(DEFAULT_WINDOW)
     const [entityName, setEntityName] = useState(null)
     const [tab, setTab] = useState('map')
     const [data, setData] = useState({ status: 'idle', data: null })
@@ -102,18 +103,18 @@ export function ForecastViewPanel({ focus = null }) {
         return () => { live = false }
     }, [isOpen, retry])
 
-    // THE MAP on the new network, read at the month picked.
+    // THE MAP on the new network, coloured by the window picked.
     const [net, setNet] = useState({ status: 'idle', data: null })
     useEffect(() => {
         if (!isOpen) return
         let live = true
         setNet(n => ({ status: 'loading', data: n.data }))
-        forecastService.getNetwork(month).then(
+        forecastService.getNetwork(window).then(
             d => { if (live) setNet({ status: 'ok', data: d }) },
             () => { if (live) setNet(n => ({ status: 'error', data: n.data })) },
         )
         return () => { live = false }
-    }, [isOpen, month, retry])
+    }, [isOpen, window, retry])
 
     // HEATING UP · COOLING DOWN (backend heating-cooling.md §5): a small read, on every open like the lists.
     const [heat, setHeat] = useState({ status: 'idle', data: null })
@@ -179,7 +180,7 @@ export function ForecastViewPanel({ focus = null }) {
     const d = data.data
     const here = detail.key === key ? detail : { key, status: 'loading', data: null }
     const back = (label, to) => <button type="button" className="cal-nav__btn" onClick={() => setView(to)}>‹ {label}</button>
-    const windows = <MonthPicker month={month} onChange={setMonth} />
+    const windows = <WindowToggle window={window} onChange={setWindow} />
     const writeNote = async () => {
         setWriting(true)
         try { await forecastService.writeNote(); setRetry(n => n + 1) } catch { /* the note stays as it was */ } finally { setWriting(false) }
@@ -205,7 +206,7 @@ export function ForecastViewPanel({ focus = null }) {
         const known = [...(nv?.industries ?? []), ...(nv?.themes ?? []), ...(nv?.sectors ?? [])].find(r => r.code === view.code)?.name ?? null
         title = known ?? entityName ?? 'Industry'
         actions = <div className="cal-nav">{back('Analysis', TOP)}</div>
-        body = <EntityPage code={view.code} month={month} retry={retry} book={book} onRetry={() => setRetry(n => n + 1)} onName={setEntityName}
+        body = <EntityPage code={view.code} retry={retry} book={book} onRetry={() => setRetry(n => n + 1)} onName={setEntityName}
             onEntity={code => setView({ level: 'industry', code })}
             onCompany={sym => setView({ level: 'company', symbol: sym, from: { code: view.code, name: known ?? entityName } })} />
     } else {
@@ -233,7 +234,7 @@ export function ForecastViewPanel({ focus = null }) {
                 </div>
                 {tab === 'heating' || tab === 'cooling'
                     ? <HeatList heat={heat} dir={tab} onRetry={retryAll} onCompany={toCompany} onGroup={code => setView({ level: 'industry', code })} />
-                    : tab === 'list' ? <TheList list={lists} onRetry={retryAll} onPick={toCompany} />
+                    : tab === 'swing' || tab === 'long_term' ? <TheList list={lists} term={tab} onRetry={retryAll} onPick={toCompany} />
                     : tab === 'map' ? <NetworkMap net={net} onRetry={retryAll} onPick={code => setView({ level: 'industry', code })} />
                     : tab === 'covered' ? <CoveredList book={book} onRetry={retryAll} onPick={toCompany} />
                     : (
@@ -378,12 +379,11 @@ function TheView({ d, onIndustry, onCompany }) {
             <Section head="How to read it">
                 <ul className="fv-list">
                     <li><b>Heat map</b> — each industry and theme, coloured by how the events ahead lean for it: green for, red against. W or L marks a
-                        call: 60% or more to win or to lose, and 40 points ahead of the other side. Near is the next 6 months, Far 6 to 24 months. The first tile of each sector is the sector
+                        call: 60% or more to win or to lose, and 40 points ahead of the other side. Each tile’s clock starts at its first event: near term (swing) is what acts in its first 6 months, long term what acts after; an event counts only while its effect lasts. The first tile of each sector is the sector
                         as a whole: what would move all of it. Open a tile for what drives it and its companies.</li>
                     <li><b>Heating up</b> and <b>Cooling down</b> — whose case is getting stronger or weaker, judged each day over its
                         last reads: industries, themes, sectors and companies, with the odds then and now and why. A sell getting stronger is heating up.</li>
-                    <li><b>Swing</b> — the analyst’s Buys for the coming months; <b>Long term</b> — for the coming years. Beside each, the timing:
-                        now, wait for a price, wait for the forecast to turn, or against.</li>
+                    <li><b>Swing</b> — the house’s Buys whose horizon ends within 6 months; <b>Long term</b> — those ending later. The bar shows how long each horizon is.</li>
                     <li><b>Covered</b> — every company the analyst covers, with his rating and the upside to his target.</li>
                     <li>This is a forecast in test — untested, and not advice to buy or sell.</li>
                 </ul>
@@ -572,21 +572,20 @@ function CompanyStory({ story, symbol, onRetry }) {
             : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
     }
     const setups = hasTrade && s.trade ? <HouseSetupCards symbol={symbol} trade={s.trade} setups={s.setups ?? null} /> : null
-    // THE ORDER (Roy, 2026-12-08): the bottom line · the lines · the story · the timeline · the trade · the setup · what
-    // could lift / sink it. With the house's trade the lines are HIS odds per horizon — the one result. The TIMELINE replaces
-    // the near / far charts (Roy, 2026-12-13: no near / far any more): the network's read month by month, the house's
-    // horizons marked; a company the gate kept closed shows its first read industry's / theme's, said so.
-    const ends = (s.trade?.horizons ?? []).map(h => h.ends_on)
+    // THE ORDER (Roy, 2026-12-08): the bottom line · the lines · the story · the odds week by week · the trade · the setup ·
+    // what could lift / sink it. With the house's trade the lines are HIS odds per horizon — the one result. The two charts
+    // are the network's near (swing) and far (long term), a point a week (Roy, 2026-12-13); a company the gate kept closed
+    // shows its first read industry's / theme's, said so.
     return (
         <div className="fm-industry">
             {hasTrade && s.trade && <BottomLine trade={s.trade} setups={s.setups ?? null} />}
             {hasTrade && s.trade?.horizons?.length > 0 && <div className="fv-terms">{tradeTermLines(s.trade).map(l => <p key={l} className="fv-call fv-term">{l}</p>)}</div>}
             {s.story && <StoryText story={s.story} name={s.symbol} />}
-            <Section head="The timeline">
+            <Section head="The odds week by week">
                 {s.read === false && (s.from
                     ? <p className="fv-dim">The network did not read {s.symbol} this week; this is {s.from.name}’s, the {s.from.kind === 'theme' ? 'theme' : 'industry'} it sits in.</p>
                     : <p className="fv-dim">The network did not read {s.symbol} this week, nor anything it sits in.</p>)}
-                <Timeline months={s.timeline} ends={ends} />
+                <OddsChart path={s.path} near={s.near} far={s.far} />
             </Section>
             {hasTrade && <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} /></Section>}
             {setups && <Section head="The setup">{setups}</Section>}

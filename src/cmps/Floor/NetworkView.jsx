@@ -6,54 +6,30 @@ import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { VERDICT_LABEL, dayText, planLine, planName, whenText, relationText } from './houseTrade.utils.js'
-import { MONTHS, monthLabel, tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText } from './networkView.utils.js'
+import { WINDOWS, tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText } from './networkView.utils.js'
+import { OddsChart } from './OddsChart.jsx'
 import { BuildTrade } from './BuildTrade.jsx'
 import { CompanyTable } from './CompanyTable.jsx'
 import { companiesTable } from './companyTable.utils.js'
 import { coveredRows } from './book.utils.js'
 
-// THE FORECAST VIEW ON THE NEW NETWORK (docs/design/network-ui.md — Roy, 2026-12-13): the heat map read on one dated
-// timeline (a month picker, no near / far), THE ONE LIST with each row's horizon as a diagonal that fills with colour,
-// an entity's page by its questions' dates (set or assessed), and the company page's setups — each horizon's and the
-// combined plan — each with its odds (win / lose) and its own Build trade.
+// THE FORECAST VIEW ON THE NEW NETWORK (docs/design/network-ui.md — Roy, 2026-12-13): the heat map read near (swing) or far
+// (long term), THE LISTS — Swing and Long term — with each row's horizon as a diagonal that fills with colour, an entity's
+// page with its two charts and its questions by date (set or assessed), and the company page's setups — each horizon's and
+// the combined plan — each with its odds (win / lose) and its own Build trade.
 
-/**
- * AN ENTITY'S TIMELINE (network-ui.md 11): a row a month — its chance to rise and to fall by then, and its call — coloured as
- * the map is. `ends`: dates to mark (the house's horizons on a company): the first month reaching each says so.
- */
-export function Timeline({ months, ends = [] }) {
-    if (!months?.length) return <p className="fm-note">Not scored yet.</p>
-    const marked = new Map()
-    for (const e of [...ends].filter(Boolean).sort()) {
-        const m = months.find(x => x.by >= e)
-        if (m && !marked.has(m.by)) marked.set(m.by, e)
-    }
+/** Near (swing) or far (long term): which the map is coloured by. */
+export function WindowToggle({ window, onChange }) {
     return (
-        <ol className="fv-timeline" aria-label="The timeline">
-            {months.map(m => (
-                <li key={m.by} className={`fv-timeline__month fm-tile--${heatClass(tileOf({ heat: (m.p_win ?? 0) - (m.p_lose ?? 0) }))}`}>
-                    <span className="fv-timeline__by">{dayText(m.by)}</span>
-                    <span className="fv-timeline__odds">{readingText(m)}</span>
-                    {marked.has(m.by) && <span className="fv-timeline__end">the trade’s horizon ends {dayText(marked.get(m.by))}</span>}
-                </li>
-            ))}
-        </ol>
-    )
-}
-Timeline.propTypes = { months: PropTypes.array, ends: PropTypes.array }
-
-/** The month the map is read at. */
-export function MonthPicker({ month, onChange }) {
-    return (
-        <div className="cal-nav" role="group" aria-label="Read at">
-            {MONTHS.map(m => (
-                <button key={m} type="button" className={`cal-nav__btn${month === m ? ' cal-nav__btn--on' : ''}`} aria-pressed={month === m}
-                    onClick={() => onChange(m)} title={`What is decided by ${monthLabel(m)} from now`}>{monthLabel(m)}</button>
+        <div className="cal-nav" role="group" aria-label="Read">
+            {WINDOWS.map(w => (
+                <button key={w.key} type="button" className={`cal-nav__btn${window === w.key ? ' cal-nav__btn--on' : ''}`} aria-pressed={window === w.key}
+                    onClick={() => onChange(w.key)}>{w.label}</button>
             ))}
         </div>
     )
 }
-MonthPicker.propTypes = { month: PropTypes.number.isRequired, onChange: PropTypes.func.isRequired }
+WindowToggle.propTypes = { window: PropTypes.string.isRequired, onChange: PropTypes.func.isRequired }
 
 function NetTile({ row, onPick, whole = false }) {
     const w = tileOf(row.heat)
@@ -81,7 +57,7 @@ export function NetworkMap({ net, onRetry, onPick }) {
     if (!v.week) return <p className="fm-note">No forecast yet.</p>
     return (
         <div className="fv-view">
-            <p className="fv-dim">The network of {dayText(v.week)}, read at {monthLabel(v.month)} from now.</p>
+            <p className="fv-dim">The network of {dayText(v.week)}, {v.window === 'far' ? 'long term' : 'near term (swing)'} — each from its first effect.</p>
             {v.themes?.length > 0 && (
                 <div className="fm-sector fm-sector--themes" aria-label="Themes">
                     <h3 className="fm-sector__head">Themes</h3>
@@ -102,17 +78,21 @@ export function NetworkMap({ net, onRetry, onPick }) {
 }
 NetworkMap.propTypes = { net: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
-/** THE ONE LIST (network-ui.md 1, 6): the house's live trades on its gated verdicts — a row a horizon, nearest end first. */
-export function TheList({ list, onRetry, onPick }) {
+/**
+ * THE LISTS (network-ui.md 1, 6 — Swing and Long term again, 2026-12-13): the house's live trades on its gated verdicts — a
+ * row a horizon, nearest end first; `term` picks the list (swing: ending within the near window).
+ */
+export function TheList({ list, term, onRetry, onPick }) {
     if (!list.data) {
         return list.status === 'error'
             ? <p className="fm-note">Couldn’t load the list. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
             : <p className="fm-note" role="status">Loading the list…</p>
     }
-    if (!list.data.length) return <p className="fm-note">Nothing on the list right now.</p>
+    const rows = list.data.filter(r => (term === 'swing' ? r.term === 'swing' : r.term !== 'swing'))
+    if (!rows.length) return <p className="fm-note">Nothing on the list right now.</p>
     return (
-        <ul className="fm-cos fv-list-one" aria-label="The list">
-            {list.data.map(r => (
+        <ul className="fm-cos fv-list-one" aria-label={term === 'swing' ? 'Swing' : 'Long term'}>
+            {rows.map(r => (
                 <li key={`${r.symbol}|${r.ends_on}`}>
                     <button type="button" className="fm-co fm-co--covered fv-list-one__row" onClick={() => onPick(r.symbol)} title="Open">
                         <span className="fm-co__sym"><CompanyLogo symbol={r.symbol} size={44} />{r.symbol}<OwnedBadge symbol={r.symbol} /></span>
@@ -127,25 +107,25 @@ export function TheList({ list, onRetry, onPick }) {
         </ul>
     )
 }
-TheList.propTypes = { list: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
+TheList.propTypes = { list: PropTypes.object.isRequired, term: PropTypes.oneOf(['swing', 'long_term']).isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
 /**
- * AN ENTITY'S PAGE on the new network (network-ui.md 11): what is happening (its NOW), its timeline month by month, what is
- * decided when — each question by its date, set or assessed — what moves it most, and its companies.
+ * AN ENTITY'S PAGE on the new network: what is happening (its NOW), its near and far charts week by week, what is decided
+ * when — each question by its date, set or assessed — what moves it most, and its companies.
  */
-export function EntityPage({ code, month, retry, book = null, onRetry, onCompany, onEntity, onName = null }) {
+export function EntityPage({ code, retry, book = null, onRetry, onCompany, onEntity, onName = null }) {
     const [page, setPage] = useState({ code: null, status: 'loading', data: null })
     useEffect(() => {
         let live = true
         setPage({ code, status: 'loading', data: null })
-        forecastService.getEntity(code, month).then(
+        forecastService.getEntity(code).then(
             d => { if (live) { setPage({ code, status: 'ok', data: d }); onName?.(d?.name ?? null) } },
             () => { if (live) setPage({ code, status: 'error', data: null }) },
         )
         return () => { live = false }
         // onName is the panel's setter — stable.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [code, month, retry])
+    }, [code, retry])
     const p = page.code === code ? page.data : null
     if (page.status === 'error') return <p className="fm-note">Couldn’t load it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
     if (!p) return <p className="fm-note" role="status">Loading…</p>
@@ -160,8 +140,9 @@ export function EntityPage({ code, month, retry, book = null, onRetry, onCompany
                     : <p className="fm-note">Nothing written yet.</p>}
             </section>
             <section className="fv-sec">
-                <h3 className="fm-sector__head">The timeline</h3>
-                <Timeline months={p.timeline} />
+                <h3 className="fm-sector__head">The odds week by week</h3>
+                <p className="fv-dim">Near term (swing): {p.near ? readingText(p.near) : 'not clear'}. Long term: {p.far ? readingText(p.far) : 'not clear'}.</p>
+                <OddsChart path={p.path} near={p.near} far={p.far} />
             </section>
             <section className="fv-sec">
                 <h3 className="fm-sector__head">What is decided when</h3>
@@ -190,7 +171,7 @@ export function EntityPage({ code, month, retry, book = null, onRetry, onCompany
         </div>
     )
 }
-EntityPage.propTypes = { code: PropTypes.string.isRequired, month: PropTypes.number.isRequired, retry: PropTypes.number, book: PropTypes.object, onRetry: PropTypes.func.isRequired,
+EntityPage.propTypes = { code: PropTypes.string.isRequired, retry: PropTypes.number, book: PropTypes.object, onRetry: PropTypes.func.isRequired,
     onCompany: PropTypes.func.isRequired, onEntity: PropTypes.func.isRequired, onName: PropTypes.func }
 
 function PlanList({ plans, side }) {

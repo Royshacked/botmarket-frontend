@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react'
 import { HouseSetupCards } from './NetworkView.jsx'
-import { tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, monthLabel } from './networkView.utils.js'
+import { tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, spanText, chartPath } from './networkView.utils.js'
 import { mentorService } from '../../services/mentor/mentor.service.remote.js'
 
 // The company page's setups apart, each with its odds and Build trade (network-ui.md 7, 8, 12), and the pure helpers.
@@ -84,7 +84,10 @@ describe('networkView.utils', () => {
         expect(tileOf(null)).toBe(null)
         expect(readingText({ p_win: 0.7, p_lose: 0.2, call: { side: 'up', size: 'small' } })).toBe('win 70% · lose 20% — called up small')
         expect(readingText(null)).toBe('no reading')
-        expect([1, 6, 12, 24].map(monthLabel)).toEqual(['1 month', '6 months', '1 year', '2 years'])
+        expect(spanText({ from: '2026-12-12', to: '2027-06-12' })).toBe('Dec 12, 2026 – Jun 12, 2027')
+        expect(spanText(null)).toBe(null)
+        expect(chartPath([{ week: '2026-12-05', near: { p_win: 0.5, p_lose: 0.2 }, far: null }, { week: '2026-12-12', near: { p_win: 0.6, p_lose: 0.1 }, far: { p_win: 0.4, p_lose: 0.3 } }]))
+            .toEqual({ near: [{ on: '2026-12-05', p_win: 0.5, p_lose: 0.2 }, { on: '2026-12-12', p_win: 0.6, p_lose: 0.1 }], far: [{ on: '2026-12-12', p_win: 0.4, p_lose: 0.3 }] })
     })
     it('the map by sector: the sectors by name, their industries hottest first', () => {
         const g = networkBySector({ sectors: [{ code: 'S_60', name: 'Real Estate' }, { code: 'S_40', name: 'Financials' }],
