@@ -87,7 +87,7 @@ test('the bottom line: a buy now with its entry from the setup — or waiting fo
     const t = { horizons: [H('2027-06-30', 'buy', UPDOWN(0.6, 0.25), { pt: 130, implied_pct: 18, conviction: 'medium' })] }
     const plan = { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [{ entry: { kind: 'limit', price: 104 }, stop: 96, targets: [128] }] }] }
     const b = bottomLine(t, plan)
-    assert.equal(b.head, 'Buy on a dip to $104.', 'a limit is a dip, never "now"')
+    assert.equal(b.head, 'Watching now: buy on a dip to $104.', 'a limit is a dip, never "now"')
     assert.deepEqual(b.lines, ['We see about $130 (up 18%) by Jun 30, 2027; 60% chance it rises, 25% it falls.', 'Entry: Buy at about $104 or lower; stop at $96; take profit at $128.'])
     const none = bottomLine(t, { horizons: [{ ends_on: '2027-06-30', setup: null, why: 'too extended' }] })
     assert.equal(none.head, 'Buy — but wait for an entry.')
@@ -115,10 +115,11 @@ test('the bottom line (CR 2026-12-08): no setup read is a wait too; a near-zero 
 test('the headline follows Proteus\'s entry (the timing step): now only at today\'s price; a dip, a close, a day, an order for an event', () => {
     const S = (x) => ({ entry: { kind: 'limit', price: 22.74 }, stop: 20, targets: [29], ...x })
     assert.equal(entryHead(S({ entry: { kind: 'now', price: 25 } })), 'Buy now.')
-    assert.equal(entryHead(S()), 'Buy on a dip to $22.5.')
-    assert.equal(entryHead(S({ entry: { kind: 'break', price: 31, chart: 'week' } })), 'Buy on a weekly close above $31.')
-    assert.equal(entryHead(S({ entry: { kind: 'limit', price: 104 } }), 'short', 'Sell (bet on a fall)'), 'Sell (bet on a fall) on a rise to $104.')
-    assert.equal(entryHead(S({ when: { kind: 'date', on: '2027-01-20' }, before: { on: '2027-02-10', what: 'the results' } })), 'Buy from Jan 20, 2027, on a dip to $22.5, before the results on Feb 10, 2027.')
+    // A plan that waits is watched from now, with the day it lapses (Roy, 2026-12-13: "buy if close above…" read as buy now).
+    assert.equal(entryHead(S({ valid_until: '2027-03-31' })), 'Watching now: buy on a dip to $22.5, until Mar 31, 2027.')
+    assert.equal(entryHead(S({ entry: { kind: 'break', price: 31, chart: 'week' }, valid_until: '2027-03-31' })), 'Watching now: buy on a weekly close above $31, until Mar 31, 2027.')
+    assert.equal(entryHead(S({ entry: { kind: 'limit', price: 104 } }), 'short', 'Sell (bet on a fall)'), 'Watching now: sell (bet on a fall) on a rise to $104.')
+    assert.equal(entryHead(S({ when: { kind: 'date', on: '2027-01-20' }, valid_until: '2027-02-09', before: { on: '2027-02-10', what: 'the results' } })), 'From Jan 20, 2027: buy on a dip to $22.5, until Feb 9, 2027 — before the results on Feb 10, 2027.')
     // A HOLD before the BUY with his plan: his entry decides, the short hold said as no gain.
     const t = { horizons: [H('2027-02-04', 'hold', UPDOWN(0.4, 0.4)), H('2028-02-05', 'buy', UPDOWN(0.6, 0.25), { pt: 130, implied_pct: 18 })] }
     const b = bottomLine(t, { horizons: [{ ends_on: '2028-02-05', setup: true, side: 'long', scenarios: [S({ entry: { kind: 'now', price: 110 } })] }] })
@@ -130,5 +131,5 @@ test('the headline follows Proteus\'s entry (the timing step): now only at today
     assert.equal(bestPlan([A, B]), B)
     assert.equal(bestPlan([S(), B]), B, 'a plan with no odds loses to one with')
     const one = { horizons: [H('2027-06-30', 'buy', UPDOWN(0.6, 0.25), { pt: 130, implied_pct: 18 })] }
-    assert.equal(bottomLine(one, { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [A, B] }] }).head, 'Buy on a close above $31.')
+    assert.equal(bottomLine(one, { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [A, B] }] }).head, 'Watching now: buy on a close above $31.')
 })

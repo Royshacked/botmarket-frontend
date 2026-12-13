@@ -92,15 +92,22 @@ export function TheList({ list, term, onRetry, onPick }) {
     if (!rows.length) return <p className="fm-note">Nothing on the list right now.</p>
     return (
         <ul className="fm-cos fv-list-one" aria-label={term === 'swing' ? 'Swing' : 'Long term'}>
+            {/* One row a name a term (Roy, 2026-12-13): its horizons in that term on it, nearest first. */}
             {rows.map(r => (
-                <li key={`${r.symbol}|${r.ends_on}`}>
+                <li key={`${r.symbol}|${r.term}`}>
                     <button type="button" className="fm-co fm-co--covered fv-list-one__row" onClick={() => onPick(r.symbol)} title="Open">
                         <span className="fm-co__sym"><CompanyLogo symbol={r.symbol} size={44} />{r.symbol}<OwnedBadge symbol={r.symbol} /></span>
-                        <span className={`floor-row__rating floor-row__rating--${r.verdict}`}>{VERDICT_LABEL[r.verdict] ?? r.verdict}</span>
-                        <span className="fv-diag" style={diagonalStyle(r.fill)} role="img" aria-label={`Horizon ${horizonText(r.months)}`} title={`Until ${dayText(r.ends_on)} — ${horizonText(r.months)}`} />
-                        <span className="fm-co__cov">until {dayText(r.ends_on)}</span>
-                        <span className="fm-co__cov">{r.pt != null ? `target $${r.pt}` : ''}{r.implied_pct != null ? ` (${r.implied_pct > 0 ? '+' : ''}${r.implied_pct}%)` : ''}</span>
-                        <span className="fv-heat__odds">{r.odds != null ? `odds ${pct(r.odds)}` : ''}</span>
+                        <span className="fv-list-one__hs">
+                            {(r.horizons ?? [r]).map(h => (
+                                <span key={h.ends_on} className="fv-list-one__h">
+                                    <span className={`floor-row__rating floor-row__rating--${h.verdict}`}>{VERDICT_LABEL[h.verdict] ?? h.verdict}</span>
+                                    <span className="fv-diag" style={diagonalStyle(h.fill)} role="img" aria-label={`Horizon ${horizonText(h.months)}`} title={`Until ${dayText(h.ends_on)} — ${horizonText(h.months)}`} />
+                                    <span className="fm-co__cov">until {dayText(h.ends_on)}</span>
+                                    <span className="fm-co__cov">{h.pt != null ? `target $${h.pt}` : ''}{h.implied_pct != null ? ` (${h.implied_pct > 0 ? '+' : ''}${h.implied_pct}%)` : ''}</span>
+                                    <span className="fv-heat__odds">{h.odds != null ? `odds ${pct(h.odds)}` : ''}</span>
+                                </span>
+                            ))}
+                        </span>
                     </button>
                 </li>
             ))}

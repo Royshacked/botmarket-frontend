@@ -91,9 +91,12 @@ export function entryHead(s, side = 'long', act = 'Buy') {
     const short = side === 'short'
     const how = e.kind === 'limit' ? `on a ${short ? 'rise' : 'dip'} to ${moneyText(e.price)}`
         : e.kind === 'break' ? `on a ${e.chart === 'week' ? 'weekly ' : ''}close ${short ? 'below' : 'above'} ${moneyText(e.price)}` : 'at today’s price'
-    const from = s.when?.kind === 'date' && s.when.on ? `from ${dayText(s.when.on)}, ` : ''
-    const before = s.before?.on ? `, before ${lc(s.before.what) || 'the event'} on ${dayText(s.before.on)}` : ''
-    return `${act} ${from}${how}${before}.`
+    // A plan that waits is WATCHED from now (Roy, 2026-12-13: "buy if close above…" read as buy now): said so, with the
+    // day it lapses; one that starts on a day says that day instead.
+    const lead = s.when?.kind === 'date' && s.when.on ? `From ${dayText(s.when.on)}` : 'Watching now'
+    const until = s.valid_until ? `, until ${dayText(s.valid_until)}` : ''
+    const before = s.before?.on ? ` — before ${lc(s.before.what) || 'the event'} on ${dayText(s.before.on)}` : ''
+    return `${lead}: ${act.charAt(0).toLowerCase()}${act.slice(1)} ${how}${until}${before}.`
 }
 
 /**

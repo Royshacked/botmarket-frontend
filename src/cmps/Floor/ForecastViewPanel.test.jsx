@@ -266,6 +266,16 @@ describe('ForecastViewPanel — the four tabs', () => {
         const long = within(within(panel()).getByRole('list', { name: 'Long term' })).getAllByRole('button')
         expect(within(long[0]).getByRole('img', { name: 'Horizon 2.1 years' }).style.getPropertyValue('--fv-diag')).toBe('100%')
         cleanup(); closePanel()
+        // One row a name a term (Roy, 2026-12-13): two long-term horizons of one name on one row, nearest first.
+        forecastService.getList.mockResolvedValueOnce([{ symbol: 'NVDA', verdict: 'buy', ends_on: '2027-06-30', months: 6.5, fill: 0.27, term: 'long_term', pt: 155, odds: 0.6,
+            horizons: [{ verdict: 'buy', ends_on: '2027-06-30', months: 6.5, fill: 0.27, pt: 155, odds: 0.6 }, { verdict: 'buy', ends_on: '2027-12-31', months: 12.6, fill: 0.53, pt: 149, odds: 0.55 }] }])
+        await open()
+        tab('Long term')
+        const nv = within(within(panel()).getByRole('list', { name: 'Long term' })).getAllByRole('button')
+        expect(nv).toHaveLength(1)
+        expect(nv[0].textContent).toMatch(/NVDA.*until Jun 30, 2027.*target \$155.*until Dec 31, 2027.*target \$149/)
+        expect(within(nv[0]).getAllByRole('img', { name: /^Horizon/ })).toHaveLength(2)
+        cleanup(); closePanel()
         forecastService.getList.mockResolvedValueOnce([])
         await open()
         tab('Swing')
