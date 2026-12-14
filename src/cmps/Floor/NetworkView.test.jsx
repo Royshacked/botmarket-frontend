@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react'
-import { HouseSetupCards } from './NetworkView.jsx'
+import { HouseSetupCards, NetworkMap } from './NetworkView.jsx'
 import { tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, spanText, chartPath } from './networkView.utils.js'
 import { mentorService } from '../../services/mentor/mentor.service.remote.js'
 
@@ -103,5 +103,19 @@ describe('networkView.utils', () => {
         expect(answersText({ answers: [{ label: 'Yes', p: 0.7, moves: 'up', size: 'small' }, { label: 'No', p: 0.3, moves: 'none' }] })).toBe('Yes 70% (up small) · No 30%')
         expect(planOddsText({ fill: null, win: 0.6, lose: 0.4 })).toBe('win 60% · lose 40%')
         expect(planOddsText(null)).toBe(null)
+    })
+})
+
+describe('NetworkMap photos', () => {
+    it('a tile shows its hand-picked photo, else the one the backend keeps for it, else none', () => {
+        const heat = { p_win: 0.5, p_lose: 0.3, call: null }
+        const net = { status: 'ok', data: { week: '2026-12-12', window: 'near', house: [], sectors: [], industries: [],
+            indices: [{ code: 'M_SPY', name: 'S&P 500', symbol: 'SPY', heat, photo: '/api/photos/M_SPY' }],
+            themes: [{ code: 'T_satellite_broadband', name: 'Satellite broadband', heat, photo: null }, { code: 'T_new_thing', name: 'A new thing', heat, photo: null }] } }
+        const { container } = render(<NetworkMap net={net} onRetry={() => {}} onPick={() => {}} />)
+        const bg = (code) => container.querySelector(`[data-code="${code}"]`).style.getPropertyValue('--fm-photo')
+        expect(bg('M_SPY')).toBe('url(/api/photos/M_SPY)')
+        expect(bg('T_satellite_broadband')).toBe('url(/heatmap/T_satellite_broadband.webp)')
+        expect(bg('T_new_thing')).toBe('')
     })
 })

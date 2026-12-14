@@ -34,7 +34,8 @@ WindowToggle.propTypes = { window: PropTypes.string.isRequired, onChange: PropTy
 function NetTile({ row, onPick, whole = false }) {
     const w = tileOf(row.heat)
     const badge = callBadge(w)
-    const photo = heatmapPhoto(row.code)
+    // The hand-picked photo, else the one the backend keeps for a new tile (media/photos.js: `row.photo`), else plain.
+    const photo = heatmapPhoto(row.code) ?? row.photo ?? null
     return (
         <button type="button" className={`fm-tile fm-tile--${heatClass(w)}${whole ? ' fm-tile--whole' : ''}${photo ? ' fm-tile--photo' : ''}`} onClick={() => onPick(row.code)} data-code={row.code}
             style={photo ? { '--fm-photo': `url(${photo})` } : undefined} title={`${row.name}\n${readingText(row.heat)}`}>
