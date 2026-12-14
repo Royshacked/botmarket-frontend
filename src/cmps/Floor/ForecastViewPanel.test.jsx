@@ -514,3 +514,27 @@ describe('ForecastViewPanel — a company the network did not read', () => {
         expect(panel().querySelectorAll('.fv-odds__chart').length).toBe(2)
     })
 })
+
+describe('the warnings and the weekly story (Roy, 2026-12-14)', () => {
+    it('shows a large-fall warning with what carries it, and nothing when there is none', async () => {
+        const { Warnings } = await import('./NetworkView.jsx')
+        const { container, rerender } = render(<Warnings warnings={[{ kind: 'crisis', window: 'near', p: 0.3, was: 0.18, rise: 0.12, carried_by: ['Will the Fed cut in March?'] }]} />)
+        expect(container.textContent).toMatch(/Warning: a large fall near term \(swing\) — 30%/)
+        expect(container.textContent).toMatch(/up from 18% last week/)
+        expect(container.textContent).toMatch(/Carried by: Will the Fed cut in March\?/)
+        rerender(<Warnings warnings={[]} />)
+        expect(container.textContent).toBe('')
+    })
+})
+
+describe('the house\'s weekly read on top of the map (Roy, 2026-12-14)', () => {
+    it('shows the economy\'s and the world\'s stories, each opening its page', async () => {
+        const { NetworkMap } = await import('./NetworkView.jsx')
+        const onPick = vi.fn()
+        render(<NetworkMap net={{ status: 'ok', data: { week: '2026-12-12', window: 'near', house: [{ code: 'macro', kind: 'economy', name: 'The US economy', text: 'Growth is slowing.', week: '2026-12-12' }, { code: 'world', kind: 'world', name: 'The world', text: 'Trade talks drag on.', week: '2026-12-12' }], sectors: [], industries: [], themes: [] } }} onRetry={() => {}} onPick={onPick} />)
+        expect(screen.getByText('Growth is slowing.')).toBeTruthy()
+        expect(screen.getByText('Trade talks drag on.')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'The US economy' }))
+        expect(onPick).toHaveBeenCalledWith('macro')
+    })
+})

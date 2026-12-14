@@ -12,7 +12,7 @@ import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow } from './companyTable.utils.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { HouseTrade, HouseTradeMeta, BottomLine } from './HouseTrade.jsx'
-import { NetworkMap, TheList, EntityPage, HouseSetupCards, WindowToggle } from './NetworkView.jsx'
+import { NetworkMap, TheList, EntityPage, HouseSetupCards, WindowToggle, Warnings } from './NetworkView.jsx'
 import { OddsChart } from './OddsChart.jsx'
 import { DEFAULT_WINDOW } from './networkView.utils.js'
 import '../Radar/IndustryView.scss'
@@ -579,6 +579,7 @@ function CompanyStory({ story, symbol, onRetry }) {
     return (
         <div className="fm-industry">
             {hasTrade && s.trade && <BottomLine trade={s.trade} setups={s.setups ?? null} />}
+            <Warnings warnings={s.warnings} />
             {hasTrade && s.trade?.horizons?.length > 0 && <div className="fv-terms">{tradeTermLines(s.trade).map(l => <p key={l} className="fv-call fv-term">{l}</p>)}</div>}
             {s.story && <StoryText story={s.story} name={s.symbol} />}
             <Section head="The odds week by week">

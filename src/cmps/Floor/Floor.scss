@@ -1665,6 +1665,15 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 // A company's story (forecast-view.md §2b): what could lift it / sink it — each answer's name in the side's colour.
 .fv-story-up .fv-q { color: var(--color-long); }
 .fv-story-down .fv-q { color: var(--color-short); }
+// The house's weekly read on top of the map (Roy, 2026-12-14): the economy's and the world's stories.
+.fv-house { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 0 0 14px; }
+.fv-house__read { padding: 10px 12px; border-radius: 8px; background: var(--color-surface-2, rgba(127, 127, 127, 0.08)); }
+.fv-house__read .fm-sector__head { margin-top: 0; }
+// The warnings (Roy, 2026-12-14): a large fall or a large rise, with what carries it.
+.fv-warnings { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+.fv-warning { margin: 0; padding: 8px 10px; border-radius: 6px; border-left: 3px solid currentColor; line-height: 1.4; }
+.fv-warning--crisis { color: var(--color-short); background: color-mix(in srgb, var(--color-short) 10%, transparent); }
+.fv-warning--upside { color: var(--color-long); background: color-mix(in srgb, var(--color-long) 10%, transparent); }
 .fv-names {
     list-style: none;
     margin: 4px 0 8px;

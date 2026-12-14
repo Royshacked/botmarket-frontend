@@ -57,6 +57,18 @@ export function NetworkMap({ net, onRetry, onPick }) {
     if (!v.week) return <p className="fm-note">No forecast yet.</p>
     return (
         <div className="fv-view">
+            {/* THE HOUSE'S WEEKLY READ (Roy, 2026-12-14): the economy's and the world's stories, each opening its page. */}
+            {v.house?.length > 0 && (
+                <div className="fv-house" aria-label="The house’s weekly read">
+                    {v.house.map(h => (
+                        <article key={h.code} className="fv-house__read">
+                            <h3 className="fm-sector__head"><button type="button" className="cal-link" onClick={() => onPick(h.code)}>{h.name}</button></h3>
+                            <p className="fv-call">{h.text}</p>
+                            <p className="fv-dim">The week of {dayText(h.week)}.</p>
+                        </article>
+                    ))}
+                </div>
+            )}
             <p className="fv-dim">The network of {dayText(v.week)}, {v.window === 'far' ? 'long term' : 'near term (swing)'} — each from its first effect.</p>
             {v.themes?.length > 0 && (
                 <div className="fm-sector fm-sector--themes" aria-label="Themes">
@@ -117,8 +129,28 @@ export function TheList({ list, term, onRetry, onPick }) {
 TheList.propTypes = { list: PropTypes.object.isRequired, term: PropTypes.oneOf(['swing', 'long_term']).isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
 
 /**
- * AN ENTITY'S PAGE on the new network: what is happening (its NOW), its near and far charts week by week, what is decided
- * when — each question by its date, set or assessed — what moves it most, and its companies.
+ * THE WARNINGS (Roy, 2026-12-14): a real chance of a LARGE fall (crisis) or a LARGE rise (upside) in a window, with what
+ * carries it. Nothing when there is none.
+ */
+export function Warnings({ warnings }) {
+    if (!warnings?.length) return null
+    return (
+        <div className="fv-warnings" role="note" aria-label="Warnings">
+            {warnings.map(w => (
+                <p key={`${w.kind}|${w.window}`} className={`fv-warning fv-warning--${w.kind}`}>
+                    <b>{w.kind === 'crisis' ? 'Warning: a large fall' : 'A large rise'}</b> {w.window === 'near' ? 'near term (swing)' : 'long term'} — {pct(w.p)}
+                    {w.rise > 0 && w.was != null && <span className="fv-dim"> (up from {pct(w.was)} last week)</span>}
+                    {w.carried_by?.length > 0 && <><br /><span className="fv-dim">Carried by: {w.carried_by.join(' · ')}</span></>}
+                </p>
+            ))}
+        </div>
+    )
+}
+Warnings.propTypes = { warnings: PropTypes.array }
+
+/**
+ * AN ENTITY'S PAGE on the new network: its warnings and weekly story, what is happening (its NOW), its near and far charts
+ * week by week, what is decided when — each question by its date, set or assessed — what moves it most, and its companies.
  */
 export function EntityPage({ code, retry, book = null, onRetry, onCompany, onEntity, onName = null }) {
     const [page, setPage] = useState({ code: null, status: 'loading', data: null })
@@ -141,16 +173,27 @@ export function EntityPage({ code, retry, book = null, onRetry, onCompany, onEnt
             {p.parents?.length > 0 && (
                 <div className="fv-tags" aria-label="Part of">{p.parents.map(x => <button key={x.code} type="button" className="fv-tag" onClick={() => onEntity(x.code)}>{x.name}</button>)}</div>
             )}
+            <Warnings warnings={p.warnings} />
+            {p.story?.text && (
+                <section className="fv-sec">
+                    <h3 className="fm-sector__head">The story</h3>
+                    <p className="fv-call">{p.story.text}</p>
+                    {p.story.week && <p className="fv-dim">Written for the week of {dayText(p.story.week)}.</p>}
+                </section>
+            )}
             <section className="fv-sec">
                 <h3 className="fm-sector__head">What is happening</h3>
                 {p.now?.length ? <ul className="fv-list">{p.now.map((n, i) => <li key={i}>{n.text}{n.as_of && <span className="fv-dim"> ({dayText(n.as_of)})</span>}</li>)}</ul>
                     : <p className="fm-note">Nothing written yet.</p>}
             </section>
-            <section className="fv-sec">
-                <h3 className="fm-sector__head">The odds week by week</h3>
-                <p className="fv-dim">Near term (swing): {p.near ? readingText(p.near) : 'not clear'}. Long term: {p.far ? readingText(p.far) : 'not clear'}.</p>
-                <OddsChart path={p.path} near={p.near} far={p.far} />
-            </section>
+            {/* The economy and the world have no forecast of their own: their weight is in what they push on the rest. */}
+            {p.kind !== 'economy' && p.kind !== 'world' && (
+                <section className="fv-sec">
+                    <h3 className="fm-sector__head">The odds week by week</h3>
+                    <p className="fv-dim">Near term (swing): {p.near ? readingText(p.near) : 'not clear'}. Long term: {p.far ? readingText(p.far) : 'not clear'}.</p>
+                    <OddsChart path={p.path} near={p.near} far={p.far} />
+                </section>
+            )}
             <section className="fv-sec">
                 <h3 className="fm-sector__head">What is decided when</h3>
                 {p.decided?.length ? (
