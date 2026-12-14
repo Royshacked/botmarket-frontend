@@ -149,6 +149,8 @@ export function CardBubble({ msg, mine = false, onClose = () => {}, onResolve, f
         case 'sleeve_sourced':     return msg.payload ? <SleeveSourcedBubble msg={msg} onClose={onClose} onResolve={onResolve} /> : fallback
         case 'market_brief_offer': return <MarketBriefOfferBubble msg={msg} onClose={onClose} onResolve={onResolve} />
         case 'today_list':         return <TodayListBubble msg={msg} onClose={onClose} onResolve={onResolve} />
+        // The day's list RE-MADE and a pick dropped (backend services/today/deliver.js, 2026-12-14): the same card, its own heading.
+        case 'today_list_update':  return <TodayListBubble msg={msg} onClose={onClose} onResolve={onResolve} heading="For today — changed" />
         case 'setup_shared':       return msg.payload?.blueprint ? <SetupSharedBubble msg={msg} mine={mine} onClose={onClose} onResolve={onResolve} /> : fallback
         default:                   return fallback
     }
@@ -852,14 +854,14 @@ export function MarketBriefOfferBubble({ msg, onClose, onResolve }) {
 }
 
 /** The morning card of TODAY'S LIST (today-list.md §8 4): "3 companies for today: …" — opens the list's window. */
-export function TodayListBubble({ msg, onClose, onResolve }) {
+export function TodayListBubble({ msg, onClose, onResolve, heading = 'For today' }) {
     function handlePrimary() {
         eventBus.emit(OPEN_TODAY_LIST)
         onClose?.()
     }
     return (
         <NotificationCard
-            agent={AGENTS.axl} kind="info" heading="For today"
+            agent={AGENTS.axl} kind="info" heading={heading}
             body={msg.content}
             primaryLabel={msg.actions?.primary?.label ?? 'Open the list'}
             onPrimary={handlePrimary}
@@ -869,7 +871,7 @@ export function TodayListBubble({ msg, onClose, onResolve }) {
     )
 }
 
-TodayListBubble.propTypes = { msg: PropTypes.object.isRequired, onClose: PropTypes.func, onResolve: PropTypes.func.isRequired }
+TodayListBubble.propTypes = { msg: PropTypes.object.isRequired, onClose: PropTypes.func, onResolve: PropTypes.func.isRequired, heading: PropTypes.string }
 
 /**
  * Atlas: a sleeve the build asked for has been screened and researched (sleeveSource, server-side),

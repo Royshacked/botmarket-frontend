@@ -52,6 +52,8 @@ function TodayRow({ pick, onOpen }) {
                     <span>{priceText(pick)}</span>
                     {oddsText(pick) && <span className="today-row__odds">{oddsText(pick)}</span>}
                 </span>
+                {/* The guard (backend today/view.js): the trade changed since the list was made; the list is being re-made. */}
+                {pick.under_review && <span className="today-row__line today-row__review" role="status">Under review — the house changed its view on this name since this list was made.</span>}
                 <span className="today-row__line">{pick.line}</span>
                 {pick.plans.map(x => (
                     <span key={x.id ?? `${x.way}-${x.entry}-${x.stop}`} className="today-row__plan">

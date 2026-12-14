@@ -59,6 +59,13 @@ describe('TodayPanel', () => {
         expect(forecastService.markTodaySeen).toHaveBeenCalledWith('2026-12-08')
         expect(forecastService.markTodaySeen).toHaveBeenCalledTimes(1)
     })
+    it('a pick whose trade changed since the list was made says it is under review', async () => {
+        forecastService.getToday.mockResolvedValue({ ...LIST, picks: [{ ...PICK, under_review: true }] })
+        render(<TodayPanel onCompany={() => {}} />)
+        act(() => openPanel(TODAY_PANEL_ID))
+        await flush()
+        expect(screen.getByRole('status').textContent).toMatch(/Under review — the house changed its view on this name/)
+    })
     it('an empty day says why', async () => {
         forecastService.getToday.mockResolvedValue({ ...LIST, picks: [], none_why: 'Nothing is near its moment.' })
         render(<TodayPanel />)
