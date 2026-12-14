@@ -24,7 +24,7 @@ import { forecastService }   from './forecast/forecast.service.remote'
 const SERVICES = {
     mentorService:     [mentorService,     ['listSetups', 'getSetup', 'armSetup', 'disarmSetup', 'deleteSetup']],
     tradeIdeasService: [tradeIdeasService, ['createIdea', 'getIdeas', 'getIdea', 'deleteIdea', 'updateIdea', 'placeOrders', 'triggerEntry']],
-    forecastService:   [forecastService,   ['getForecast', 'getLists', 'getIndustry', 'getCompany', 'getBook']],
+    forecastService:   [forecastService,   ['getForecast', 'getCompany', 'getBook']],
 }
 
 describe('agent service exports', () => {

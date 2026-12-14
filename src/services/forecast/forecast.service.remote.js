@@ -6,7 +6,7 @@ import { httpService } from '../http.service.js'
 
 const BASE = 'api/forecast'
 
-export const forecastService = { getForecast, getLists, getIndustry, getCompany, writeNote, getBook, getToday, markTodaySeen, getHeat, getNetwork, getEntity, getList }
+export const forecastService = { getForecast, getCompany, getBook, getToday, markTodaySeen, getHeat, getNetwork, getEntity, getList }
 
 // ── THE NEW NETWORK (backend services/network/view.js — network-ui.md, 2026-12-13) ──
 
@@ -28,19 +28,9 @@ async function getList() {
     return data?.rows ?? []
 }
 
-/** The whole view → `{ run, note, flags, market, industries, sectors, themes, questions }`. */
+/** The view on the new network (2026-12-14: the old network is off) → `{ week, house, calls, warnings }` (`week: null` before a first). */
 async function getForecast() {
     return httpService.get(BASE)
-}
-
-/** The house's Swing / Long term lists with the timing read → `{ swing, long_term, timing_record }` (its own, slower read). */
-async function getLists() {
-    return httpService.get(`${BASE}/lists`)
-}
-
-/** One industry or theme → `{ run, row, paths: { near, far }, flags, companies }`. */
-async function getIndustry(code) {
-    return httpService.get(`${BASE}/industries/${encodeURIComponent(code)}`)
 }
 
 /** One company's story → `{ symbol, run, view, line, lead, paths, measured }`. */
@@ -48,15 +38,10 @@ async function getCompany(symbol) {
     return httpService.get(`${BASE}/companies/${encodeURIComponent(symbol)}`)
 }
 
-/** The admin writes the latest run's note now → `{ ok, note }`. */
-async function writeNote() {
-    return httpService.post(`${BASE}/note`, {})
-}
-
 /**
- * THE HOUSE'S WHOLE BOOK (botmarket-backend houseBook.service) — the Covered tab: live coverage split by its target's
- * horizon → `{ asof, swing: [row], long_term: [row], picks, record }`. Each row: price (the last close), rating, target,
- * upside, horizon and target date, the move since the target was set and against SPY, `state` and `origin`.
+ * THE HOUSE'S WHOLE BOOK on the new network (botmarket-backend network/houseRead.houseBook, 2026-12-14) — the Covered tab:
+ * every live trade's horizons on a name the network reads, by term → `{ swing: [row], long_term: [row] }`. Each row: symbol,
+ * name, rating (the verdict), odds, target, upside_pct and target_date.
  */
 async function getBook() {
     const data = await httpService.get(`${BASE}/book`)

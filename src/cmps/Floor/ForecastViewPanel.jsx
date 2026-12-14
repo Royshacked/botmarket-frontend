@@ -3,11 +3,10 @@ import PropTypes from 'prop-types'
 import { DetailPanel } from '../DetailPanel/DetailPanel.jsx'
 import { useDetailPanel } from '../DetailPanel/detailPanel.store.js'
 import { forecastService } from '../../services/forecast/forecast.service.remote.js'
-import { useAuth } from '../../context/AuthContext.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { coveredRows } from './book.utils.js'
-import { tradeTermLines } from './houseTrade.utils.js'
-import { pct, pathMeta, heatClass, callText, FLAG_WORDS, focusView, indexText, sectorsByNote, groupFlags, flagTag, FLAG_GROUP_SHOWN, heatRow, shortDay, KIND_WORD } from './forecastView.utils.js'
+import { tradeTermLines, dayText } from './houseTrade.utils.js'
+import { pct, pathMeta, focusView, heatRow, shortDay, KIND_WORD } from './forecastView.utils.js'
 import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow } from './companyTable.utils.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
@@ -44,7 +43,6 @@ export const TABS = Object.freeze([
 // the prop stays until the Floor stops passing it (Mentor's chat retires in its own session).
 export function ForecastViewPanel({ focus = null }) {
     const { isOpen } = useDetailPanel(FORECAST_PANEL_ID)
-    const isAdmin = Boolean(useAuth()?.isAdmin)
     const [view, setView] = useState(TOP)
     // Near (swing) or far (long term): which the map is coloured by (Roy, 2026-12-13).
     const [window, setWindow] = useState(DEFAULT_WINDOW)
@@ -56,7 +54,6 @@ export function ForecastViewPanel({ focus = null }) {
     const [book, setBook] = useState({ status: 'idle', data: null })
     const [detail, setDetail] = useState({ key: null, status: 'idle', data: null })
     const [retry, setRetry] = useState(0)
-    const [writing, setWriting] = useState(false)
 
     // Every open starts on the view — unless a card asked for a company or an industry, which may arrive just before or
     // just after the open (the old map's rule, kept).
@@ -181,10 +178,6 @@ export function ForecastViewPanel({ focus = null }) {
     const here = detail.key === key ? detail : { key, status: 'loading', data: null }
     const back = (label, to) => <button type="button" className="cal-nav__btn" onClick={() => setView(to)}>‹ {label}</button>
     const windows = <WindowToggle window={window} onChange={setWindow} />
-    const writeNote = async () => {
-        setWriting(true)
-        try { await forecastService.writeNote(); setRetry(n => n + 1) } catch { /* the note stays as it was */ } finally { setWriting(false) }
-    }
 
     let title, meta = null, actions, body
     if (view.level === 'company') {
@@ -211,17 +204,8 @@ export function ForecastViewPanel({ focus = null }) {
             onCompany={sym => setView({ level: 'company', symbol: sym, from: { code: view.code, name: known ?? entityName } })} />
     } else {
         title = 'Analysis'
-        meta = d?.run ? <span>as of {d.run.as_of}</span> : null
-        actions = (
-            <div className="cal-nav">
-                {tab === 'map' && windows}
-                {tab === 'view' && isAdmin && d?.run && (
-                    <button type="button" className="cal-nav__btn" onClick={writeNote} disabled={writing} title="Write this run's note now (one paid call)">
-                        {writing ? 'Writing…' : 'Write the note'}
-                    </button>
-                )}
-            </div>
-        )
+        meta = d?.week ? <span>the network of {dayText(d.week)}</span> : null
+        actions = <div className="cal-nav">{tab === 'map' && windows}</div>
         const retryAll = () => setRetry(n => n + 1)
         const toCompany = sym => setView({ level: 'company', symbol: sym })
         body = (
@@ -266,116 +250,68 @@ function Loading({ data, onRetry, children }) {
     const d = data.data
     if (data.status === 'error' && !d) return <p className="fm-note">Couldn’t load the forecast. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
     if (!d) return <p className="fm-note" role="status">Loading…</p>
-    if (!d.run) return <p className="fm-note">No forecast yet.</p>
+    if (!d.week) return <p className="fm-note">No forecast yet.</p>
     return children
 }
 Loading.propTypes = { data: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, children: PropTypes.node }
 
 
-/** A company named in the note: its symbol opens its story, the line says what lies ahead for it. */
-function NoteName({ n, onCompany }) {
+/** An entity named in the view: a company or an index fund opens its page, the rest their entity page. */
+function opener(x, { onIndustry, onCompany }) {
+    if (x.symbol) return () => onCompany(x.symbol)
+    if (/^C_/.test(x.code)) return () => onCompany(x.code.slice(2))
+    return () => onIndustry(x.code)
+}
+
+/** One call or warning line: its name (opens it) and what it says. */
+function NamedLine({ x, line, open }) {
     return (
         <li className="fv-name">
-            <button type="button" className="fv-name__sym" onClick={() => onCompany(n.symbol)} title="Open">{n.symbol}</button>
-            <span className="fv-name__line">{n.line}</span>
+            <button type="button" className="fv-name__sym" onClick={open} title="Open">{x.name ?? x.code}</button>
+            <span className="fv-name__line">{line}</span>
         </li>
     )
 }
-NoteName.propTypes = { n: PropTypes.object.isRequired, onCompany: PropTypes.func.isRequired }
+NamedLine.propTypes = { x: PropTypes.object.isRequired, line: PropTypes.string.isRequired, open: PropTypes.func.isRequired }
+
+const SIZE_WORD = Object.freeze({ small: 'a small', medium: 'a medium', large: 'a large' })
+const TERM_WORD = Object.freeze({ near: 'near term', far: 'long term' })
 
 /**
- * The week's note as STORYLINES (Roy, 2026-11-29): a headline, the threads running in the world — each its story, how it
- * could go, what to watch, the companies in it and the industries it touches (open their tile) — then the companies the
- * house calls, each by what lies ahead.
+ * B. The view on the NEW network (Roy, 2026-12-14: the old network is off): the economy's and the world's weekly reads, the
+ * warnings of a large fall or rise, the week's calls near and long term — and how to read the rest. Each name opens its page.
  */
-function Storylines({ note, onIndustry, onCompany }) {
-    return (
-        <div className="fv-note fv-story">
-            {note.headline && <p className="fv-story__headline">{note.headline}</p>}
-            {note.storylines.map((st, i) => (
-                <article key={i} className="fv-story__thread" aria-label={st.title}>
-                    <h4 className="fv-story__title">{st.title}</h4>
-                    <p>{st.story}</p>
-                    {st.could_go?.length > 0 && (
-                        <>
-                            <p className="fv-story__label">How it could go</p>
-                            <ul className="fv-list">{st.could_go.map((x, j) => <li key={j}>{x}</li>)}</ul>
-                        </>
-                    )}
-                    {st.watch && <p><span className="fv-story__label">Watch</span> {st.watch}</p>}
-                    {st.names?.length > 0 && <ul className="fv-names" aria-label="Names in it">{st.names.map(n => <NoteName key={n.symbol} n={n} onCompany={onCompany} />)}</ul>}
-                    {st.touches?.length > 0 && (
-                        <div className="fv-tags" aria-label="Touches">
-                            {st.touches.map(t => <button key={t.code} type="button" className="fv-tag" onClick={() => onIndustry(t.code)}>{t.name}</button>)}
-                        </div>
-                    )}
-                </article>
-            ))}
-            {note.market && <p><b>The market.</b> {note.market}</p>}
-            {note.companies?.length > 0 && (
-                <article className="fv-story__thread" aria-label="Companies in focus">
-                    <h4 className="fv-story__title">Companies in focus</h4>
-                    <ul className="fv-names">{note.companies.map(n => <NoteName key={n.symbol} n={n} onCompany={onCompany} />)}</ul>
-                </article>
-            )}
-        </div>
-    )
-}
-Storylines.propTypes = { note: PropTypes.object.isRequired, onIndustry: PropTypes.func.isRequired, onCompany: PropTypes.func.isRequired }
-
-/** B. The view — what's on the table, the market, and how to read the rest: the one place with words. */
 function TheView({ d, onIndustry, onCompany }) {
+    const nav = { onIndustry, onCompany }
+    const calls = (w) => [...(d.calls?.[w]?.up ?? []).map(x => ({ ...x, side: 'up' })), ...(d.calls?.[w]?.down ?? []).map(x => ({ ...x, side: 'down' }))]
     return (
         <div className="fv-view">
-            <Section head="What’s on the table" line={`as of ${d.note?.as_of ?? d.run.as_of}`}>
-                {d.note?.storylines?.length > 0 ? <Storylines note={d.note} onIndustry={onIndustry} onCompany={onCompany} /> : d.note ? (
-                    // A note from before the storylines (2026-11-29): its four parts.
-                    <div className="fv-note">
-                        {d.note.market && <p><b>The market.</b> {d.note.market}</p>}
-                        {d.note.industries && <p><b>Industries.</b> {d.note.industries}</p>}
-                        {d.note.themes && <p><b>Themes.</b> {d.note.themes}</p>}
-                        {d.note.can_happen?.length > 0 && (
-                            <>
-                                <p><b>What can happen.</b></p>
-                                <ul className="fv-list">{d.note.can_happen.map((x, i) => <li key={i}>{x}</li>)}</ul>
-                            </>
-                        )}
-                    </div>
-                ) : <p className="fm-note">This week’s note is not written yet.</p>}
+            <Section head="This week" line={`the network of ${dayText(d.week)}`}>
+                {d.house?.length > 0 ? d.house.map(h => (
+                    <article key={h.code} className="fv-house__read">
+                        <h4 className="fv-story__title"><button type="button" className="cal-link" onClick={() => onIndustry(h.code)}>{h.name}</button></h4>
+                        <p className="fv-call">{h.text}</p>
+                    </article>
+                )) : <p className="fm-note">The week’s reads are not written yet.</p>}
             </Section>
-            {d.flags?.length > 0 && (
-                <Section head="Moving this week">
-                    {groupFlags(d.flags).map(g => <FlagGroup key={g.key} group={g} />)}
-                </Section>
-            )}
-            {d.asked?.length > 0 && (
-                // ASKED BY USERS (forecast-questions.md §6 4, 2026-11-29): the questions users built into the forecast — what
-                // the house expects for each, never who asked. A company opens its page.
-                <Section head="Asked by users">
-                    <ul className="fv-names" aria-label="Asked by users">
-                        {d.asked.map((a, i) => (a.kind === 'company'
-                            ? <NoteName key={`c${a.symbol}`} n={{ symbol: a.symbol, line: `${a.name ? `${a.name} — ` : ''}the house's own read: ${callText(a.near)}` }} onCompany={onCompany} />
-                            : (
-                                <li key={`e${i}`} className="fv-name fv-name--q">
-                                    <span className="fv-name__line"><b>{a.question}</b> — {a.answers.map(o => `${o.label} ${pct(o.p)}`).join(' · ')}{a.resolve_by ? ` (decided by ${a.resolve_by})` : ''}</span>
-                                </li>
-                            )))}
+            {d.warnings?.length > 0 && (
+                <Section head="Warnings">
+                    <ul className="fv-names" aria-label="Warnings">
+                        {d.warnings.map(x => <NamedLine key={`${x.code}:${x.warning}:${x.window}`} x={x} open={opener(x, nav)}
+                            line={`${x.warning === 'crisis' ? 'Crisis' : 'Upside'} — ${pct(x.p)} chance of a large ${x.warning === 'crisis' ? 'fall' : 'rise'}, ${TERM_WORD[x.window]}${x.rise != null && x.rise > 0 ? `, up ${Math.round(x.rise * 100)} points this week` : ''}.`} />)}
                     </ul>
                 </Section>
             )}
-            {d.market?.length > 0 && (
-                <Section head="The market">
-                    <p className="fv-call">How likely the events ahead push each index up or down on balance — not a price forecast. It weighs
-                        shocks, not the market’s usual drift, so it leans to down. A large fall or rise is a move of the size a crisis or a rally makes.</p>
-                    <div className="fv-indexes">{d.market.map(m => <IndexCard key={m.code} row={m} label={`${m.symbol ?? m.code} · ${m.name}`} />)}</div>
+            {['near', 'far'].map(w => (
+                <Section key={w} head={w === 'near' ? 'The calls — near term (swing)' : 'The calls — long term'}>
+                    {calls(w).length ? (
+                        <ul className="fv-names" aria-label={`The calls, ${TERM_WORD[w]}`}>
+                            {calls(w).map(x => <NamedLine key={`${x.code}:${x.side}`} x={x} open={opener(x, nav)}
+                                line={`${x.side === 'up' ? 'Up' : 'Down'}: ${pct(x.p)} chance of at least ${SIZE_WORD[x.size] ?? 'a'} ${x.side === 'up' ? 'rise' : 'fall'}.`} />)}
+                        </ul>
+                    ) : <p className="fm-note">No calls {TERM_WORD[w]} this week.</p>}
                 </Section>
-            )}
-            {d.sector_rows?.length > 0 && (
-                // THE SECTORS AS A WHOLE (coverage §5, §7): each by its ETF, the ones that say the most first; one opens its page.
-                <Section head="Sectors as a whole">
-                    <div className="fv-indexes">{sectorsByNote(d.sector_rows).map(r => <IndexCard key={r.code} row={r} label={`${r.name}${r.symbol ? ` · ${r.symbol}` : ''}`} onOpen={() => onIndustry(r.code)} />)}</div>
-                </Section>
-            )}
+            ))}
             <Section head="How to read it">
                 <ul className="fv-list">
                     <li><b>Heat map</b> — each industry and theme, coloured by how the events ahead lean for it: green for, red against. W or L marks a
@@ -384,7 +320,7 @@ function TheView({ d, onIndustry, onCompany }) {
                     <li><b>Heating up</b> and <b>Cooling down</b> — whose case is getting stronger or weaker, judged each day over its
                         last reads: industries, themes, sectors and companies, with the odds then and now and why. A sell getting stronger is heating up.</li>
                     <li><b>Swing</b> — the house’s Buys whose horizon ends within 6 months; <b>Long term</b> — those ending later. The bar shows how long each horizon is.</li>
-                    <li><b>Covered</b> — every company the analyst covers, with his rating and the upside to his target.</li>
+                    <li><b>Covered</b> — every name the house trades, each horizon with its verdict and the move to its target.</li>
                     <li>This is a forecast in test — untested, and not advice to buy or sell.</li>
                 </ul>
             </Section>
@@ -450,34 +386,6 @@ HeatList.propTypes = { heat: PropTypes.object.isRequired, dir: PropTypes.oneOf([
     onCompany: PropTypes.func.isRequired, onGroup: PropTypes.func.isRequired }
 
 
-/**
- * One kind of "Moving this week" (Roy, 2026-12-08): its head with the count, the first FLAG_GROUP_SHOWN, "show all" for the
- * rest — nothing dropped.
- */
-function FlagGroup({ group }) {
-    const [all, setAll] = useState(false)
-    const shown = all ? group.flags : group.flags.slice(0, FLAG_GROUP_SHOWN)
-    const more = group.flags.length - shown.length
-    const plain = group.flags.every(f => !flagTag(f))
-    return (
-        <div className={`fv-flag-group fv-flag-group--${group.key}`}>
-            <h4 className="fv-flag-group__head">{group.head} <span className="fv-flag-group__n">{group.flags.length}</span></h4>
-            <ul className={`fv-flags${plain ? ' fv-flags--plain' : ''}`} aria-label={group.head}>
-                {shown.map((f, i) => (
-                    <li key={i} className={`fv-flag fv-flag--${f.kind}${f.real === 'noise' ? ' fv-flag--noise' : ''}`}>
-                        {!plain && <span className="fv-flag__kind">{flagTag(f)}</span>}
-                        <span className="fv-flag__line">{f.line ?? f.name}</span>
-                    </li>
-                ))}
-            </ul>
-            {(more > 0 || all) && group.flags.length > FLAG_GROUP_SHOWN && (
-                <button type="button" className="fv-flag-group__more" onClick={() => setAll(a => !a)}>{all ? 'Show fewer' : `Show all ${group.flags.length}`}</button>
-            )}
-        </div>
-    )
-}
-FlagGroup.propTypes = { group: PropTypes.shape({ key: PropTypes.string, head: PropTypes.string, flags: PropTypes.array }).isRequired }
-
 function Section({ head, line = null, children }) {
     return (
         <section className="fv-sec">
@@ -487,31 +395,6 @@ function Section({ head, line = null, children }) {
     )
 }
 Section.propTypes = { head: PropTypes.string.isRequired, line: PropTypes.string, children: PropTypes.node }
-
-/**
- * An index or a sector as a whole (coverage §7): the next 6 months and 6–24 months out — up, down and the chance of a LARGE
- * move — and its crisis / upside flags with their line. No questions (Roy, 2026-11-28).
- */
-function IndexCard({ row, label, onOpen = null }) {
-    // A SECTOR's window is a windowView, as its heat-map tile's: the same colour (`heat`) and numbers (`lean`), so the card and
-    // the tile never disagree. The market's is { up, down }: its own.
-    const show = (w) => (w ? w.lean ?? w : null)
-    const colour = row.near ? (typeof row.near.heat === 'number' ? row.near : { heat: (row.near.up ?? 0) - (row.near.down ?? 0) }) : null
-    const body = (
-        <>
-            <span className="fv-index__name">{label}</span>
-            {(row.flags ?? []).map((f, i) => <span key={i} className={`fv-index__badge fv-index__badge--${f.kind}`}>{FLAG_WORDS[f.kind]}{f.window === 'far' ? ' · 6–24 months' : ''}</span>)}
-            <span className="fv-index__line"><b>Next 6 months:</b> {indexText(show(row.near), row.tail?.near)}</span>
-            <span className="fv-index__line"><b>6–24 months:</b> {indexText(show(row.far), row.tail?.far)}</span>
-            {(row.flags ?? []).filter(f => f.line).map((f, i) => <span key={`l${i}`} className="fv-index__why">{f.line}</span>)}
-        </>
-    )
-    const cls = `fv-index fm-tile--${heatClass(colour)}`
-    return onOpen
-        ? <button type="button" className={cls} onClick={onOpen} data-code={row.code}>{body}</button>
-        : <div className={cls} data-code={row.code}>{body}</div>
-}
-IndexCard.propTypes = { row: PropTypes.object.isRequired, label: PropTypes.string.isRequired, onOpen: PropTypes.func }
 
 
 // ─── an industry and a company: simple — the call and what it is made of, no questions (Roy, 2026-11-28) ───
