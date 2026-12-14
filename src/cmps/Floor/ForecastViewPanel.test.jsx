@@ -538,3 +538,15 @@ describe('the house\'s weekly read on top of the map (Roy, 2026-12-14)', () => {
         expect(onPick).toHaveBeenCalledWith('macro')
     })
 })
+
+describe('the market row (Roy, 2026-12-14)', () => {
+    it('shows the indices as tiles that open their fund\'s page', async () => {
+        const { NetworkMap } = await import('./NetworkView.jsx')
+        const onPick = vi.fn(), onCompany = vi.fn()
+        render(<NetworkMap net={{ status: 'ok', data: { week: '2026-12-12', window: 'near', indices: [{ code: 'M_SPY', symbol: 'SPY', kind: 'index', name: 'S&P 500', near: null, far: null, heat: null }], sectors: [], industries: [], themes: [] } }} onRetry={() => {}} onPick={onPick} onCompany={onCompany} />)
+        const row = screen.getByLabelText('The market')
+        fireEvent.click(within(row).getByText('S&P 500'))
+        expect(onCompany).toHaveBeenCalledWith('SPY')
+        expect(onPick).not.toHaveBeenCalled()
+    })
+})

@@ -235,7 +235,7 @@ export function ForecastViewPanel({ focus = null }) {
                 {tab === 'heating' || tab === 'cooling'
                     ? <HeatList heat={heat} dir={tab} onRetry={retryAll} onCompany={toCompany} onGroup={code => setView({ level: 'industry', code })} />
                     : tab === 'swing' || tab === 'long_term' ? <TheList list={lists} term={tab} onRetry={retryAll} onPick={toCompany} />
-                    : tab === 'map' ? <NetworkMap net={net} onRetry={retryAll} onPick={code => setView({ level: 'industry', code })} />
+                    : tab === 'map' ? <NetworkMap net={net} onRetry={retryAll} onPick={code => setView({ level: 'industry', code })} onCompany={toCompany} />
                     : tab === 'covered' ? <CoveredList book={book} onRetry={retryAll} onPick={toCompany} />
                     : (
                         <Loading data={data} onRetry={retryAll}>

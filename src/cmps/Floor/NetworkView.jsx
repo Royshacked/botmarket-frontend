@@ -47,7 +47,7 @@ function NetTile({ row, onPick, whole = false }) {
 NetTile.propTypes = { row: PropTypes.object.isRequired, onPick: PropTypes.func.isRequired, whole: PropTypes.bool }
 
 /** The heat map on the new network: the themes, then each sector — the sector as a whole first, its industries hottest first. */
-export function NetworkMap({ net, onRetry, onPick }) {
+export function NetworkMap({ net, onRetry, onPick, onCompany = null }) {
     const v = net.data
     if (!v) {
         return net.status === 'error'
@@ -70,6 +70,14 @@ export function NetworkMap({ net, onRetry, onPick }) {
                 </div>
             )}
             <p className="fv-dim">The network of {dayText(v.week)}, {v.window === 'far' ? 'long term' : 'near term (swing)'} — each from its first effect.</p>
+            {/* THE INDICES (Roy, 2026-12-14): an output of their sectors, the economy and the world. */}
+            {v.indices?.length > 0 && (
+                <div className="fm-sector fm-sector--indices" aria-label="The market">
+                    <h3 className="fm-sector__head">The market</h3>
+                    {/* Each opens its fund's page — the house's trade and setups on SPY, QQQ, IWM, DIA. */}
+                    <div className="fm-grid">{v.indices.map(t => <NetTile key={t.code} row={t} onPick={code => (onCompany && t.symbol ? onCompany(t.symbol) : onPick(code))} />)}</div>
+                </div>
+            )}
             {v.themes?.length > 0 && (
                 <div className="fm-sector fm-sector--themes" aria-label="Themes">
                     <h3 className="fm-sector__head">Themes</h3>
@@ -88,7 +96,7 @@ export function NetworkMap({ net, onRetry, onPick }) {
         </div>
     )
 }
-NetworkMap.propTypes = { net: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired }
+NetworkMap.propTypes = { net: PropTypes.object.isRequired, onRetry: PropTypes.func.isRequired, onPick: PropTypes.func.isRequired, onCompany: PropTypes.func }
 
 /**
  * THE LISTS (network-ui.md 1, 6 — Swing and Long term again, 2026-12-13): the house's live trades on its gated verdicts — a
