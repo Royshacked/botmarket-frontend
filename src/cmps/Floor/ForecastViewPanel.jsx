@@ -32,8 +32,12 @@ export const FORECAST_PANEL_ID = 'forecasts'
 const TOP = { level: 'view' }
 /** The view's tabs (Roy, 2026-11-28; Covered from the Hotlist, 2026-11-29; Event driven gone with Echo, 2026-11-30; Heating up ·
  * Cooling down, 2026-12-08), the map first. */
+// HIDDEN until the new network has enough reads to compare (Roy, 2026-12-15): two test weeks and a day of rule changes
+// would read as heat. Turn back on once there are two real weeks (from 2026-12-25).
+export const HEAT_SHOWN = false
+const HEAT_TABS = [{ key: 'heating', label: 'Heating up' }, { key: 'cooling', label: 'Cooling down' }]
 export const TABS = Object.freeze([
-    { key: 'map', label: 'Heat map' }, { key: 'view', label: 'The view' }, { key: 'heating', label: 'Heating up' }, { key: 'cooling', label: 'Cooling down' },
+    { key: 'map', label: 'Heat map' }, { key: 'view', label: 'The view' }, ...(HEAT_SHOWN ? HEAT_TABS : []),
     // Swing and Long term (Roy, 2026-12-13: back to near / far): the house's trades by the length of their horizon.
     { key: 'swing', label: 'Swing' }, { key: 'long_term', label: 'Long term' }, { key: 'covered', label: 'Covered' },
 ])
@@ -316,8 +320,8 @@ function TheView({ d, onIndustry, onCompany }) {
                     <li><b>Heat map</b> — each industry and theme, coloured by how the events ahead lean for it: green for, red against. W or L marks a
                         call: 60% or more to win or to lose, and 40 points ahead of the other side. Each tile’s clock starts at its first event: near term (swing) is what acts in its first 6 months, long term what acts after; an event counts only while its effect lasts. The first tile of each sector is the sector
                         as a whole: what would move all of it. Open a tile for what drives it and its companies.</li>
-                    <li><b>Heating up</b> and <b>Cooling down</b> — whose case is getting stronger or weaker, judged each day over its
-                        last reads: industries, themes, sectors and companies, with the odds then and now and why. A sell getting stronger is heating up.</li>
+                    {HEAT_SHOWN && <li><b>Heating up</b> and <b>Cooling down</b> — whose case is getting stronger or weaker, judged each day over its
+                        last reads: industries, themes, sectors and companies, with the odds then and now and why. A sell getting stronger is heating up.</li>}
                     <li><b>Swing</b> — the house’s Buys whose horizon ends within 6 months; <b>Long term</b> — those ending later. The bar shows how long each horizon is.</li>
                     <li><b>Covered</b> — every name the house trades, each horizon with its verdict and the move to its target.</li>
                     <li>This is a forecast in test — untested, and not advice to buy or sell.</li>

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react'
-import { ForecastViewPanel, FORECAST_PANEL_ID } from './ForecastViewPanel.jsx'
+import { ForecastViewPanel, FORECAST_PANEL_ID, HEAT_SHOWN } from './ForecastViewPanel.jsx'
 import { openPanel, closePanel } from '../DetailPanel/detailPanel.store.js'
 import { forecastService } from '../../services/forecast/forecast.service.remote.js'
 
@@ -102,7 +102,7 @@ describe('ForecastViewPanel — the four tabs', () => {
         await flush()
         expect(title()).toBe('Analysis')
         // Swing and Long term again (Roy, 2026-12-13: back to near / far).
-        expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', 'Heating up', 'Cooling down', 'Swing', 'Long term', 'Covered'])
+        expect(within(panel()).getAllByRole('tab').map(t => t.textContent)).toEqual(['Heat map', 'The view', ...(HEAT_SHOWN ? ['Heating up', 'Cooling down'] : []), 'Swing', 'Long term', 'Covered'])
         expect(within(panel()).getByRole('tab', { name: 'Heat map' }).getAttribute('aria-selected')).toBe('true')
         expect(forecastService.getForecast).toHaveBeenCalledTimes(1)
         expect(forecastService.getList).toHaveBeenCalledTimes(1)
@@ -374,7 +374,8 @@ describe('ForecastViewPanel — an industry and a company', () => {
     })
 })
 
-describe('ForecastViewPanel — Heating up · Cooling down', () => {
+// Hidden until there are enough reads (Roy, 2026-12-15): these run again when HEAT_SHOWN is turned back on.
+describe.skipIf(!HEAT_SHOWN)('ForecastViewPanel — Heating up · Cooling down', () => {
     it('a mixed list: groups and companies, the base row, what moved, the line; a row opens its page', async () => {
         await open()
         expect(forecastService.getHeat).toHaveBeenCalledTimes(1)
