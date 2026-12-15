@@ -6,7 +6,7 @@ import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { VERDICT_LABEL, dayText, planLine, planName, whenText, relationText } from './houseTrade.utils.js'
-import { WINDOWS, tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, nowLabel, nowClass, nowTitle } from './networkView.utils.js'
+import { WINDOWS, tileOf, readingText, sizeArrows, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, nowLabel, nowClass, nowTitle } from './networkView.utils.js'
 import { OddsChart } from './OddsChart.jsx'
 import { BuildTrade } from './BuildTrade.jsx'
 import { CompanyTable } from './CompanyTable.jsx'
@@ -33,17 +33,22 @@ WindowToggle.propTypes = { window: PropTypes.string.isRequired, onChange: PropTy
 
 function NetTile({ row, onPick, whole = false }) {
     const w = tileOf(row.heat)
-    const badge = callBadge(w)
+    const badge = callBadge(w), arrows = sizeArrows(row.heat)
     // The hand-picked photo, else the one the backend keeps for a new tile (media/photos.js: `row.photo`), else plain.
     const photo = heatmapPhoto(row.code) ?? row.photo ?? null
     return (
         <button type="button" className={`fm-tile fm-tile--${heatClass(w)}${whole ? ' fm-tile--whole' : ''}${photo ? ' fm-tile--photo' : ''}`} onClick={() => onPick(row.code)} data-code={row.code}
             style={photo ? { '--fm-photo': `url(${photo})` } : undefined} title={`${row.name}\n${readingText(row.heat)}`}>
             <span className="fm-tile__name">{row.name}</span>
+            {/* How big the move, above the odds: one arrow per size likely, each way (sizeArrows). */}
+            {arrows && (arrows.up > 0 || arrows.down > 0) && (
+                <span className="fm-tile__size" aria-label={`Move size: ${arrows.up} of 3 up, ${arrows.down} of 3 down`}>
+                    <span className="fm-tile__size-up">{'▲'.repeat(arrows.up)}</span>
+                    <span className="fm-tile__size-down">{'▼'.repeat(arrows.down)}</span>
+                </span>
+            )}
             <span className="fm-tile__foot"><span className="fm-tile__move">{w ? `${pct(w.p_win)} / ${pct(w.p_lose)}` : '—'}</span></span>
             {badge && <span className={`fm-tile__badge fm-tile__badge--${badge === 'W' ? 'swing' : 'avoid'} fm-tile__badge--high`} aria-label={badge === 'W' ? 'Called to win' : 'Called to lose'}>{badge}</span>}
-            {/* A big move likely either way (sizes.js BIG_AT, §9b): a large move's chance is high. */}
-            {w?.big && <span className="fm-tile__big" aria-label="A big move likely" title="A big move likely">BIG</span>}
         </button>
     )
 }

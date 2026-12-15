@@ -439,6 +439,15 @@ function CompanyStory({ story, symbol, onRetry }) {
             {trade && <BottomLine trade={s.trade} setups={s.setups ?? null} symbol={symbol} />}
             {/* A trade that could not be READ is said as one — never "no trade" (CR 2026-12-04). */}
             {!trade && s.trade_unread === true && <p className="fm-note">The house’s trade on {s.symbol} could not be read just now.</p>}
+            {/* HOW BIG THE MOVE (backend sizes.js, §9b; Roy, 2026-12-15): the network's chances by size, in percent of the
+                stock's own move; a company the gate kept closed reads its industry's, in words. */}
+            {(s.near?.ladder || s.far?.ladder) && (
+                <div className="fv-sizes">
+                    <h4 className="fv-sizes__title">How big the move{s.from ? ` (its ${s.from.name}’s)` : ''}</h4>
+                    {s.near?.ladder && <p className="fv-sizes__line"><b>Near term:</b> {s.near.ladder.line}</p>}
+                    {s.far?.ladder && <p className="fv-sizes__line"><b>Long term:</b> {s.far.ladder.line}</p>}
+                </div>
+            )}
             {s.story && <div className="fv-story-lead"><StoryText story={s.story} name={s.symbol} /></div>}
             {!trade && !s.story && s.trade_unread !== true && <p className="fm-note">Nothing on {s.symbol} yet: the house has no trade or story on it.</p>}
         </div>

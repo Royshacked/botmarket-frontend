@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react'
 import { HouseSetupCards, NetworkMap, TheList } from './NetworkView.jsx'
-import { tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, spanText, chartPath, nowLabel, nowClass, nowTitle } from './networkView.utils.js'
+import { tileOf, readingText, sizeArrows, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, spanText, chartPath, nowLabel, nowClass, nowTitle } from './networkView.utils.js'
 import { mentorService } from '../../services/mentor/mentor.service.remote.js'
 
 // The company page's setups apart, each with its odds and Build trade (network-ui.md 7, 8, 12), and the pure helpers.
@@ -89,6 +89,10 @@ describe('networkView.utils', () => {
             .toBe('55% up (50% by 10%+, 44% by 20%+) · 35% down (30% by 10%+, 25% by 20%+)')
         expect(tileOf({ heat: 0.2, p_win: 0.55, p_lose: 0.35, big: true }).big).toBe(true)
         expect(tileOf({ heat: 0.2, p_win: 0.55, p_lose: 0.35 }).big).toBe(false)
+        // The arrows above the odds: one per size whose chance is SIZE_AT or more, each way (semiconductors on dev).
+        expect(sizeArrows({ ladder: { up: [0.547, 0.495, 0.437], down: [0.354, 0.301, 0.254] } })).toEqual({ up: 3, down: 1 })
+        expect(sizeArrows({ ladder: { up: [0.2, 0.1, 0.05], down: [0.3, 0.2, 0.1] } })).toEqual({ up: 0, down: 0 })
+        expect(sizeArrows({ p_win: 0.5 })).toBe(null)
         expect(spanText({ from: '2026-12-12', to: '2027-06-12' })).toBe('Dec 12, 2026 – Jun 12, 2027')
         expect(spanText(null)).toBe(null)
         expect(chartPath([{ week: '2026-12-05', near: { p_win: 0.5, p_lose: 0.2 }, far: null }, { week: '2026-12-12', near: { p_win: 0.6, p_lose: 0.1 }, far: { p_win: 0.4, p_lose: 0.3 } }]))

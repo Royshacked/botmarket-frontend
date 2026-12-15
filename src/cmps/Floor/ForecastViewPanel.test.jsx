@@ -352,6 +352,16 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(within(p).queryByText('The analyst')).toBeNull()
     })
 
+    it('how big the move: each window\'s ladder in percent of its own move, between what to do and the story', async () => {
+        const near = { p_win: 0.43, p_lose: 0.4, ladder: { line: '43% up (34% by 30%+, 27% by 60%+) · 40% down (32% by 30%+, 25% by 60%+)' } }
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: TRADE, near, far: null, story: { text: 'JPM lends money.', written_on: '2026-12-04', by: 'prometheus', up: [], down: [], questions: [] } })
+        await open({ focus: { symbol: 'JPM' } })
+        const p = panel()
+        expect(within(p).getByText('How big the move')).toBeTruthy()
+        expect(within(p).getByText(/43% up \(34% by 30%\+, 27% by 60%\+\)/)).toBeTruthy()
+        expect(within(p).queryByText(/Long term:/)).toBeNull()
+    })
+
     it('no trade and no story: said plainly', async () => {
         forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: null, story: null })
         await open({ focus: { symbol: 'JPM' } })

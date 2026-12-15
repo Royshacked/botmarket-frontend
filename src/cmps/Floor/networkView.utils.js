@@ -35,6 +35,21 @@ export function tileOf(h) {
         big: Boolean(h.big) }
 }
 
+/** A size counts on a tile when its chance is this or more (the backend's BIG_AT, services/sizes.js). */
+export const SIZE_AT = 0.35
+
+/**
+ * HOW BIG THE MOVE (Roy, 2026-12-15: "put arrows above the odds on entity card that describe how big is the move"): one
+ * arrow per size — small, medium, large — whose chance is SIZE_AT or more, each way, from the backend's ladder. A large
+ * rise likely: ▲▲▲. `{ up, down }` counts, or null with no ladder. Pure.
+ */
+export function sizeArrows(h) {
+    const l = h?.ladder
+    if (!l) return null
+    const n = (xs) => (xs ?? []).filter(x => Number.isFinite(x) && x >= SIZE_AT).length
+    return { up: n(l.up), down: n(l.down) }
+}
+
 /**
  * A tile's or a reading's line, with its call. With the backend's LADDER (sizes.js, §9b — Roy, 2026-12-15: "55 percent up a
  * little or 55 percent blow upwards?"): every size, in percent of its own move where it has one ("55% up (50% by 10%+, 44%
