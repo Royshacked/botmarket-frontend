@@ -31,14 +31,19 @@ export function byTerm(rows) {
 /** A tile's reading in the map's window → the shape heatClass / callBadge read (`heat`, `call: 'win' | 'lose'`). Pure. */
 export function tileOf(h) {
     if (!h) return null
-    return { heat: h.heat, p_win: h.p_win, p_lose: h.p_lose, call: h.call?.side === 'up' ? 'win' : h.call?.side === 'down' ? 'lose' : null, size: h.call?.size ?? null }
+    return { heat: h.heat, p_win: h.p_win, p_lose: h.p_lose, call: h.call?.side === 'up' ? 'win' : h.call?.side === 'down' ? 'lose' : null, size: h.call?.size ?? null,
+        big: Boolean(h.big) }
 }
 
-/** A tile's or a reading's line: "win 62% · lose 20%" and its call. Pure. */
+/**
+ * A tile's or a reading's line, with its call. With the backend's LADDER (sizes.js, §9b — Roy, 2026-12-15: "55 percent up a
+ * little or 55 percent blow upwards?"): every size, in percent of its own move where it has one ("55% up (50% by 10%+, 44%
+ * by 20%+) · 35% down (…)"); without it, "win 62% · lose 20%". Pure.
+ */
 export function readingText(h) {
     if (!h || (h.p_win == null && h.p_lose == null)) return 'no reading'
     const call = h.call ? ` — called ${h.call.side} ${h.call.size}` : ''
-    return `win ${pct(h.p_win)} · lose ${pct(h.p_lose)}${call}`
+    return h.ladder?.line ? `${h.ladder.line}${call}` : `win ${pct(h.p_win)} · lose ${pct(h.p_lose)}${call}`
 }
 
 /** The map's rows grouped by sector, each group's tiles hottest first; the sector itself first in its group. Pure. */

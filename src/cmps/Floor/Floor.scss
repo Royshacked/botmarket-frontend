@@ -1548,6 +1548,19 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
     &__move { font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
     &__cov  { font-size: 10.5px; color: var(--text-secondary); }
 
+    // A big move likely either way (backend sizes.js, §9b; Roy, 2026-12-15): a small tag at the top left, plain text.
+    &__big {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: .5px;
+        color: var(--text-primary);
+        text-shadow: 0 0 3px var(--bg-base);
+    }
+
     // The verdict letter. Confidence is its weight: outlined (low), tinted (medium), solid (high). Roy, 2026-10-31: the
     // letters were hard to read at 9.5px on a tinted tile — bigger, and the letter always lighter than its colour.
     &__badge {

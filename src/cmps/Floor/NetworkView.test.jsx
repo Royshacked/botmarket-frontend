@@ -84,6 +84,11 @@ describe('networkView.utils', () => {
         expect(tileOf(null)).toBe(null)
         expect(readingText({ p_win: 0.7, p_lose: 0.2, call: { side: 'up', size: 'small' } })).toBe('win 70% · lose 20% — called up small')
         expect(readingText(null)).toBe('no reading')
+        // The ladder (backend sizes.js, §9b): every size, in percent of its own move where it has one; a big move marked.
+        expect(readingText({ p_win: 0.55, p_lose: 0.35, ladder: { line: '55% up (50% by 10%+, 44% by 20%+) · 35% down (30% by 10%+, 25% by 20%+)' } }))
+            .toBe('55% up (50% by 10%+, 44% by 20%+) · 35% down (30% by 10%+, 25% by 20%+)')
+        expect(tileOf({ heat: 0.2, p_win: 0.55, p_lose: 0.35, big: true }).big).toBe(true)
+        expect(tileOf({ heat: 0.2, p_win: 0.55, p_lose: 0.35 }).big).toBe(false)
         expect(spanText({ from: '2026-12-12', to: '2027-06-12' })).toBe('Dec 12, 2026 – Jun 12, 2027')
         expect(spanText(null)).toBe(null)
         expect(chartPath([{ week: '2026-12-05', near: { p_win: 0.5, p_lose: 0.2 }, far: null }, { week: '2026-12-12', near: { p_win: 0.6, p_lose: 0.1 }, far: { p_win: 0.4, p_lose: 0.3 } }]))

@@ -42,6 +42,8 @@ function NetTile({ row, onPick, whole = false }) {
             <span className="fm-tile__name">{row.name}</span>
             <span className="fm-tile__foot"><span className="fm-tile__move">{w ? `${pct(w.p_win)} / ${pct(w.p_lose)}` : '—'}</span></span>
             {badge && <span className={`fm-tile__badge fm-tile__badge--${badge === 'W' ? 'swing' : 'avoid'} fm-tile__badge--high`} aria-label={badge === 'W' ? 'Called to win' : 'Called to lose'}>{badge}</span>}
+            {/* A big move likely either way (sizes.js BIG_AT, §9b): a large move's chance is high. */}
+            {w?.big && <span className="fm-tile__big" aria-label="A big move likely" title="A big move likely">BIG</span>}
         </button>
     )
 }
