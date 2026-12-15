@@ -5,14 +5,13 @@ import { useDetailPanel } from '../DetailPanel/detailPanel.store.js'
 import { forecastService } from '../../services/forecast/forecast.service.remote.js'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { coveredRows } from './book.utils.js'
-import { tradeTermLines, dayText } from './houseTrade.utils.js'
-import { pct, pathMeta, focusView, heatRow, shortDay, KIND_WORD } from './forecastView.utils.js'
+import { dayText } from './houseTrade.utils.js'
+import { pct, focusView, heatRow, shortDay, KIND_WORD } from './forecastView.utils.js'
 import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow } from './companyTable.utils.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
-import { HouseTrade, HouseTradeMeta, BottomLine } from './HouseTrade.jsx'
-import { NetworkMap, TheList, EntityPage, HouseSetupCards, WindowToggle, Warnings } from './NetworkView.jsx'
-import { OddsChart } from './OddsChart.jsx'
+import { HouseTradeMeta, BottomLine } from './HouseTrade.jsx'
+import { NetworkMap, TheList, EntityPage, WindowToggle } from './NetworkView.jsx'
 import { DEFAULT_WINDOW } from './networkView.utils.js'
 import '../Radar/IndustryView.scss'
 
@@ -403,9 +402,8 @@ Section.propTypes = { head: PropTypes.string.isRequired, line: PropTypes.string,
 
 
 /**
- * THE STORY as the network tells it (forecast-view.md §2b — Roy, 2026-12-03: "what can develop for the good and what can
- * develop for the bad"), in two pieces so a page can put its charts (and a company its trade and setup) between them:
- * the written paragraph (StoryText), then what could lift it and what could sink it (StoryPaths). No open questions.
+ * THE STORY as the network tells it (forecast-view.md §2b): the written paragraph, under what to do — the company page ends
+ * with it (Roy, 2026-12-14).
  */
 function StoryText({ story, name }) {
     return (
@@ -419,31 +417,6 @@ function StoryText({ story, name }) {
 }
 StoryText.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
 
-/** What could lift it and what could sink it. No open questions (Roy, 2026-12-08: "no questions"). */
-function StoryPaths({ story, name }) {
-    const symbol = name
-    const line = (l) => (
-        <li key={`${l.node_id ?? l.question}|${l.answer}`}>
-            <span className="fv-q">{l.answer}</span> — {l.question}
-            {l.under && <span className="fv-dim"> ({l.under})</span>}
-            <br /><span className="fv-dim">{pathMeta(l)}</span>
-            {l.why && <><br />{l.why}</>}
-            {l.watch && <><br /><span className="fv-dim">Watch: {l.watch}</span></>}
-        </li>
-    )
-    const side = (head, lines, cls, none) => (
-        <Section head={head}>
-            {lines?.length ? <ul className={`fv-list ${cls}`}>{lines.map(line)}</ul> : <p className="fm-note">{none}</p>}
-        </Section>
-    )
-    return (
-        <>
-            {side('What could lift it', story.up, 'fv-story-up', `Nothing the network asks would lift ${symbol} yet.`)}
-            {side('What could sink it', story.down, 'fv-story-down', `Nothing the network asks would sink ${symbol} yet.`)}
-        </>
-    )
-}
-StoryPaths.propTypes = { story: PropTypes.object.isRequired, name: PropTypes.string.isRequired }
 
 function CompanyStory({ story, symbol, onRetry }) {
     const s = story.data
@@ -454,32 +427,16 @@ function CompanyStory({ story, symbol, onRetry }) {
             ? <p className="fm-note" role="status">Loading…</p>
             : <p className="fm-note">No forecast on it. <button type="button" className="cal-link" onClick={onRetry}>Try again</button></p>
     }
-    const setups = hasTrade && s.trade ? <HouseSetupCards symbol={symbol} trade={s.trade} setups={s.setups ?? null} /> : null
-    // THE ORDER (Roy, 2026-12-08): the bottom line · the lines · the story · the odds week by week · the trade · the setup ·
-    // what could lift / sink it. With the house's trade the lines are HIS odds per horizon — the one result. The two charts
-    // are the network's near (swing) and far (long term), a point a week (Roy, 2026-12-13); a company the gate kept closed
-    // shows its first read industry's / theme's, said so.
+    // THE PAGE (Roy, 2026-12-14: "that's it — the page should end"): the head, what to do (every way to trade it, each with
+    // its Build trade), then the story. Nothing after it: no charts, no trade or setup details, no lift / sink lists.
+    const trade = hasTrade && s.trade
     return (
         <div className="fm-industry">
-            {hasTrade && s.trade && <BottomLine trade={s.trade} setups={s.setups ?? null} />}
-            <Warnings warnings={s.warnings} />
-            {hasTrade && s.trade?.horizons?.length > 0 && <div className="fv-terms">{tradeTermLines(s.trade).map(l => <p key={l} className="fv-call fv-term">{l}</p>)}</div>}
-            {s.story && <StoryText story={s.story} name={s.symbol} />}
-            <Section head="The odds week by week">
-                {s.read === false && (s.from
-                    ? <p className="fv-dim">The network did not read {s.symbol} this week; this is {s.from.name}’s, the {s.from.kind === 'theme' ? 'theme' : 'industry'} it sits in.</p>
-                    : <p className="fv-dim">The network did not read {s.symbol} this week, nor anything it sits in.</p>)}
-                <OddsChart path={s.path} near={s.near} far={s.far} />
-            </Section>
-            {hasTrade && <Section head="The house’s trade"><HouseTrade trade={s.trade} unread={s.trade_unread === true} /></Section>}
-            {setups && <Section head="The setup">{setups}</Section>}
-            {s.story && <StoryPaths story={s.story} name={s.symbol} />}
-            {s?.measured && (s.measured.swing || s.measured.long) && (
-                <Section head="How it moves">
-                    {s.measured.swing && <p className="fv-call"><b>Swing.</b> {s.measured.swing}</p>}
-                    {s.measured.long && <p className="fv-call"><b>Long term.</b> {s.measured.long}</p>}
-                </Section>
-            )}
+            {trade && <BottomLine trade={s.trade} setups={s.setups ?? null} symbol={symbol} />}
+            {/* A trade that could not be READ is said as one — never "no trade" (CR 2026-12-04). */}
+            {!trade && s.trade_unread === true && <p className="fm-note">The house’s trade on {s.symbol} could not be read just now.</p>}
+            {s.story && <div className="fv-story-lead"><StoryText story={s.story} name={s.symbol} /></div>}
+            {!trade && !s.story && s.trade_unread !== true && <p className="fm-note">Nothing on {s.symbol} yet: the house has no trade or story on it.</p>}
         </div>
     )
 }

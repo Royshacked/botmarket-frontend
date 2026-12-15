@@ -3,7 +3,7 @@
 // page's lines.
 
 import { pct } from './forecastView.utils.js'
-import { dayText } from './houseTrade.utils.js'
+import { dayText, VERDICT_LABEL } from './houseTrade.utils.js'
 
 /**
  * NEAR / FAR (Roy, 2026-12-13): each entity's story starts at its first effect; near (swing) is what acts in its first six
@@ -73,6 +73,29 @@ export function datedText(q) {
 /** A question's answers in one line: "Yes 70% (up small) · No 30%". Pure. */
 export function answersText(q) {
     return (q?.answers ?? []).map(a => `${a.label} ${a.p == null ? '—' : pct(a.p)}${a.moves && a.moves !== 'none' ? ` (${a.moves} ${a.size})` : ''}`).join(' · ')
+}
+
+/**
+ * WHAT TO DO NOW on a list row's horizon (Roy, 2026-12-14, SPCX: the row said BUY, its page "wait…" — "in the rows it's a
+ * wait or hold, not buy"): the backend's `now` (house/now.js — the trade's verdict and the setup's way in, the rule the page
+ * says too). Buy / Sell only when the way in is open today; Wait otherwise; In when the house's plan filled. A row without
+ * `now` (an older backend) says its verdict as before. Pure.
+ */
+export function nowLabel(h) {
+    const a = h?.now?.act
+    if (!a) return VERDICT_LABEL[h?.verdict] ?? h?.verdict ?? ''
+    return { buy: 'Buy now', sell: 'Sell now', wait: 'Wait', in: 'In', hold: 'Hold' }[a] ?? a
+}
+/** The row label's colour: a wait or hold is the hold colour; buy / sell / in their verdict's. Pure. */
+export const nowClass = (h) => ({ wait: 'hold', hold: 'hold' }[h?.now?.act] ?? h?.verdict)
+/** A wait's reason, on hover: which way and from when. Pure. */
+export function nowTitle(h) {
+    const n = h?.now
+    if (n?.act !== 'wait') return undefined
+    const side = h.verdict === 'sell' ? 'sell' : 'buy'
+    if (n.for === 'price') return n.price != null ? `We would ${side} at about $${n.price} — not yet` : `We would ${side} — the entry is not open yet`
+    if (n.for === 'day' || n.for === 'horizon') return n.until ? `We would ${side} from ${dayText(n.until)}` : `We would ${side} later`
+    return `We would ${side} — no good entry yet`
 }
 
 /** A setup plan's odds (network-ui.md 12, shown as usual): "win 60% · lose 40%" (the target first / the stop first). Pure. */

@@ -165,6 +165,85 @@ export function bottomLine(trade, setups = null) {
     return { head: filled ? `${act} — we are in.` : entryHead(plan, side, act), lines }
 }
 
+/**
+ * WHAT TO DO (Roy, 2026-12-14: under the head, "buy at March 6th just before the report and hold to December 2027 with 2
+ * targets at … and stop at … — this is an x% rise and there is a y% chance it gets there"; and "if there are few optional
+ * trades, he explains all of them"). Every way to trade it → `[{ key, label, text, build }]`: one option a BUY / SELL
+ * horizon (its plans in one text, the best first — "Or …" the others), then the combined plan; `build` the key the
+ * company page's Build trade names (null: nothing to build yet). From the trade and the house's plans alone. The move is
+ * to the first target from the entry; the chance is the plan's (its first target before its stop); without a plan: when,
+ * the trade's target and its odds. Pure.
+ */
+/** "a" or "an" before a whole number said aloud ("an 18%", "an 8%", "an 80%", "a 1%"). Pure. */
+const aN = (n) => (/^(8|11|18)(\d{0,2}|\d{3}(\d{3})*)?$/.test(String(n)) && !/^1[18]\d/.test(String(n)) ? 'an' : 'a')
+/** Swing (ending within six months — the lists' rule) or long term, with its end. */
+const termLabel = (ends_on, today) => {
+    const months = (Date.parse(ends_on) - Date.parse(today)) / (30.4375 * 864e5)
+    return `${months <= 6 ? 'Swing' : 'Long term'} — to ${dayText(ends_on)}`
+}
+
+function planText(h, plan, short) {
+    const verb = short ? 'Sell short' : 'Buy', way = short ? 'fall' : 'rise', hold = `hold to ${dayText(h.ends_on)}`
+    const targets = (plan.targets ?? []).filter(Number.isFinite)
+    const tg = targets.length > 1 ? `${targets.length} targets at ${targets.map(moneyText).join(' and ')}` : targets.length ? `a target at ${moneyText(targets[0])}` : 'its target'
+    const stop = Number.isFinite(plan.stop) ? `, stop at ${moneyText(plan.stop)}` : ''
+    const from = plan.filled?.price ?? plan.entry?.price
+    const move = Number.isFinite(from) && from > 0 && targets.length ? Math.abs(Math.round((targets[0] / from - 1) * 100)) : null
+    const chance = Number.isFinite(plan.odds?.win) ? `, and there is a ${pctN(plan.odds.win)} chance it gets there` : ''
+    const size = move != null ? ` That is ${aN(move)} ${move}% ${way}${targets.length > 1 ? ' to the first target' : ''}${chance}.` : chance ? ` There is a ${pctN(plan.odds.win)} chance it gets there.` : ''
+    if (plan.filled) return `We are in since ${dayText(plan.filled.date)} at ${moneyText(plan.filled.price)}: ${hold}, with ${tg}${stop}.${size}`
+    const e = plan.entry ?? {}
+    const at = e.kind === 'limit' ? `on a ${short ? 'rise' : 'dip'} to ${moneyText(e.price)}`
+        : e.kind === 'break' ? `on a ${e.chart === 'week' ? 'weekly ' : ''}close ${short ? 'below' : 'above'} ${moneyText(e.price)}`
+        : `at today’s price${Number.isFinite(e.price) ? ` (about ${moneyText(e.price)})` : ''}`
+    const when = plan.when?.kind === 'date' && plan.when.on ? ` from ${dayText(plan.when.on)}` : (!e.kind || e.kind === 'now') ? ' now' : ''
+    const before = plan.before?.on ? `, before ${lc(plan.before.what) || 'the event'} on ${dayText(plan.before.on)}` : ''
+    return `${verb}${when} ${at}${before}, and ${hold} with ${tg}${stop}.${size}`
+}
+
+function noPlanText(hs, i, short) {
+    const h = hs[i], verb = short ? 'Sell short' : 'Buy', way = short ? 'fall' : 'rise'
+    const { rise, fall } = horizonChances(h)
+    const hold = [...hs.slice(0, i)].reverse().find(x => x.verdict === 'hold')
+    const when = hold ? `after ${dayText(hold.ends_on)}` : 'once the chart offers a good entry'
+    const n = Number.isFinite(h.implied_pct) ? Math.abs(Math.round(h.implied_pct)) : null
+    const odds = short ? fall : rise
+    const tail = h.pt ? ` for a target of about ${moneyText(h.pt)}${n != null ? ` — ${aN(n)} ${n}% ${way}` : ''}${odds != null ? `, with a ${pctN(odds)} chance it ${short ? 'falls' : 'rises'}` : ''}` : ''
+    return `${verb} ${when} and hold to ${dayText(h.ends_on)}${tail}.`
+}
+
+export function tradeOptions(trade, setups = null, today = new Date().toISOString().slice(0, 10)) {
+    const hs = trade?.horizons ?? []
+    if (!hs.length) return []
+    if (!hs.some(h => h.verdict !== 'hold')) return [{ key: 'none', label: null, text: `Nothing to do for now — we see no trade on it until ${dayText(hs[hs.length - 1].ends_on)}.`, build: null }]
+    const out = []
+    hs.forEach((h, i) => {
+        if (h.verdict === 'hold') return
+        const s = setupFor(setups, h.ends_on)
+        const short = (s?.side ?? (h.verdict === 'buy' ? 'long' : 'short')) === 'short'
+        const plans = s?.setup ? [...(s.scenarios ?? [])] : []
+        // The best plan first (the head's), the others after it as "Or — …" — each led by its name when there are several, so
+        // the reader knows which to pick ("Dip after a steady report: …").
+        const best = bestPlan(plans), ordered = best ? [best, ...plans.filter(p => p !== best)] : []
+        const named = (p, t) => (ordered.length > 1 && p.label ? `${p.label}: ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t)
+        const text = ordered.length
+            ? ordered.map((p, k) => { const t = named(p, planText(h, p, short)); return k ? `Or — ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t }).join(' ')
+            : noPlanText(hs, i, short)
+        out.push({ key: s?.key ?? h.ends_on, label: termLabel(h.ends_on, today), text, build: ordered.length && s?.key ? s.key : null })
+    })
+    const built = out.filter(o => o.build)
+    if (setups?.combined && built.length > 1) {
+        out.push({ key: 'combined', label: `Both together — to ${dayText(setups.combined.ends_on)}`, build: 'combined',
+            text: `Or hold them as one position: ${built.length} parts, each with its own entry, target and stop as above, the risk split equally between them.` })
+    }
+    return out
+}
+
+/** The first way to trade it, in one sentence (the head's plan), or null. Pure. */
+export function actionSentence(trade, setups = null, today) {
+    return tradeOptions(trade, setups, today)[0]?.text ?? null
+}
+
 // ─── THE HOUSE'S SETUP (backend services/proteus/view.setupsView; proteus-setup-layer.md §6 6) ───
 
 const PLAN = 'ABCD'

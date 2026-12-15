@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react'
-import { HouseSetupCards, NetworkMap } from './NetworkView.jsx'
-import { tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, spanText, chartPath } from './networkView.utils.js'
+import { HouseSetupCards, NetworkMap, TheList } from './NetworkView.jsx'
+import { tileOf, readingText, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, spanText, chartPath, nowLabel, nowClass, nowTitle } from './networkView.utils.js'
 import { mentorService } from '../../services/mentor/mentor.service.remote.js'
 
 // The company page's setups apart, each with its odds and Build trade (network-ui.md 7, 8, 12), and the pure helpers.
@@ -117,5 +117,27 @@ describe('NetworkMap photos', () => {
         expect(bg('M_SPY')).toBe('url(/api/photos/M_SPY)')
         expect(bg('T_satellite_broadband')).toBe('url(/heatmap/T_satellite_broadband.webp)')
         expect(bg('T_new_thing')).toBe('')
+    })
+})
+
+describe('the list rows say what to do NOW (Roy 2026-12-14, SPCX: the row said BUY, its page "wait")', () => {
+    afterEach(cleanup)
+    it('labels: buy now only when the way in is open; a wait says which way and from when', () => {
+        expect(nowLabel({ verdict: 'buy', now: { act: 'buy' } })).toBe('Buy now')
+        expect(nowLabel({ verdict: 'buy', now: { act: 'wait', for: 'horizon', until: '2027-12-12' } })).toBe('Wait')
+        expect(nowLabel({ verdict: 'buy', now: { act: 'in' } })).toBe('In')
+        expect(nowLabel({ verdict: 'buy' })).toBe(nowLabel({ verdict: 'buy', now: null }))
+        expect(nowClass({ verdict: 'buy', now: { act: 'wait' } })).toBe('hold')
+        expect(nowClass({ verdict: 'sell', now: { act: 'sell' } })).toBe('sell')
+        expect(nowTitle({ verdict: 'buy', now: { act: 'wait', for: 'price', price: 90 } })).toBe('We would buy at about $90 — not yet')
+        expect(nowTitle({ verdict: 'buy', now: { act: 'wait', for: 'entry' } })).toBe('We would buy — no good entry yet')
+        expect(nowTitle({ verdict: 'buy', now: { act: 'buy' } })).toBeUndefined()
+    })
+    it('SPCX\'s long-term row reads Wait, not Buy', () => {
+        const list = { status: 'ok', data: [{ symbol: 'SPCX', term: 'long_term', verdict: 'buy', ends_on: '2028-12-12', horizons: [{ verdict: 'buy', ends_on: '2028-12-12', months: 24, fill: 1, pt: 257, implied_pct: 77.5, odds: 0.65, now: { act: 'wait', for: 'horizon', until: '2027-12-12' } }] }] }
+        render(<TheList list={list} term="long_term" onRetry={() => {}} onPick={() => {}} />)
+        const row = screen.getByRole('list', { name: 'Long term' })
+        expect(within(row).getByText('Wait')).toBeTruthy()
+        expect(within(row).queryByText(/^Buy/)).toBeNull()
     })
 })

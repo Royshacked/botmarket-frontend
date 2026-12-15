@@ -1642,7 +1642,7 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 .fv-q { color: var(--text-primary); }
 .fv-dim { color: var(--text-dim); font-size: 11.5px; }
 /* The house's setup under a horizon (HouseSetup): set off by a rule in the accent, no box. */
-.fv-setup { margin-top: 10px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.fv-setup { margin-top: 10px; }
 .fv-up { color: var(--color-long); }
 .fv-down { color: var(--color-short); }
 .fv-warn { color: var(--color-short); font-size: 12px; }
@@ -1665,15 +1665,15 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 // A company's story (forecast-view.md §2b): what could lift it / sink it — each answer's name in the side's colour.
 .fv-story-up .fv-q { color: var(--color-long); }
 .fv-story-down .fv-q { color: var(--color-short); }
-// The house's weekly read on top of the map (Roy, 2026-12-14): the economy's and the world's stories.
-.fv-house { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 0 0 14px; }
-.fv-house__read { padding: 10px 12px; border-radius: 8px; background: var(--color-surface-2, rgba(127, 127, 127, 0.08)); }
+// NO CARDS, ever (Roy, 2026-12-14): plain lines under their heading — no boxes, borders, shades or side bars.
+// The house's weekly read on top of the map (Roy, 2026-12-14): the economy's and the world's stories, side by side.
+.fv-house { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 4px 24px; margin: 0 0 14px; }
 .fv-house__read .fm-sector__head { margin-top: 0; }
-// The warnings (Roy, 2026-12-14): a large fall or a large rise, with what carries it.
+// The warnings (Roy, 2026-12-14): a large fall or a large rise, with what carries it — a coloured head, plain lines.
 .fv-warnings { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
-.fv-warning { margin: 0; padding: 8px 10px; border-radius: 6px; border-left: 3px solid currentColor; line-height: 1.4; }
-.fv-warning--crisis { color: var(--color-short); background: color-mix(in srgb, var(--color-short) 10%, transparent); }
-.fv-warning--upside { color: var(--color-long); background: color-mix(in srgb, var(--color-long) 10%, transparent); }
+.fv-warning { margin: 0; line-height: 1.4; }
+.fv-warning--crisis b { color: var(--color-short); }
+.fv-warning--upside b { color: var(--color-long); }
 .fv-names {
     list-style: none;
     margin: 4px 0 8px;
@@ -1923,11 +1923,19 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
 .fv-terms { margin-bottom: 6px; .fv-term { margin: 0 0 2px; } }
 
 // THE BOTTOM LINE (HouseTrade BottomLine — Roy, 2026-12-08): the top of a company page, what to do now and when.
+// No card (Roy, 2026-12-14): the head, then what to do in one sentence — big and bright — then the story, smaller.
 .fv-bottom {
-    margin-bottom: 10px; padding: 10px 12px; border-left: 3px solid var(--accent, currentColor); border-radius: 4px;
-    background: color-mix(in srgb, currentColor 5%, transparent);
-    .fv-bottom__head { margin: 0 0 4px; font-size: 1.15em; font-weight: 700; }
+    margin-bottom: 18px;
+    .fv-bottom__head { margin: 0 0 6px; font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+    .fv-bottom__do { margin: 0; font-size: 1.3rem; font-weight: 500; line-height: 1.45; color: var(--text-primary); }
+    .fv-bottom__lead { margin: 0 0 8px; font-size: 1.05rem; color: var(--text-secondary); }
+    .fv-bottom__option { margin: 0 0 14px; }
+    .fv-bottom__label { margin: 0 0 2px; font-size: .8rem; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--text-secondary); }
     .fv-call { margin: 0 0 2px; }
+}
+.fv-story-lead {
+    margin-bottom: 18px;
+    .fv-call { font-size: 1.02rem; line-height: 1.55; color: var(--text-secondary); }
 }
 
 // THE ODDS WEEK BY WEEK (OddsChart.jsx) — two small charts side by side (near term left, long term right), one line each:
@@ -1978,7 +1986,7 @@ $fm-steps: (1: 22%, 2: 38%, 3: 54%, 4: 72%);
     .fv-list-one__h .fm-co__cov:last-of-type { grid-column: 1 / -1; }
 }
 // The company page's setups apart, each with its odds and Build trade (network-ui.md 7, 12), and the form under it.
-.fv-setup-card { border: 1px solid var(--border, rgba(127, 127, 127, .25)); border-radius: 8px; padding: 10px 12px; }
+.fv-setup-card { margin: 0 0 12px; }
 .fv-setup__odds { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
 .fv-build { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 .fv-build__row { display: flex; gap: 10px; flex-wrap: wrap; }

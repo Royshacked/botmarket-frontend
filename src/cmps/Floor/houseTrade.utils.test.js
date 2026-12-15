@@ -1,7 +1,7 @@
 // The house's trade in plain words (houseTrade.utils.js). Node's built-in harness.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dayText, moneyText, chanceText, horizonLine, headVerdict, scenarioLine, bottomLine, tradeTermLines, horizonChances, entryHead, bestPlan } from './houseTrade.utils.js'
+import { dayText, moneyText, chanceText, horizonLine, headVerdict, scenarioLine, bottomLine, tradeTermLines, horizonChances, entryHead, bestPlan, actionSentence } from './houseTrade.utils.js'
 import { bookOrigin, bookHandoff } from './book.utils.js'
 
 test('dates, prices and chances the way a person says them', () => {
@@ -132,4 +132,34 @@ test('the headline follows Proteus\'s entry (the timing step): now only at today
     assert.equal(bestPlan([S(), B]), B, 'a plan with no odds loses to one with')
     const one = { horizons: [H('2027-06-30', 'buy', UPDOWN(0.6, 0.25), { pt: 130, implied_pct: 18 })] }
     assert.equal(bottomLine(one, { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [A, B] }] }).head, 'Watching now: buy on a close above $31.')
+})
+
+test('what to do in one sentence (Roy 2026-12-14): when and how in, hold to when, the targets and stop, the move and its chance', () => {
+    const t = { horizons: [H('2027-03-08', 'hold', UPDOWN(0.3, 0.3)), H('2027-12-31', 'buy', UPDOWN(0.62, 0.2), { pt: 130, implied_pct: 25 })] }
+    const sv = (p) => ({ horizons: [{ ends_on: '2027-12-31', setup: true, side: 'long', scenarios: [p] }] })
+    const plan = { entry: { kind: 'limit', price: 100 }, stop: 90, targets: [120, 140], when: { kind: 'date', on: '2027-03-06' }, before: { on: '2027-03-09', what: 'the March report' }, odds: { fill: 0.7, win: 0.55, lose: 0.45 }, rr: 2 }
+    assert.equal(actionSentence(t, sv(plan)), 'Buy from Mar 6, 2027 on a dip to $100, before the March report on Mar 9, 2027, and hold to Dec 31, 2027 with 2 targets at $120 and $140, stop at $90. That is a 20% rise to the first target, and there is a 55% chance it gets there.')
+    assert.equal(actionSentence(t, sv({ entry: { kind: 'now', price: 100 }, stop: 90, targets: [115], when: { kind: 'now' }, odds: null })), 'Buy now at today’s price (about $100), and hold to Dec 31, 2027 with a target at $115, stop at $90. That is a 15% rise.')
+    assert.equal(actionSentence(t, sv({ ...plan, filled: { date: '2027-03-10', price: 101 } })), 'We are in since Mar 10, 2027 at $101: hold to Dec 31, 2027, with 2 targets at $120 and $140, stop at $90. That is a 19% rise to the first target, and there is a 55% chance it gets there.')
+    // No plan: when (after the hold before it), the trade's target and odds.
+    assert.equal(actionSentence(t, null), 'Buy after Mar 8, 2027 and hold to Dec 31, 2027 for a target of about $130 — a 25% rise, with a 62% chance it rises.')
+    assert.equal(actionSentence({ horizons: [H('2027-06-30', 'hold', UPDOWN(0.3, 0.3))] }), 'Nothing to do for now — we see no trade on it until Jun 30, 2027.')
+    assert.equal(actionSentence({ horizons: [] }), null)
+})
+
+test('the sentence says "an 18%", "a 20%"', () => {
+    const t = { horizons: [H('2027-06-30', 'buy', UPDOWN(0.6, 0.2), { pt: 118, implied_pct: 18 })] }
+    assert.match(actionSentence(t, null), /— an 18% rise/)
+    const sv = { horizons: [{ ends_on: '2027-06-30', setup: true, side: 'long', scenarios: [{ entry: { kind: 'now', price: 100 }, stop: 90, targets: [120], when: { kind: 'now' } }] }] }
+    assert.match(actionSentence(t, sv), /That is a 20% rise\./)
+})
+
+test('several plans on one horizon: each led by its name, the best first, the other as "Or —"', async () => {
+    const { tradeOptions } = await import('./houseTrade.utils.js')
+    const p = (label, price, win) => ({ label, entry: { kind: 'limit', price }, stop: 54.5, targets: [66], when: { kind: 'now' }, odds: { fill: 1, win, lose: 1 - win }, rr: 1.5 })
+    const t = { horizons: [H('2027-03-31', 'buy', UPDOWN(0.6, 0.2))] }
+    const sv = { horizons: [{ key: 'h1', ends_on: '2027-03-31', setup: true, side: 'long', scenarios: [p('Dip after a steady report', 57.5, 0.38), p('Small dip after a strong report', 61, 0.66)] }] }
+    const [o] = tradeOptions(t, sv, '2026-12-14')
+    assert.match(o.text, /^Small dip after a strong report: buy on a dip to \$61, .* Or — dip after a steady report: buy on a dip to \$57\.5, /)
+    assert.equal(o.build, 'h1'); assert.equal(o.label, 'Swing — to Mar 31, 2027')
 })

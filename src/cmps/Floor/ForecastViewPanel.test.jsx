@@ -260,7 +260,7 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(title()).toBe('Analysis')
     })
 
-    it('a company opens its story — its near / far charts, how it moves; back to its page at once', async () => {
+    it('a company opens its page — and the page ends with the story: no charts, no measured lines; back to its industry at once', async () => {
         await open()
         fireEvent.click(panel().querySelector('[data-code="40101010"]'))
         await flush()
@@ -270,63 +270,63 @@ describe('ForecastViewPanel — an industry and a company', () => {
         expect(forecastService.getCompany).toHaveBeenCalledWith('JPM')
         expect(title()).toBe('JPM')
         const p = panel()
-        expect(p.querySelectorAll('.fv-odds__chart svg')).toHaveLength(1)
-        expect(within(p).getByText(/Dec 12, 2026 – Jun 12, 2027/)).toBeTruthy()
-        expect(within(p).getByText('Leans up: over its averages.')).toBeTruthy()
-        expect(within(p).queryByText(/On the Swing list/)).toBeNull()
+        expect(p.querySelectorAll('.fv-odds__chart')).toHaveLength(0)
+        expect(within(p).queryByText('Leans up: over its averages.')).toBeNull()
         fireEvent.click(within(p).getByRole('button', { name: '‹ Diversified Banks' }))
         expect(title()).toBe('Diversified Banks')
     })
 
-    it("a company's STORY (Roy, 2026-12-03): the week's paragraph, what could lift it and sink it with chance, size, timing, why — and its open questions", async () => {
-        const up = { node_id: 'm1', question: 'Does the US fund a quantum program above $2B?', answer: 'Yes', p: 0.4, size: 'large', window: 'far', why: 'federal money flows to small quantum firms', watch: null, decided_by: '2027-06-30', under: null, source: 'network' }
-        const down = { node_id: 'c2', question: 'Does QUBT raise equity above $100M?', answer: 'Yes', p: 0.3, size: 'medium', window: 'near', why: 'dilution', watch: 'an S-3 filing', decided_by: '2027-06-30', under: 'if "Does the US fund a quantum program above $2B?" → No', source: 'company' }
-        const story = { text: 'QUBT is a small quantum firm.', written_on: '2026-12-01', about: [{ part: 'co:QUBT', exposure: 'its own story' }], up: [up], down: [down],
-            questions: [{ node_id: 'c2', question: 'Does QUBT raise equity above $100M?', decided_by: '2027-06-30', options: [{ label: 'Yes', p: 0.3 }, { label: 'No', p: 0.7 }] }] }
+    it("a company's STORY: the week's paragraph, who wrote it, how the network reads it — no lift / sink lists, no questions (Roy, 2026-12-14: the page ends there)", async () => {
+        const up = { node_id: 'm1', question: 'Does the US fund a quantum program above $2B?', answer: 'Yes', p: 0.4, size: 'large', window: 'far', why: 'federal money', decided_by: '2027-06-30' }
+        const story = { text: 'QUBT is a small quantum firm.', written_on: '2026-12-01', about: [{ part: 'co:QUBT', exposure: 'its own story' }], up: [up], down: [], questions: [] }
         forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story })
         await open({ focus: { symbol: 'qubt' } })
         const p = panel()
-        expect(within(p).getByText('The story')).toBeTruthy()
         expect(within(p).getByText('QUBT is a small quantum firm.')).toBeTruthy()
         expect(within(p).getByText('How the network reads it: its own story')).toBeTruthy()
-        expect(within(p).getByText('What could lift it')).toBeTruthy()
-        expect(within(p).getByText('40% likely · a large move · 6–24 months out · decided by 2027-06-30')).toBeTruthy()
-        expect(within(p).getByText(/federal money flows to small quantum firms/)).toBeTruthy()
-        expect(within(p).getByText('What could sink it')).toBeTruthy()
-        expect(within(p).getByText(/\(if "Does the US fund a quantum program above \$2B\?" → No\)/)).toBeTruthy()
-        expect(within(p).getByText('Watch: an S-3 filing')).toBeTruthy()
-        // No questions (Roy, 2026-12-08).
+        expect(within(p).queryByText('What could lift it')).toBeNull()
         expect(within(p).queryByText('The open questions')).toBeNull()
-        expect(within(p).queryByText('Yes 30% · No 70% · decided by 2027-06-30')).toBeNull()
     })
 
-    it("the company page's order (Roy, 2026-12-08): the bottom line · his odds · the story · the odds week by week · the trade · the setup · lift / sink", async () => {
-        const story = { text: 'QUBT is a small quantum firm.', written_on: '2026-12-01', about: [], questions: [],
-            up: [{ node_id: 'm1', question: 'Q up?', answer: 'Yes', p: 0.4, size: 'large', window: 'far', why: 'lift', decided_by: '2027-06-30' }], down: [] }
+    it("the company page (Roy, 2026-12-14): the head · what to do · the story — and nothing after it", async () => {
+        const story = { text: 'QUBT is a small quantum firm.', written_on: '2026-12-01', about: [], questions: [], up: [], down: [] }
         const trade = { has_trade: true, why: 'A buy.', made_at: '2026-12-07T10:00:00Z', horizons: [{ key: 'h1', ends_on: '2027-03-01', verdict: 'buy', pt: 12, implied_pct: 20,
             scenarios: [{ key: 'u', label: 'Up', direction: 'up', p: 0.6, price: 14 }, { key: 'd', label: 'Down', direction: 'down', p: 0.4, price: 8 }] }] }
-        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story, trade, setups: null })
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story, trade, setups: null, warnings: [{ kind: 'crisis', window: 'near', p: 0.6, carried_by: ['x'] }] })
         await open({ focus: { symbol: 'qubt' } })
         const text = panel().textContent
         const at = (s) => { const i = text.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i }
-        const order = [at('Buy — but wait for an entry.'), at('Until Mar 1, 2027: rise 60%, fall 40%'), at('QUBT is a small quantum firm.'), at('The odds week by week'), at('The house’s trade'), at('The setup'), at('What could lift it')]
-        // His odds are the one result up top: the network's lines are not shown beside them.
-        expect(text.includes('Near term: win')).toBe(false)
+        const order = [at('Buy — but wait for an entry.'), at('Buy once the chart offers a good entry and hold to Mar 1, 2027 for a target of about $12 — a 20% rise, with a 60% chance it rises.'),
+            at('QUBT is a small quantum firm.')]
         expect([...order].sort((a, b) => a - b)).toEqual(order)
-        // The two charts: near term (swing) and long term, the latter not clear here.
-        expect(within(panel()).getByText('Near term (swing)')).toBeTruthy()
-        expect(within(panel()).getByText('Not clear — nothing the network waits for acts in it.')).toBeTruthy()
-        expect(within(panel()).getByText('No setup on it yet.')).toBeTruthy()
+        for (const gone of ['The odds week by week', 'The house’s trade', 'The setup', 'What could lift it', 'How it moves', 'Warning: a large fall', 'Until Mar 1, 2027: rise']) expect(text.includes(gone), gone).toBe(false)
+        // Nothing to build yet (no plan): no Build trade.
+        expect(within(panel()).queryByRole('button', { name: 'Build trade' })).toBeNull()
     })
 
-    it("a company's story with no written text yet (a new part): said, the lists still show, an empty side said plainly", async () => {
-        const story = { text: null, written_on: null, about: [], up: [], questions: [],
-            down: [{ node_id: 'c2', question: 'Does QUBT raise equity above $100M?', answer: 'Yes', p: 0.3, size: 'medium', window: 'near', why: 'dilution', decided_by: '2027-06-30' }] }
-        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story })
+    it('every way to trade it is explained, each with its own Build trade (Roy, 2026-12-14: "if there are few optional trades, he explains all of them")', async () => {
+        const plan = (price, target) => ({ entry: { kind: 'limit', price }, stop: price - 10, targets: [target], when: { kind: 'now' }, odds: { fill: 0.8, win: 0.5, lose: 0.5 }, rr: 1.5 })
+        const trade = { has_trade: true, made_at: '2026-12-07T10:00:00Z', horizons: [
+            { key: 'h1', ends_on: '2027-03-01', verdict: 'buy', pt: 120, implied_pct: 20, scenarios: [] },
+            { key: 'h2', ends_on: '2027-12-31', verdict: 'buy', pt: 150, implied_pct: 50, scenarios: [] }] }
+        const setups = { combined: { key: 'combined', side: 'long', ends_on: '2027-12-31', parts: [] }, horizons: [
+            { key: 'h1', ends_on: '2027-03-01', side: 'long', setup: true, scenarios: [plan(100, 120)] },
+            { key: 'h2', ends_on: '2027-12-31', side: 'long', setup: true, scenarios: [plan(98, 150)] }] }
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story: null, trade, setups })
+        await open({ focus: { symbol: 'qubt' } })
+        const p = panel()
+        expect(within(p).getByText('3 ways to trade it:')).toBeTruthy()
+        expect(within(p).getByText('Buy on a dip to $100, and hold to Mar 1, 2027 with a target at $120, stop at $90. That is a 20% rise, and there is a 50% chance it gets there.')).toBeTruthy()
+        expect(within(p).getByText(/^Buy on a dip to \$98, and hold to Dec 31, 2027 with a target at \$150/)).toBeTruthy()
+        expect(within(p).getByText(/^Swing — to Mar 1, 2027$|^Long term — to Mar 1, 2027$/)).toBeTruthy()
+        expect(within(p).getByText(/Or hold them as one position: 2 parts/)).toBeTruthy()
+        expect(within(p).getAllByRole('button', { name: 'Build trade' })).toHaveLength(3)
+    })
+
+    it("a company's story with no written text yet: said plainly", async () => {
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'QUBT', story: { text: null, written_on: null, about: [], up: [], down: [], questions: [] } })
         await open({ focus: { symbol: 'qubt' } })
         expect(within(panel()).getByText(/The written story comes with the network’s next weekly read of QUBT/)).toBeTruthy()
-        expect(within(panel()).getByText('Nothing the network asks would lift QUBT yet.')).toBeTruthy()
-        expect(within(panel()).getByText('30% likely · a medium move · within 6 months · decided by 2027-06-30')).toBeTruthy()
     })
 
     // (The old coverage's thesis showed here until it ended, 2026-12-05 — prometheus-company-layer.md §11.)
@@ -343,22 +343,19 @@ describe('ForecastViewPanel — an industry and a company', () => {
         horizons: [{ ends_on: '2027-03-01', verdict: 'buy', conviction: 'medium', pt: 260, implied_pct: 18.2, decided_by: 'its January results', breaks: 'Lending margins shrink.',
             scenarios: [{ key: 'a', label: 'If lending stays strong, shares could rise', direction: 'up', p: 0.6, price: 280 }, { key: 'b', label: 'If not, they could fall', direction: 'down', p: 0.4, price: 200 }] }] }
 
-    it("the house's trade in the analyst's place: what we would do, the ways it could go with their chance, what proves it wrong — the old coverage not shown", async () => {
+    it("the house's trade on top, then the analyst's story — the old coverage not shown", async () => {
         forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: TRADE, story: { text: 'JPM lends money.', written_on: '2026-12-04', by: 'prometheus', up: [], down: [], questions: [] } })
         await open({ focus: { symbol: 'JPM' } })
         const p = panel()
-        expect(within(p).getByText('The house’s trade')).toBeTruthy()
-        expect(within(p).getByText(/Until Mar 1, 2027 — we would buy\. We see the price at about \$260 \(up 18% from today\)\./)).toBeTruthy()
-        expect(within(p).getByText('If lending stays strong, shares could rise — likely (about 60%), about $280')).toBeTruthy()
-        expect(within(p).getByText('What would prove it wrong: Lending margins shrink.')).toBeTruthy()
+        expect(within(p).getByText(/hold to Mar 1, 2027 for a target of about \$260 — an 18% rise, with a 60% chance it rises\./)).toBeTruthy()
         expect(within(p).getByText('Written 2026-12-04 by the house’s analyst.')).toBeTruthy()
         expect(within(p).queryByText('The analyst')).toBeNull()
     })
 
-    it('with the layer and no trade yet: said plainly, no old thesis', async () => {
-        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: null })
+    it('no trade and no story: said plainly', async () => {
+        forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, trade: null, story: null })
         await open({ focus: { symbol: 'JPM' } })
-        expect(within(panel()).getByText(/No trade on it yet/)).toBeTruthy()
+        expect(within(panel()).getByText('Nothing on JPM yet: the house has no trade or story on it.')).toBeTruthy()
     })
 
     it('a trade that could not be READ is said as one — never "has not looked" (CR 2026-12-04)', async () => {
@@ -420,11 +417,11 @@ describe('ForecastViewPanel — Heating up · Cooling down', () => {
 })
 
 describe('ForecastViewPanel — a company the network did not read', () => {
-    it('shows the near / far of the theme it sits in, said plainly', async () => {
+    it('with no trade and no story it says there is nothing on it yet — no charts (Roy, 2026-12-14: the page ends with the story)', async () => {
         forecastService.getCompany.mockResolvedValueOnce({ ...COMPANY, symbol: 'SNDK', read: false, from: { code: 'T_ai', name: 'AI chips', kind: 'theme' }, story: null })
         await open({ focus: { symbol: 'sndk' } })
-        expect(within(panel()).getByText(/The network did not read SNDK this week; this is AI chips’s, the theme it sits in\./)).toBeTruthy()
-        expect(panel().querySelectorAll('.fv-odds__chart').length).toBe(2)
+        expect(within(panel()).getByText('Nothing on SNDK yet: the house has no trade or story on it.')).toBeTruthy()
+        expect(panel().querySelectorAll('.fv-odds__chart').length).toBe(0)
     })
 })
 

@@ -1,24 +1,41 @@
+import { useState } from 'react'
 import PropTypes from 'prop-types'
+import { BuildTrade } from './BuildTrade.jsx'
 
 // THE HOUSE'S TRADE on a company (backend services/prometheus/view.tradeView — prometheus-company-layer.md §9.6): with
 // PROMETHEUS_LAYER on, the company page shows it in the analyst's coverage's place. Written for users who are new to
 // markets (Roy, 2026-12-04: "most users bad with numbers"): what we would do, until when, the price we see, the few ways
 // it could go — each a short picture with its chance — and what would prove it wrong. No question ids, no machinery.
 
-import { VERDICT_LABEL, dayText, horizonLine, headVerdict, scenarioLine, planLine, planName, whenText, relationText, setupFor, bottomLine } from './houseTrade.utils.js'
+import { VERDICT_LABEL, dayText, horizonLine, headVerdict, scenarioLine, planLine, planName, whenText, relationText, setupFor, bottomLine, tradeOptions } from './houseTrade.utils.js'
 
-/** THE BOTTOM LINE, the top of a company page (Roy, 2026-12-08): what to do now and when that changes. */
-export function BottomLine({ trade, setups = null }) {
+/**
+ * THE TOP OF A COMPANY PAGE (Roy, 2026-12-14): the head, then what to do — big and bright, every way to trade it when there
+ * are several, each with its own Build trade (the form opens under it). The story follows; the page ends there.
+ */
+export function BottomLine({ trade, setups = null, symbol = null }) {
+    const [open, setOpen] = useState(null)
     const b = bottomLine(trade, setups)
     if (!b) return null
+    const options = tradeOptions(trade, setups)
+    const many = options.length > 1
     return (
         <div className="fv-bottom" role="note" aria-label="The bottom line">
             <p className="fv-bottom__head">{b.head}</p>
-            {b.lines.map(l => <p key={l} className="fv-call">{l}</p>)}
+            {many && <p className="fv-bottom__lead">{options.length} ways to trade it:</p>}
+            {options.map(o => (
+                <div key={o.key} className="fv-bottom__option">
+                    {many && o.label && <p className="fv-bottom__label">{o.label}</p>}
+                    <p className="fv-bottom__do">{o.text}</p>
+                    {symbol && o.build && (open === o.key
+                        ? <BuildTrade symbol={symbol} plan={o.build} label={o.label ?? b.head} onDone={() => setOpen(null)} />
+                        : <div className="fv-actions"><button type="button" className="floor-queued__btn" onClick={() => setOpen(o.key)}>Build trade</button></div>)}
+                </div>
+            ))}
         </div>
     )
 }
-BottomLine.propTypes = { trade: PropTypes.object, setups: PropTypes.object }
+BottomLine.propTypes = { trade: PropTypes.object, setups: PropTypes.object, symbol: PropTypes.string }
 
 export function HouseTradeMeta({ trade }) {
     const v = headVerdict(trade)
