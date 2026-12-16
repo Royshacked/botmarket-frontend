@@ -5,7 +5,7 @@ import { useDetailPanel } from '../DetailPanel/detailPanel.store.js'
 import { forecastService } from '../../services/forecast/forecast.service.remote.js'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
 import { coveredRows } from './book.utils.js'
-import { dayText } from './houseTrade.utils.js'
+import { dayText, windowReturn } from './houseTrade.utils.js'
 import { pct, focusView, heatRow, shortDay, KIND_WORD } from './forecastView.utils.js'
 import { CompanyTable } from './CompanyTable.jsx'
 import { tableRow } from './companyTable.utils.js'
@@ -441,11 +441,12 @@ function CompanyStory({ story, symbol, onRetry }) {
             {!trade && s.trade_unread === true && <p className="fm-note">The house’s trade on {s.symbol} could not be read just now.</p>}
             {/* HOW BIG THE MOVE (backend sizes.js, §9b; Roy, 2026-12-15): the network's chances by size, in percent of the
                 stock's own move; a company the gate kept closed reads its industry's, in words. */}
+            {/* Its EXPECTED RETURN to each window's end leads each line (backend view.expectedReturn; Roy, 2026-12-15). */}
             {(s.near?.ladder || s.far?.ladder) && (
                 <div className="fv-sizes">
                     <h4 className="fv-sizes__title">How big the move{s.from ? ` (its ${s.from.name}’s)` : ''}</h4>
-                    {s.near?.ladder && <p className="fv-sizes__line"><b>Near term:</b> {s.near.ladder.line}</p>}
-                    {s.far?.ladder && <p className="fv-sizes__line"><b>Long term:</b> {s.far.ladder.line}</p>}
+                    {s.near?.ladder && <p className="fv-sizes__line"><b>Near term:</b> {windowReturn(s.near)}{s.near.ladder.line}</p>}
+                    {s.far?.ladder && <p className="fv-sizes__line"><b>Long term:</b> {windowReturn(s.far)}{s.far.ladder.line}</p>}
                 </div>
             )}
             {s.story && <div className="fv-story-lead"><StoryText story={s.story} name={s.symbol} /></div>}

@@ -182,7 +182,7 @@ describe('ForecastViewPanel — the four tabs', () => {
         tab('Swing')
         const rows = within(within(panel()).getByRole('list', { name: 'Swing' })).getAllByRole('button')
         expect(rows).toHaveLength(1)
-        expect(rows[0].textContent).toMatch(/JPM.*buy.*until Mar 31, 2027.*target \$260 \(\+18%\).*odds 65%/)
+        expect(rows[0].textContent).toMatch(/JPM.*buy.*until Mar 31, 2027.*target \$260 · \+18%.*odds 65%/)
         const diag = within(rows[0]).getByRole('img', { name: 'Horizon 3.6 months' })
         expect(diag.style.getPropertyValue('--fv-diag')).toBe('15%')
         tab('Long term')

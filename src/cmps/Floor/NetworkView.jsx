@@ -5,7 +5,7 @@ import { heatClass, callBadge, pct } from './forecastView.utils.js'
 import { heatmapPhoto } from './heatmapPhotos.js'
 import { CompanyLogo } from '../CompanyLogo/CompanyLogo.jsx'
 import { OwnedBadge } from '../OwnedBadge/OwnedBadge.jsx'
-import { VERDICT_LABEL, dayText, planLine, planName, whenText, relationText } from './houseTrade.utils.js'
+import { VERDICT_LABEL, dayText, planLine, planName, whenText, relationText, rowReturn } from './houseTrade.utils.js'
 import { WINDOWS, tileOf, readingText, sizeArrows, networkBySector, diagonalStyle, horizonText, datedText, answersText, planOddsText, nowLabel, nowClass, nowTitle } from './networkView.utils.js'
 import { OddsChart } from './OddsChart.jsx'
 import { BuildTrade } from './BuildTrade.jsx'
@@ -131,7 +131,7 @@ export function TheList({ list, term, onRetry, onPick }) {
                                     <span className={`floor-row__rating floor-row__rating--${nowClass(h)}`} title={nowTitle(h)}>{nowLabel(h)}</span>
                                     <span className="fv-diag" style={diagonalStyle(h.fill)} role="img" aria-label={`Horizon ${horizonText(h.months)}`} title={`Until ${dayText(h.ends_on)} — ${horizonText(h.months)}`} />
                                     <span className="fm-co__cov">until {dayText(h.ends_on)}</span>
-                                    <span className="fm-co__cov">{h.pt != null ? `target $${h.pt}` : ''}{h.implied_pct != null ? ` (${h.implied_pct > 0 ? '+' : ''}${h.implied_pct}%)` : ''}</span>
+                                    <span className="fm-co__cov">{[h.pt != null ? `target $${h.pt}` : '', rowReturn(h)].filter(Boolean).join(' · ')}</span>
                                     <span className="fv-heat__odds">{h.odds != null ? `odds ${pct(h.odds)}` : ''}</span>
                                 </span>
                             ))}
