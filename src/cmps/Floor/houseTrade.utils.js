@@ -229,7 +229,7 @@ export function tradeOptions(trade, setups = null, today = new Date().toISOStrin
         const text = ordered.length
             ? ordered.map((p, k) => { const t = named(p, planText(h, p, short)); return k ? `Or — ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t }).join(' ')
             : noPlanText(hs, i, short)
-        out.push({ key: s?.key ?? h.ends_on, label: termLabel(h.ends_on, today), text: `${text}${expectedText(h)}`, build: ordered.length && s?.key ? s.key : null })
+        out.push({ key: s?.key ?? h.ends_on, label: termLabel(h.ends_on, today), text, build: ordered.length && s?.key ? s.key : null })
     })
     const built = out.filter(o => o.build)
     if (setups?.combined && built.length > 1) {
@@ -239,31 +239,9 @@ export function tradeOptions(trade, setups = null, today = new Date().toISOStrin
     return out
 }
 
-/**
- * THE EXPECTED RETURN in a sentence (Roy, 2026-12-15: "this will be the size of return user see"): buying today and holding to
- * the horizon's end, the average over every way it could go — the market's part, the news ahead and what still acts from
- * the past (backend view.expectedReturn). Led by a space; '' with none. Pure.
- */
-export function expectedText(h) {
-    const x = h?.expected?.pct
-    if (!Number.isFinite(x)) return ''
-    const n = Math.round(x)
-    return ` Expected return: ${n === 0 ? 'about flat' : `about ${n > 0 ? '+' : '−'}${Math.abs(n)}%`} by ${dayText(h.expected.by ?? h.ends_on)} — the average over every way it could go${h.expected.market ? ', the market’s part included' : ''}.`
-}
-
-/** The row's size of return: the expected one, else his target's; '' with neither. Pure. */
+/** The row's size of return: his target's (ONE PRICE, state-chain.md §13, Roy 2026-12-16); '' with none. Pure. */
 export function rowReturn(h) {
-    const x = Number.isFinite(h?.expected?.pct) ? h.expected.pct : null
-    if (x != null) return `expected ${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x))}%`
     return Number.isFinite(h?.implied_pct) ? `${h.implied_pct > 0 ? '+' : ''}${h.implied_pct}%` : ''
-}
-
-/** A near / far window's expected return, leading its line: "expected about +6% by Jun 1, 2027 · "; '' with none. Pure. */
-export function windowReturn(w) {
-    const x = w?.expected?.pct
-    if (!Number.isFinite(x)) return ''
-    const n = Math.round(x)
-    return `expected ${n === 0 ? 'about flat' : `about ${n > 0 ? '+' : '−'}${Math.abs(n)}%`} by ${dayText(w.expected.by ?? w.to)} · `
 }
 
 /** The first way to trade it, in one sentence (the head's plan), or null. Pure. */

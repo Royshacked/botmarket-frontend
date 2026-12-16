@@ -1,7 +1,7 @@
 // The house's trade in plain words (houseTrade.utils.js). Node's built-in harness.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dayText, moneyText, chanceText, horizonLine, headVerdict, scenarioLine, bottomLine, tradeTermLines, horizonChances, entryHead, bestPlan, actionSentence, expectedText, rowReturn, windowReturn, tradeOptions } from './houseTrade.utils.js'
+import { dayText, moneyText, chanceText, horizonLine, headVerdict, scenarioLine, bottomLine, tradeTermLines, horizonChances, entryHead, bestPlan, actionSentence, rowReturn, tradeOptions } from './houseTrade.utils.js'
 import { bookOrigin, bookHandoff } from './book.utils.js'
 
 test('dates, prices and chances the way a person says them', () => {
@@ -164,18 +164,10 @@ test('several plans on one horizon: each led by its name, the best first, the ot
     assert.equal(o.build, 'h1'); assert.equal(o.label, 'Swing — to Mar 31, 2027')
 })
 
-test('the expected return (Roy, 2026-12-15): the size of return shown — in the what-to-do text, the row and each window', () => {
-    const h = { ends_on: '2027-06-01', verdict: 'buy', pt: 120, implied_pct: 18, expected: { pct: 6.4, market: 3.1, network: 3.3, by: '2027-06-01' } }
-    assert.equal(expectedText(h), ' Expected return: about +6% by Jun 1, 2027 — the average over every way it could go, the market’s part included.')
-    assert.equal(expectedText({ ...h, expected: { pct: -2.6, by: '2027-06-01' } }).startsWith(' Expected return: about −3%'), true)
-    assert.equal(expectedText({ ...h, expected: { pct: 0.2 } }).startsWith(' Expected return: about flat by Jun 1, 2027'), true)
-    assert.equal(expectedText({ ...h, expected: null }), '')
-    assert.equal(expectedText({ ...h, expected: { pct: 6.4, market: 0, network: 6.4, by: '2027-06-01' } }), ' Expected return: about +6% by Jun 1, 2027 — the average over every way it could go.', 'the market part set aside: not named')
-    assert.equal(rowReturn(h), 'expected +6%')
-    assert.equal(rowReturn({ ...h, expected: null }), '+18%', 'none: his target\'s, as before')
+test('one price (state-chain.md §13, 2026-12-16): the row shows his target\'s return; the what-to-do text carries no second one', () => {
+    const h = { ends_on: '2027-06-01', verdict: 'buy', pt: 120, implied_pct: 18, expected: { pct: 6.4, by: '2027-06-01' } }
+    assert.equal(rowReturn(h), '+18%')
     assert.equal(rowReturn({}), '')
-    assert.equal(windowReturn({ to: '2027-06-01', expected: { pct: 6.4, by: '2027-06-01' } }), 'expected about +6% by Jun 1, 2027 · ')
-    assert.equal(windowReturn({ to: '2027-06-01' }), '')
     const opts = tradeOptions({ horizons: [h] }, null, '2026-12-15')
-    assert.match(opts[0].text, /Expected return: about \+6% by Jun 1, 2027/)
+    assert.doesNotMatch(opts[0].text, /Expected return/)
 })
